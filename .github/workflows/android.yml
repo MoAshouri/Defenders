@@ -1,0 +1,48 @@
+name: Android
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'tools/**'
+      - 'tests/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Test and package
+        run: bash tools/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Defenders
+          path: out/Defenders.apk
+          if-no-files-found: error
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Defenders
+      - name: Publish installable test build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum Defenders.apk > SHA256SUMS
+          gh release create "build-$GITHUB_RUN_NUMBER" Defenders.apk SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Defenders · Android $GITHUB_RUN_NUMBER" --notes "Portrait offline Android game. Test build with a fresh signing certificate. Replacing a differently signed build requires uninstalling it first."
