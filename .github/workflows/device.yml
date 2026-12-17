@@ -1,0 +1,43 @@
+name: Check installed APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/device.yml', 'device/**']
+permissions:
+  contents: read
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download and verify latest published APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern 'Defenders.apk' --pattern 'SHA256SUMS'
+          sha256sum -c SHA256SUMS
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose Defenders.apk
+      - name: Configure emulator
+        run: |
+          if [ -e /dev/kvm ] && [ ! -w /dev/kvm ]; then
+            sudo chgrp "$(id -gn)" /dev/kvm
+            sudo chmod g+rw /dev/kvm
+          fi
+          bin="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image='system-images;android-34;google_apis;x86_64'
+          "$bin/sdkmanager" "$image" 'emulator' 'platform-tools' > /tmp/sdk-install.log
+          echo no | "$bin/avdmanager" create avd --name DefendersTest --package "$image" --device pixel_5
+          python3 -m venv "$RUNNER_TEMP/qa"
+          "$RUNNER_TEMP/qa/bin/pip" install Pillow
+          echo "$RUNNER_TEMP/qa/bin" >> "$GITHUB_PATH"
+      - name: Start portrait phone and play offline
+        run: bash device/smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-screens
+          path: screenshots/*.png
