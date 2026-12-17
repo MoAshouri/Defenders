@@ -26,6 +26,8 @@ timeout 6s adb shell getprop ro.build.version.release
 adb shell wm size 720x1560
 adb shell wm density 320
 adb shell input keyevent 82
+# This clean test device has never entered immersive mode.
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell svc wifi disable
 adb shell svc data disable
 timeout 50s adb install Defenders.apk
@@ -38,10 +40,11 @@ tap() {
   adb shell input tap "$1" "$2"
   sleep 2
 }
+tap 552 400
 snap home
 tap 360 1378
 snap select
-tap 370 430
+tap 540 525
 snap field
 tap 154 445
 tap 79 1368
