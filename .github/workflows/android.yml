@@ -24,7 +24,10 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Prepare Android SDK
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+        run: |
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/d8" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
       - name: Test and package
         run: bash tools/build.sh
       - name: Test touch controls and capture gameplay
