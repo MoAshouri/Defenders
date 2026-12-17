@@ -320,7 +320,7 @@ function monster(m){
   if(m.rage||m.burn>0)glow(x,cy,w*.78,'#ff5917d7');
   if(m.frozen>0||m.slow>0)ellipse(x,y,w*.45,6,'#8af8ff9f','#bbfbff',1.4);
   if(m.hit>0)glow(x,cy,w*.65,'#fffcccdb');
-  sprite(m.type,x,cy,w,w,m.dir<0);
+  sprite(6+m.type,x,cy,w,w,m.dir<0);
   if(m.burn>0)for(let i=0;i<3;i++)spark(x+Math.sin(i*21+m.id)*w*.25,y-((time*48+i*9)%26),4,'#ffce44');
   if(m.frozen>0){
     ellipse(x,cy,w*.46,w*.5,'#69dcff66','#ddffff',1.3);

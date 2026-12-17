@@ -57,6 +57,16 @@ const {chromium} = require('playwright-core');
         if(buttons.some(b=>b.y<0||b.x<0||b.x+b.w>W+1||b.y+b.h>H+1))throw Error('Off-screen UI '+w+'x'+h);
       },[width,height]);
     }
+    const frames=await page.evaluate(()=>{
+      const result=[];
+      const original=sprite;
+      try {
+        sprite=(id)=>result.push(id);
+        for(let i=0;i<Enemies.length;i++)monster({type:i,x:100,y:100,hp:10,max:10,dist:0,dir:1});
+      } finally { sprite=original; }
+      return result;
+    });
+    assert.deepEqual(frames,[6,7,8,9,10,11]);
     // Capture representative in-engine gameplay, with a scripted mid-battle layout.
     await page.evaluate(()=>{
       start(0);
