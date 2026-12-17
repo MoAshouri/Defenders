@@ -1,7 +1,7 @@
 'use strict';
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d',{alpha:false});
 const W=420,images={},buttons=[],fx=[],TAU=Math.PI*2;
-let H=900,top=63,ground=688,dock=751,pixel=1,time=0,last=0,acc=0,checkpoint=0;
+let H=900,fieldTop=63,ground=688,dock=751,pixel=1,time=0,last=0,acc=0,checkpoint=0;
 let page='home',overlay='',battle=null,state=null,slot=-1,card=-1,aim=false,speed=1;
 let guidePage=0,guideReturn='',toast='',until=0,shake=0,flash=0,frost=0,drag=null,pressed='',ready=false;
 let backup=null;
@@ -12,7 +12,7 @@ let saved=read('battle',null);
 const tr=(fa,en)=>prefs.fa?fa:en, name=o=>o[prefs.fa?0:1];
 function num(n){return prefs.fa?String(n).replace(/[0-9]/g,c=>'۰۱۲۳۴۵۶۷۸۹'[+c]):String(n)}
 const gold='#ffdc72',white='#fff7e1',aqua='#a5e7ff',navy='#0a2039';
-const X=x=>x*W/1024,Y=y=>top+y*ground/1536;
+const X=x=>x*W/1024,Y=y=>fieldTop+y*ground/1536;
 const crops=[
  [61,3,270,349],[405,15,270,337],[786,1,246,350],
  [54,360,255,358],[398,360,279,358],[749,360,316,358],
@@ -24,7 +24,7 @@ function resize(){
   H=Math.round(W*h/w);pixel=Math.min(3,(devicePixelRatio||1)*w/W);
   canvas.width=Math.round(W*pixel);canvas.height=Math.round(H*pixel);
   canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(pixel,0,0,pixel,0,0);
-  top=65;dock=H-153;ground=dock-top;
+  fieldTop=65;dock=H-153;ground=dock-fieldTop;
 }
 function rounded(x,y,w,h,r){
   r=Math.min(r,w*.5,h*.5);ctx.beginPath();ctx.moveTo(x+r,y);
@@ -347,9 +347,9 @@ function projectile(b){
 }
 function field(){
   const s=state,r=battle.realm;ctx.save();
-  ctx.beginPath();ctx.rect(0,top,W,ground);ctx.clip();
+  ctx.beginPath();ctx.rect(0,fieldTop,W,ground);ctx.clip();
   if(shake>.1)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
-  ctx.drawImage(images[r.art],0,top,W,ground);
+  ctx.drawImage(images[r.art],0,fieldTop,W,ground);
   const [px,py]=r.road[0];glow(X(px),Y(py),34+6*Math.sin(time*3.7),r.portal+'b5');
   if(s.phase==='prep'){
     for(let j=0;j<9;j++){
@@ -376,19 +376,19 @@ function field(){
   drawEffects();ambient(s.level===1,s.level===0?13:32);
   if(flash>0||frost>0){
     ctx.globalAlpha=Math.max(flash,frost)*.68;ctx.fillStyle=flash>0?'#fc391e':'#81edff';
-    ctx.fillRect(0,top,W,ground);ctx.globalAlpha=1;
+    ctx.fillRect(0,fieldTop,W,ground);ctx.globalAlpha=1;
   }
   if(aim){
-    ctx.fillStyle='#4c1b0f42';ctx.fillRect(0,top,W,ground);
-    if(drag&&drag.y<dock)drawRange(drag.x*1024/W,(drag.y-top)*1536/ground,224,'#ffdd6a');
+    ctx.fillStyle='#4c1b0f42';ctx.fillRect(0,fieldTop,W,ground);
+    if(drag&&drag.y<dock)drawRange(drag.x*1024/W,(drag.y-fieldTop)*1536/ground,224,'#ffdd6a');
   }
   ctx.restore();
 }
 
 function hud(){
   const s=state;
-  ctx.fillStyle=grad(0,top,['#204675','#0b2341','#06172c']);ctx.fillRect(0,0,W,top);
-  rect(0,top-3,W,3,0,grad(top-3,top,['#ffe78a','#835026']));
+  ctx.fillStyle=grad(0,fieldTop,['#204675','#0b2341','#06172c']);ctx.fillRect(0,0,W,fieldTop);
+  rect(0,fieldTop-3,W,3,0,grad(fieldTop-3,fieldTop,['#ffe78a','#835026']));
   rect(9,11,74,38,15,'#061528','#436388',1.2);
   rect(88,11,87,38,15,'#061528','#436388',1.2);
   heart(27,31);label(num(s.hp),57,31,20,white,35);
@@ -591,7 +591,7 @@ function closest(x,y){
 }
 function onMap(x,y){
   if(aim){
-    if(battle.spell(1,x*1024/W,(y-top)*1536/ground))save();
+    if(battle.spell(1,x*1024/W,(y-fieldTop)*1536/ground))save();
     clearChoice();return;
   }
   const i=closest(x,y);
@@ -633,14 +633,14 @@ canvas.addEventListener('pointerup',e=>{
   const {x,y}=coords(e),d=drag,b=buttonAt(x,y);
   cancelTouch();if(d.scene!==page||d.modal!==overlay)return;
   if(d.button){
-    if(d.moved&&d.button.startsWith('card')&&interactive()&&y<dock&&y>top){
+    if(d.moved&&d.button.startsWith('card')&&interactive()&&y<dock&&y>fieldTop){
       const i=closest(x,y);if(i>=0&&!state.towers[i])tryBuild(i,+d.button.slice(4));else clearChoice();
       return;
     }
     if(b&&b.id===d.button){Sound.play('tap');b.action()}
     return;
   }
-  if(interactive()&&y>=top&&y<=dock&&d.y0>=top&&d.y0<=dock)onMap(x,y);
+  if(interactive()&&y>=fieldTop&&y<=dock&&d.y0>=fieldTop&&d.y0<=dock)onMap(x,y);
 });
 window.goBack=()=>{
   cancelTouch();

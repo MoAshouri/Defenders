@@ -17,7 +17,7 @@ java -Djava.awt.headless=true tools/Icon.java
 "$bt/aapt2" link --manifest app/AndroidManifest.xml -I "$android" -A out/assets \
     --min-sdk-version 26 --target-sdk-version 35 --version-code "${GITHUB_RUN_NUMBER:-1}" \
     -o out/package.apk out/res.zip
-javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$android" -d out/classes app/MainActivity.java
+javac -encoding UTF-8 --release 8 -classpath "$android" -d out/classes app/MainActivity.java
 jar cf out/classes.jar -C out/classes .
 "$bt/d8" --min-api 26 --lib "$android" --output out/dex out/classes.jar
 zip -qj out/package.apk out/dex/classes.dex
