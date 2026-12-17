@@ -21,8 +21,16 @@ const {chromium} = require('playwright-core');
     const errors=[];
     const page = await browser.newPage({viewport:{width:412,height:892},hasTouch:true,isMobile:true,deviceScaleFactor:1});
     page.on('pageerror',e=>errors.push(String(e)));
+    async function wait(predicate){
+      for(let i=0;i<100;i++){
+        if(errors.length)throw new Error(errors.join('\\n'));
+        if(await page.evaluate(predicate))return;
+        await page.waitForTimeout(100);
+      }
+      throw Error('Timed out waiting for '+predicate);
+    }
     await page.goto('http://127.0.0.1:'+server.address().port+'/');
-    await page.waitForFunction(()=>window.goBack && document.getElementById('loading')===null);
+    await wait(()=>window.goBack && document.getElementById('loading')===null);
     async function tap(id){
       const [x,y]=await page.evaluate(id=>{
         const b=buttons.find(b=>b.id===id);if (!b)throw Error('Missing button '+id);
@@ -36,9 +44,9 @@ const {chromium} = require('playwright-core');
     await tap('card0');
     await page.touchscreen.tap(89,252);
     assert(await page.evaluate(()=>!!state.towers[2]));
-    await tap('go');await page.waitForFunction(()=>state.monsters.length>0);
+    await tap('go');await wait(()=>state.monsters.length>0);
     await tap('pause');await tap('menu');
-    await page.reload();await page.waitForFunction(()=>typeof buttons!=='undefined'&&buttons.some(b=>b.id==='resume'));
+    await page.reload();await wait(()=>typeof buttons!=='undefined'&&buttons.some(b=>b.id==='resume'));
     await tap('resume');
     assert(await page.evaluate(()=>state.towers[2].type===0&&state.wave===1));
     console.log('Verified touchscreen placement, wave start, pause, reload and resume.');
