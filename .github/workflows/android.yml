@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'app/**'
+      - 'art/**'
+      - '.github/workflows/android.yml'
       - 'tools/**'
       - 'tests/**'
   workflow_dispatch:
@@ -25,10 +27,16 @@ jobs:
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - name: Test and package
         run: bash tools/build.sh
+      - name: Test touch controls and capture gameplay
+        run: |
+          npm install --no-save --ignore-scripts playwright-core@1.51.1
+          node tests/preview.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: Defenders
-          path: out/Defenders.apk
+          path: |
+            out/Defenders.apk
+            out/Defenders.jpg
           if-no-files-found: error
   publish:
     needs: build
@@ -45,4 +53,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum Defenders.apk > SHA256SUMS
-          gh release create "build-$GITHUB_RUN_NUMBER" Defenders.apk SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Defenders · Android $GITHUB_RUN_NUMBER" --notes "Portrait offline Android game. Test build with a fresh signing certificate. Replacing a differently signed build requires uninstalling it first."
+          gh release create "build-$GITHUB_RUN_NUMBER" Defenders.apk Defenders.jpg SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Defenders · Android $GITHUB_RUN_NUMBER" --notes "Portrait offline Android game. Test build with a fresh signing certificate. Replacing a differently signed build requires uninstalling it first."

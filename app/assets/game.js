@@ -1,0 +1,704 @@
+'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d',{alpha:false});
+const W=420,images={},buttons=[],fx=[],TAU=Math.PI*2;
+let H=900,top=63,ground=688,dock=751,pixel=1,time=0,last=0,acc=0,checkpoint=0;
+let page='home',overlay='',battle=null,state=null,slot=-1,card=-1,aim=false,speed=1;
+let guidePage=0,guideReturn='',toast='',until=0,shake=0,flash=0,frost=0,drag=null,pressed='',ready=false;
+let backup=null;
+function read(k,f){try{return JSON.parse(localStorage.getItem('defenders.1.'+k))||f}catch(_){return f}}
+function write(k,v){try{localStorage.setItem('defenders.1.'+k,JSON.stringify(v))}catch(_){}}
+const prefs=read('options',{fa:true,music:true,fx:true,stars:[0,0,0],records:[0,0,0]});
+let saved=read('battle',null);
+const tr=(fa,en)=>prefs.fa?fa:en, name=o=>o[prefs.fa?0:1];
+function num(n){return prefs.fa?String(n).replace(/[0-9]/g,c=>'۰۱۲۳۴۵۶۷۸۹'[+c]):String(n)}
+const gold='#ffdc72',white='#fff7e1',aqua='#a5e7ff',navy='#0a2039';
+const X=x=>x*W/1024,Y=y=>top+y*ground/1536;
+const crops=[
+ [61,3,270,349],[405,15,270,337],[786,1,246,350],
+ [54,360,255,358],[398,360,279,358],[749,360,316,358],
+ [23,756,318,282],[366,751,353,281],[734,726,352,313],
+ [0,1051,337,378],[337,1080,343,344],[686,1051,400,377]
+];
+function resize(){
+  const w=Math.min(innerWidth,innerHeight/1.61),h=Math.min(innerHeight,w*2.4);
+  H=Math.round(W*h/w);pixel=Math.min(3,(devicePixelRatio||1)*w/W);
+  canvas.width=Math.round(W*pixel);canvas.height=Math.round(H*pixel);
+  canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(pixel,0,0,pixel,0,0);
+  top=65;dock=H-153;ground=dock-top;
+}
+function rounded(x,y,w,h,r){
+  r=Math.min(r,w*.5,h*.5);ctx.beginPath();ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+}
+function rect(x,y,w,h,r,fill,stroke='',lw=1){
+  rounded(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}
+}
+function grad(y,end,colors){
+  const g=ctx.createLinearGradient(0,y,0,end);colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));return g;
+}
+function ellipse(x,y,w,h,c,s='',lw=1){
+  ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,TAU);
+  if(c){ctx.fillStyle=c;ctx.fill()}if(s){ctx.lineWidth=lw;ctx.strokeStyle=s;ctx.stroke()}
+}
+function path(pts,color,lw=0){
+  ctx.beginPath();ctx.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)ctx.lineTo(...pts[i]);
+  if(lw){ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.stroke()}
+  else{ctx.closePath();ctx.fillStyle=color;ctx.fill()}
+}
+function label(s,x,y,size=16,col=white,width=400,align='center',stroke=true,weight=800){
+  ctx.font=weight+' '+size+'px sans-serif';ctx.textBaseline='middle';ctx.textAlign=align;
+  ctx.direction=prefs.fa?'rtl':'ltr';ctx.lineJoin='round';
+  if(stroke){ctx.lineWidth=size*.155;ctx.strokeStyle='#04152bb0';ctx.strokeText(String(s),x,y+1,width)}
+  ctx.fillStyle=col;ctx.fillText(String(s),x,y,width);
+}
+function star(x,y,r,on=true){
+  const pts=[];for(let i=0;i<10;i++){
+    const d=(i%2?.49:1)*r;pts.push([x+Math.sin(i*Math.PI/5)*d,y-Math.cos(i*Math.PI/5)*d])
+  }
+  path(pts,on?grad(y-r,y+r,['#fffcca','#ffde3d','#ed8614']):'#355171');
+  path([...pts,pts[0]],on?'#a45a13':'#7190a7',1.3);
+}
+function coin(x,y,r=10){
+  ellipse(x,y+1,r,r,'#9e5310','#693706',1.2);
+  ellipse(x,y-1,r,r,grad(y-r,y+r,['#fffc9a','#ffba17','#ff9200']),'#fff1a7',1.15);
+  ellipse(x,y-1,r*.69,r*.69,'','#ce7205',1.3);
+  const q=r*.45;path([[x,y-q-1],[x+q*.72,y-1],[x,y+q-1],[x-q*.72,y-1]],'#fffed5');
+}
+function heart(x,y,r=12){
+  ctx.save();ctx.translate(x,y);ctx.scale(r/12,r/12);ctx.beginPath();ctx.moveTo(0,11);
+  ctx.bezierCurveTo(-25,-4,-7,-17,0,-8);ctx.bezierCurveTo(7,-17,25,-4,0,11);
+  ctx.fillStyle=grad(-10,10,['#ff9d94','#fc354b','#bf102d']);ctx.fill();ctx.lineWidth=1.4;
+  ctx.strokeStyle='#ffd2ad';ctx.stroke();ellipse(-5,-5,2.6,1.7,'#ffdfcc');ctx.restore();
+}
+function sprite(id,x,y,w,h=w,flip=false){
+  const [sx,sy,sw,sh]=crops[id],k=Math.min(w/sw,h/sh),dw=sw*k,dh=sh*k;
+  if(flip){ctx.save();ctx.translate(x,y);ctx.scale(-1,1);ctx.drawImage(images.sprites,sx,sy,sw,sh,-dw/2,-dh/2,dw,dh);ctx.restore()}
+  else ctx.drawImage(images.sprites,sx,sy,sw,sh,x-dw/2,y-dh/2,dw,dh);
+}
+function panel(x,y,w,h){
+  rect(x,y+5,w,h,19,'#020c1ad0');
+  rect(x,y,w,h,19,grad(y,y+h,['#245481','#0e2c50','#091c36']),'#603512',5);
+  rect(x,y,w,h,19,'',grad(y,y+h,['#fff5bc','#d79231','#ffd978']),2.6);
+  rect(x+5,y+5,w-10,h-10,14,'','#86cff64d',1.3);
+}
+const paints={
+ blue:['#4caff3','#2274c4','#15458c','#09264d','#9cdeff'],
+ dark:['#274869','#183555','#10253d','#061321','#557393'],
+ green:['#b0ee48','#61b318','#318412','#175115','#fff2a4'],
+ orange:['#ffd968','#f6a120','#d8650c','#873709','#ffef9d'],
+ red:['#ff8266','#db4134','#a71c26','#620e1d','#ffb493'],
+ purple:['#c182fc','#8646d3','#5626a0','#310e59','#f6beff']
+};
+function tile(x,y,w,h,style,r=12,hot=false){
+  const a=paints[style];rect(x,y+3,w,h,r,a[3],'#030e25',2.5);
+  rect(x,y,w,h-1,r,grad(y,y+h,a.slice(0,3)),hot?'#fffbb8':a[4],hot?3:1.6);
+  rect(x+4,y+3,w-8,Math.min(14,h*.38),r-3,grad(y,y+17,['#ffffff42','#ffffff00']));
+}
+function hit(id,x,y,w,h,action){
+  buttons.push({id,x,y,w,h,action});
+}
+function button(id,x,y,w,h,txt,action,style='blue',size=18){
+  const down=pressed===id;const yy=y+(down?2:0);
+  tile(x,yy,w,h-(down?2:0),style,Math.min(14,h*.26),down);
+  label(txt,x+w/2,yy+h/2,size,white,w-14);
+  hit(id,x,y,w,h+4,action);
+}
+function glow(x,y,r,col){
+  const a=ctx.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,col);a.addColorStop(1,col.slice(0,7)+'00');
+  ctx.fillStyle=a;ctx.fillRect(x-r,y-r,2*r,2*r);
+}
+function spark(x,y,r,c){
+  path([[x,y-r],[x+r*.19,y-r*.17],[x+r*.7,y],[x+r*.17,y+r*.16],[x,y+r],[x-r*.16,y+r*.17],[x-r*.7,y],[x-r*.17,y-r*.17]],c);
+}
+function ambient(snow=false,count=28){
+  ctx.save();
+  for(let i=0;i<count;i++){
+    const u=i*37.84+time*(.48+i%3*.19);
+    const x=(i*129.3+Math.sin(u)*12+W)%W;
+    const y=((i*64.21+(snow?1:-1)*time*(11+(i%9)*2.7))%H+H)%H;
+    ctx.globalAlpha=.46+Math.sin(u*1.8)*.3;
+    if(snow)ellipse(x,y,1+i%3*.42,1+i%3*.42,'#fff');
+    else spark(x,y,1.7+i%4,'#fff98a');
+  }ctx.restore();
+}
+function switchLang(){prefs.fa=!prefs.fa;write('options',prefs)}
+function mute(){prefs.music=prefs.fx=!(prefs.fx||prefs.music);write('options',prefs)}
+function speaker(x,y){
+  path([[x-11,y-4],[x-6,y-4],[x+1,y-10],[x+1,y+10],[x-6,y+4],[x-11,y+4]],white);
+  if(prefs.music||prefs.fx){
+    for(let i=0;i<2;i++){ctx.beginPath();ctx.arc(x,y,6+i*5,-.88,.88);ctx.strokeStyle=white;ctx.lineWidth=2;ctx.stroke()}
+  }else for(const k of [1,-1])path([[x+5,y-4*k],[x+12,y+4*k]],white,2.5);
+}
+function home(){
+  const img=images.cover;
+  ctx.fillStyle='#061928';ctx.fillRect(0,0,W,H);
+  const h=Math.min(H,W*2.07);
+  ctx.drawImage(img,0,0,W,h);
+  ctx.fillStyle=grad(h*.68,H,['#07172700','#04172bbd','#04182d']);ctx.fillRect(0,h*.68,W,H-h*.68);
+  ambient(false,40);
+  const y=H-142;
+  if(saved){
+    button('resume',85,y-30,250,54,tr('ادامه‌ی نبرد','CONTINUE')+'  ·  '+num(saved.wave||1),resumeGame,'green',21);
+    button('select',110,y+37,200,39,tr('انتخاب مرحله','CAMPAIGN'),select,'blue',16);
+  }else{
+    glow(210,y+27,135,'#fff06438');button('select',78,y+5,264,62,tr('شروع بازی','PLAY'),select,'green',26);
+    spark(104,y+17,6+Math.sin(time*3)*4,'#fffbd2');
+  }
+  button('sound',15,H-60,46,42,'',mute,'dark');speaker(38,H-39);
+  button('language',350,H-60,55,42,tr('EN','فا'),switchLang,'dark',16);
+  label(tr('راهنمای بازی','FIELD GUIDE'),210,H-33,15,aqua,190);
+  hit('guide',102,H-58,216,51,()=>guide('home'));
+}
+function select(){page='select';overlay='';toast=''}
+function guide(backTo){guideReturn=backTo;guidePage=0;page='guide';overlay=''}
+function sceneBase(title,back){
+  ctx.drawImage(images.cover,0,0,W,H);
+  ctx.fillStyle='#03162acb';ctx.fillRect(0,0,W,H);
+  ambient();label(title,210,55,27,gold,260);
+  button('back',16,31,48,43,'',back,'dark');
+  path([[45,43],[35,53],[45,63]],white,3.8);
+}
+function stageSelect(){
+  sceneBase(tr('انتخاب میدان','CAMPAIGN'),()=>page='home');
+  const h=Math.min(225,(H-165)/3-13),y0=(H-3*(h+14))/2+18;
+  Realms.forEach((r,i)=>{
+    const y=y0+i*(h+14);
+    panel(20,y,380,h);
+    ctx.save();rounded(24,y+4,372,h-8,15);ctx.clip();
+    ctx.drawImage(images[r.art],0,0,1024,520,24,y+4,372,h-8);
+    ctx.fillStyle=grad(y,y+h,['#03102305','#0a12274c','#071932f8']);ctx.fillRect(23,y,375,h);
+    ctx.restore();
+    ellipse(52,y+30,19,19,navy,gold,2);
+    label(num('0'+(i+1)),52,y+31,16,gold);
+    for(let j=0;j<3;j++)star(304+j*30,y+28,14,j<prefs.stars[i]);
+    label(name(r.name),36,y+h-58,22,white,209,'left');
+    label(tr(num(r.waves)+' موج',''+r.waves+' waves')+'    ·    '+tr('رکورد ','Best ')+num(prefs.records[i]),36,y+h-27,14,aqua,212,'left');
+    const choose=()=>{if(saved){backup=i;overlay='new'}else start(i)};
+    button('play'+i,260,y+h-64,122,45,tr('نبرد','BATTLE'),choose,i===0?'green':i===1?'blue':'orange');
+    hit('realm'+i,22,y,376,h,choose);
+  });
+  label(tr('همه‌ی میدان‌ها از ابتدا باز هستند','All battlefields are unlocked'),210,H-26,14,aqua);
+}
+function guideView(){
+  sceneBase(tr('راهنمای بازی','FIELD GUIDE'),leaveGuide);
+  const tabs=[tr('روش بازی','Play'),tr('برج‌ها','Towers'),tr('دشمن‌ها','Enemies')];
+  for(let i=0;i<3;i++)button('tab'+i,20+i*129,99,121,42,tabs[i],()=>guidePage=i,guidePage===i?'orange':'dark',16);
+  const tips=[
+   [['ساخت برج','Build'],['روی علامت + بزن و یک برج انتخاب کن.','Tap a +, then choose a tower.'],0],
+   [['دفاع از قلعه','Defend'],['موج را شروع کن. برج‌ها خودکار شلیک می‌کنند.','Start a wave. Towers fire automatically.'],5],
+   [['ارتقا و هدف‌گیری','Improve'],['برج را لمس کن تا ارتقا بدهی یا هدف را عوض کنی.','Tap a tower to upgrade or retarget.'],1],
+   [['جادوی یخ','Blizzard'],['همه‌ی دشمنان را چند ثانیه منجمد کن.','Freeze the entire road for a few seconds.'],2],
+   [['بارش شهاب','Meteor'],['شهاب را انتخاب کن و روی گروه دشمن بزن.','Select the meteor, then tap a group.'],4],
+   [['ارباب دوزخ','Final boss'],['اگر به قلعه برسد، قلعه سقوط می‌کند.','Defeat him before he reaches the gate.'],11]
+  ];
+  const list=guidePage===0?tips:(guidePage===1?Towers:Enemies).map((o,i)=>[o.name,o.tip,i+(guidePage===1?0:6)]);
+  const step=Math.min(118,(H-185)/list.length);
+  list.forEach(([n,desc,id],i)=>{
+    const y=166+i*step;
+    rect(16,y,388,step-7,13,'#09203eea','#487199',1.5);
+    sprite(id,60,y+step/2-5,70,step-14);
+    const x=prefs.fa?384:106,a=prefs.fa?'right':'left';
+    label(name(n),x,y+step*.29,18,gold,272,a);
+    label(name(desc),x,y+step*.62,14,white,272,a,false,600);
+  });
+}
+function leaveGuide(){page=guideReturn;if(page==='battle')overlay='pause'}
+
+// The simulation owns all gameplay. Particles and sound never change the outcome.
+function save(){
+  if(!state)return;
+  saved=['lost','won'].includes(state.phase)?null:JSON.parse(JSON.stringify(state));
+  write('battle',saved);checkpoint=time;
+}
+function start(level,data=null){
+  battle=new Battle(level,data,eventFx);state=battle.data;
+  page='battle';overlay='';speed=1;fx.length=0;shake=flash=frost=0;toast='';clearChoice();
+  if(!data)save();
+}
+function resumeGame(){if(saved)start(saved.level,JSON.parse(JSON.stringify(saved)))}
+function clearChoice(){slot=card=-1;aim=false}
+function inform(s,duration=1.8){toast=s;until=time+duration}
+function effect(type,x,y,life,extra={}){
+  if(fx.length<270)fx.push({type,x,y,life,age:0,...extra});
+}
+function burst(x,y,color,count=7,velocity=120){
+  for(let i=0;i<count;i++){
+    const a=Math.random()*TAU,v=(.2+Math.random())*velocity;
+    effect('dust',x,y,.28+Math.random()*.35,{color,vx:Math.cos(a)*v,vy:Math.sin(a)*v-48,size:1.3+Math.random()*2.7});
+  }
+}
+function eventFx(kind,x,y,a,b,c){
+  if(kind!=='arc'||!c)Sound.play(kind,a);
+  switch(kind){
+    case 'build':burst(x,y-60,a,16,190);effect('ring',x,y,.5,{r:80,color:a});break;
+    case 'arc':effect('arc',x,y,.21,{tx:a,ty:b,first:!c,jitter:Array.from({length:8},()=>Math.random()*18-9)});break;
+    case 'impact':effect('ring',x,y,.28,{r:b,color:Towers[a].color});burst(x,y-18,Towers[a].color,7,176);break;
+    case 'spark':burst(x,y-39,a,4);break;
+    case 'kill':burst(x,y-36,b===5?'#ff5b25':'#f9ce5b',b===5?26:8,190);
+      effect('float',x,y-57,.69,{text:'+'+num(a),color:gold,coin:true});break;
+    case 'heal':effect('float',x,y-66,.56,{text:'+',color:'#9cff60'});break;
+    case 'gold':effect('float',x,y-35,.78,{text:'+'+num(a),color:gold,coin:true});break;
+    case 'leak':flash=.38;shake=5;effect('float',x,y-80,.86,{text:'−'+num(a),color:'#ff7777'});break;
+    case 'meteor':shake=7;burst(x,y,'#ff9c2a',24,330);effect('ring',x,y,.51,{r:224,color:'#ff7628'});
+      effect('comet',x,y,.29);break;
+    case 'blizzard':frost=.72;break;
+    case 'boss':case 'rage':shake=4;inform(kind==='boss'?name(Enemies[5].name):tr('ارباب دوزخ خشمگین شد!','The Dreadlord is enraged!'));break;
+    case 'wave':clearChoice();inform(tr('موج ','WAVE ')+num(a),1.1);save();break;
+    case 'lost':case 'won':case 'gift':case 'prep':
+      clearChoice();toast='';
+      if(kind==='won')prefs.stars[state.level]=Math.max(prefs.stars[state.level],starsWon());
+      prefs.records[state.level]=Math.max(prefs.records[state.level],state.cleared);write('options',prefs);save();break;
+  }
+}
+function starsWon(){return state.hp===20?3:state.hp>=12?2:1}
+function drawEffects(){
+  for(const e of fx){
+    const t=e.age/e.life,x=X(e.x),y=Y(e.y);
+    ctx.save();ctx.globalAlpha=Math.min(1,(1-t)*2);
+    if(e.type==='dust'){
+      const px=x+X(e.vx*e.age),py=y+X(e.vy*e.age+195*e.age**2);
+      ellipse(px,py,e.size*(1-t),e.size*(1-t),e.color);
+    }else if(e.type==='float'){
+      const yy=y-t*30;
+      if(e.coin)coin(x-16,yy,5.8);
+      label(e.text,x+3,yy,14,e.color);
+    }else if(e.type==='ring'){
+      const r=e.r*(1-(1-t)**3);
+      ellipse(x,y,X(r),r*ground/1536,e.color+'36',e.color,2.1);
+    }else if(e.type==='arc'){
+      const tx=X(e.tx),ty=Y(e.ty)-15,sy=y-(e.first?47:17),p=[[x,sy]];
+      for(let j=1;j<8;j++)p.push([x+(tx-x)*j/8+e.jitter[j],sy+(ty-sy)*j/8+e.jitter[7-j]]);
+      p.push([tx,ty]);path(p,'#761bffa0',7);path(p,'#df9cff',3.7);path(p,'#ffffff',1.5);
+    }else if(e.type==='comet'){
+      const off=(1-t)**5*180;
+      path([[x+off*.6,y-off],[x+off*.6+67,y-off-123]],'#ff792f95',19);
+      path([[x+off*.6,y-off],[x+off*.6+47,y-off-85]],'#fff38a',6);
+      glow(x+off*.6,y-off,57,'#ffda41ef');
+    }
+    ctx.restore();
+  }
+}
+function drawRange(x,y,r,color){
+  ctx.save();ellipse(X(x),Y(y),X(r),r*ground/1536,color+'22','#1b302667',3.6);
+  ctx.setLineDash([6,4]);ctx.lineDashOffset=-time*10;
+  ellipse(X(x),Y(y),X(r),r*ground/1536,'',color,2.1);ctx.restore();
+}
+function pad(i){
+  const [mx,my]=battle.realm.pads[i],x=X(mx),y=Y(my);
+  const active=slot===i||card!==-1;
+  if(active)ellipse(x,y,22+Math.sin(time*5)*2,18+Math.sin(time*5)*2,'#ffda3736','#fffca6',1.8);
+  ellipse(x,y+3,18,14,'#3720196f');
+  ellipse(x,y+1,16.8,13.3,active?'#a76c1d':'#704529','#543111',1.4);
+  ellipse(x,y-1.5,16.8,13.3,active?'#e6a522':'#b68247','#ffe3a4',1.8);
+  ellipse(x,y-1,13,10,active?'#c5701e':'#75442393');
+  const a=7.2+(active?Math.sin(time*6):0);
+  path([[x-a,y],[x+a,y]],'#653611',5);path([[x,y-a],[x,y+a]],'#653611',5);
+  path([[x-a,y-1],[x+a,y-1]],'#fffce0',3.6);path([[x,y-a-1],[x,y+a-1]],'#fffce0',3.6);
+}
+function tower(t,i){
+  const x=X(t.x),y=Y(t.y),w=51+4*t.level,h=61+4*t.level;
+  ellipse(x,y,24,8,'#171c2580');
+  if(i===slot)ellipse(x,y,28,11,'#fcce4352','#fff494',2.5);
+  const pulse=t.flash>0?Math.sin(t.flash/.15*Math.PI):0;
+  sprite(t.type,x,y-h/2+6+2*pulse,w+pulse*3,h-pulse*3);
+  if(t.type>=2){
+    const cy=y-h*.65;
+    glow(x,cy,16+Math.sin(time*5+i)*3+pulse*7,Towers[t.type].color+'91');
+    spark(x+Math.cos(time*3+i)*6,cy-6+Math.sin(time*3+i)*4,2.7,'#fffbcb');
+  }
+  rect(x-t.level*5.6-2,y+2,t.level*11.2+4,11,5,'#122135db','#e7bd6f',.85);
+  for(let j=0;j<t.level;j++)star(x+(j-(t.level-1)/2)*10.4,y+7.5,5.1);
+}
+function monster(m){
+  const x=X(m.x),y=Y(m.y),e=Enemies[m.type],w=X(e.size);
+  const t=m.dist/(m.type===1?12:16)+m.id;
+  const lift=m.frozen>0?0:Math.abs(Math.sin(t))*3;
+  const cy=y-w*.4-lift;
+  ellipse(x,y+1,w*.35,w*.106,'#21131d61');
+  if(m.rage||m.burn>0)glow(x,cy,w*.78,'#ff5917d7');
+  if(m.frozen>0||m.slow>0)ellipse(x,y,w*.45,6,'#8af8ff9f','#bbfbff',1.4);
+  if(m.hit>0)glow(x,cy,w*.65,'#fffcccdb');
+  sprite(m.type,x,cy,w,w,m.dir<0);
+  if(m.burn>0)for(let i=0;i<3;i++)spark(x+Math.sin(i*21+m.id)*w*.25,y-((time*48+i*9)%26),4,'#ffce44');
+  if(m.frozen>0){
+    ellipse(x,cy,w*.46,w*.5,'#69dcff66','#ddffff',1.3);
+    spark(x-w*.29,cy-10,6,'#f5ffff');
+  }
+  if(m.hp<m.max||m.type===5){
+    const bw=Math.max(26,w*.74),by=cy-w*.48-6;
+    rect(x-bw/2-1,by-1,bw+2,6,2,'#281622');
+    const hp=Math.max(0,m.hp/m.max);
+    if(hp>.005)rect(x-bw/2,by,bw*hp,4,1,hp>.5?'#7cee3b':hp>.22?'#ffc522':'#ff4832');
+  }
+}
+function projectile(b){
+  const t=b.age/b.duration,k=b.type,j=k===1;
+  const x=X(b.x+(b.tx-b.x)*t),y=Y(b.y+(b.ty-b.y)*t)-42+27*t-(j?37:5)*Math.sin(Math.PI*t);
+  if(k===0){
+    const a=Math.atan2((b.ty-b.y)*ground/1536+27,X(b.tx-b.x));
+    const dx=Math.cos(a),dy=Math.sin(a);
+    path([[x-14*dx,y-14*dy],[x,y]],'#592f10',3.1);path([[x-13*dx,y-13*dy],[x,y]],'#ffd277',1.7);
+    path([[x+4*dx,y+4*dy],[x-3*dx+3*dy,y-3*dy-3*dx],[x-3*dx-3*dy,y-3*dy+3*dx]],'#f6feff');
+  }else{
+    glow(x,y,14,Towers[k].color+'e5');ellipse(x,y,j?5:3,j?5:3,j?'#28364b':'#fff8b4',Towers[k].color,1.4);
+  }
+}
+function field(){
+  const s=state,r=battle.realm;ctx.save();
+  ctx.beginPath();ctx.rect(0,top,W,ground);ctx.clip();
+  if(shake>.1)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  ctx.drawImage(images[r.art],0,top,W,ground);
+  const [px,py]=r.road[0];glow(X(px),Y(py),34+6*Math.sin(time*3.7),r.portal+'b5');
+  if(s.phase==='prep'){
+    for(let j=0;j<9;j++){
+      const a={},dist=(time*145+j*68)%610;
+      battle.path.place(dist,a);const b={};battle.path.place(dist+14,b);
+      ctx.save();ctx.translate(X(a.x),Y(a.y));ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));
+      ctx.globalAlpha=.84*(1-dist/610);path([[-4,-6],[2,0],[-4,6]],'#fffaac',3);ctx.restore();
+    }
+  }
+  if(slot>=0){
+    const t=s.towers[slot],k=t?t.type:card;
+    if(k!==-1)drawRange(...r.pads[slot],battle.stats(k,t?t.level:1).range,Towers[k].color);
+  }
+  if(card>=0&&drag&&drag.moved&&drag.y<dock){
+    const idx=closest(drag.x,drag.y);
+    if(idx!==-1&&!s.towers[idx])drawRange(...r.pads[idx],Towers[card].range,Towers[card].color);
+  }
+  const order=[];
+  s.towers.forEach((t,i)=>{if(!t)pad(i);else order.push({t,i,y:t.y})});
+  for(const m of s.monsters)if(m.hp>0)order.push({m,y:m.y});
+  order.sort((a,b)=>a.y-b.y);
+  for(const item of order)item.t?tower(item.t,item.i):monster(item.m);
+  for(const b of s.bolts)projectile(b);
+  drawEffects();ambient(s.level===1,s.level===0?13:32);
+  if(flash>0||frost>0){
+    ctx.globalAlpha=Math.max(flash,frost)*.68;ctx.fillStyle=flash>0?'#fc391e':'#81edff';
+    ctx.fillRect(0,top,W,ground);ctx.globalAlpha=1;
+  }
+  if(aim){
+    ctx.fillStyle='#4c1b0f42';ctx.fillRect(0,top,W,ground);
+    if(drag&&drag.y<dock)drawRange(drag.x*1024/W,(drag.y-top)*1536/ground,224,'#ffdd6a');
+  }
+  ctx.restore();
+}
+
+function hud(){
+  const s=state;
+  ctx.fillStyle=grad(0,top,['#204675','#0b2341','#06172c']);ctx.fillRect(0,0,W,top);
+  rect(0,top-3,W,3,0,grad(top-3,top,['#ffe78a','#835026']));
+  rect(9,11,74,38,15,'#061528','#436388',1.2);
+  rect(88,11,87,38,15,'#061528','#436388',1.2);
+  heart(27,31);label(num(s.hp),57,31,20,white,35);
+  coin(105,32,10);label(num(s.gold),143,32,18,gold,52);
+  const n=s.endless?'∞':num(battle.realm.waves);
+  label(tr('موج ','Wave ')+num(s.wave)+' / '+n,236,23,16,white,108);
+  rect(185,38,102,8,4,'#061528','#446085');
+  const progress=s.phase==='fight'?(s.sent-s.monsters.length)/s.queue.length:s.wave?1:0;
+  if(progress>0)rect(187,40,Math.max(3,98*progress),4,2,'#7bdf56');
+  button('speed',299,9,52,41,num(speed)+'×',()=>speed=speed===1?2:1,speed===1?'dark':'orange',19);
+  button('pause',360,9,51,41,'',pause,'blue');
+  for(const x of [377,388])rect(x,20,6,19,2,white);
+}
+function noGold(){Sound.play('deny');inform(tr('سکه کافی نیست','Not enough gold'))}
+function tryBuild(i,k){
+  if(battle.build(i,k)){clearChoice();toast='';save()}else if(!state.towers[i])noGold();
+}
+function chooseCard(k){
+  if(state.gold<Towers[k].cost){noGold();return}
+  aim=false;
+  if(slot>=0&&!state.towers[slot]){tryBuild(slot,k);return}
+  slot=-1;card=card===k?-1:k;toast='';
+}
+function deck(){
+  const s=state,y=dock+8,t=slot>=0?s.towers[slot]:null;
+  ctx.fillStyle=grad(dock,H,['#143962','#071a30','#0e2b4a']);ctx.fillRect(0,dock,W,H-dock);
+  rect(0,dock,W,3,0,grad(dock,dock+3,['#ffe399','#855326']));
+  if(t){
+    const st=battle.stats(t.type,t.level);
+    tile(9,y,61,75,'dark',9);sprite(t.type,39,y+35,51,62);
+    label(name(Towers[t.type].name)+'  '+num(t.level),125,y+16,16,gold,94);
+    label(tr('قدرت ','ATK ')+num(st.power),125,y+40,13,white,91);
+    label(tr('برد ','RNG ')+num(Math.round(st.range)),125,y+62,13,aqua,91);
+    const max=t.level===3;
+    button('upgrade',180,y,135,38,max?tr('حداکثر','MAX'):tr('ارتقا  ','Upgrade  ')+num(st.price),()=>{
+      if(!max){if(!battle.upgrade(slot))noGold();else save()}
+    },max||s.gold<st.price?'dark':'green',16);
+    if(!max)coin(301,y+19,7);
+    button('priority',180,y+45,135,30,[tr('هدف • اول','Target • First'),tr('هدف • قوی','Target • Strong'),tr('هدف • آخر','Target • Last')][t.target],()=>{
+      t.target=(t.target+1)%3;save()
+    },'blue',13);
+    button('sell',323,y,88,38,tr('فروش ','Sell ')+num(Math.floor(t.paid*.75)),()=>overlay='sell','red',14);
+    button('close',323,y+45,88,30,tr('بستن','Close'),clearChoice,'dark',14);
+  }else{
+    Towers.forEach((type,k)=>{
+      const x=9+k*81.5,can=s.gold>=type.cost;
+      tile(x,y,75,76,card===k?'orange':'dark',10,card===k||slot>=0&&can);
+      if(!can)ctx.globalAlpha=.63;
+      sprite(k,x+37.5,y+24,49,50);
+      if(!can)ctx.globalAlpha=1;
+      rect(x+5,y+49,65,22,9,'#031122b8');
+      coin(x+20,y+61,7.3);
+      label(num(type.cost),x+46,y+61,15,can?gold:'#ff9177',37);
+      hit('card'+k,x-1,y-3,78,85,()=>chooseCard(k));
+    });
+  }
+  const sy=H-59;
+  for(let k=0;k<2;k++){
+    const x=9+k*71,cool=s.spells[k],inactive=cool>0||s.phase!=='fight'||!s.monsters.length;
+    tile(x,sy,63,48,inactive?'dark':k?'orange':'blue',13,k===1&&aim);
+    if(inactive)ctx.globalAlpha=.64;
+    if(!k){
+      const cx=x+31.5,cy=sy+23;
+      for(let j=0;j<6;j++){
+        ctx.save();ctx.translate(cx,cy);ctx.rotate(j*Math.PI/3);
+        path([[0,0],[0,-16]],'#b9ffff',2.7);path([[-5,-12],[0,-8],[5,-12]],'#e8ffff',2.4);ctx.restore();
+      }
+    }else{
+      path([[x+16,sy+29],[x+35,sy+9],[x+32,sy+17],[x+50,sy+5],[x+38,sy+31]],'#fff38c');
+      ellipse(x+27,sy+29,11,11,'#fd4b13','#fff2a4',2);
+      ellipse(x+26,sy+30,6.5,6.5,'#ffca40');
+    }
+    ctx.globalAlpha=1;
+    if(cool>0){
+      rect(x+3,sy+2,57,43,11,'#03132bbb');label(num(Math.ceil(cool)),x+31.5,sy+24,19);
+    }
+    hit('spell'+k,x,sy,63,52,()=>{
+      if(inactive){inform(cool>0?tr('جادو در حال شارژ است','Spell recharging'):tr('منتظر ورود دشمن باش','Wait for enemies'));return}
+      if(k===1){const old=aim;clearChoice();aim=!old;toast=''}
+      else{clearChoice();battle.spell(0);save()}
+    });
+  }
+  if(s.phase==='prep'){
+    const next=s.wave+1,queue=wavePlan(s.level,next),enemy=Math.max(...queue);
+    button('go',155,sy,256,48,tr('شروع موج ','SEND WAVE ')+num(next),()=>battle.launch(),enemy===5?'red':'green',18);
+    sprite(6+enemy,180,sy+22,42,43);
+    path([[381,sy+15],[381,sy+33],[396,sy+24]],'#fffadf');
+  }else{
+    const boss=s.monsters.find(m=>m.type===5),count=s.monsters.length+s.queue.length-s.sent;
+    rect(155,sy,256,50,12,'#061628','#39628d',1.4);
+    if(boss){
+      sprite(11,182,sy+25,46,45);
+      label(name(Enemies[5].name),303,sy+15,14,gold,175);
+      rect(211,sy+31,182,10,4,'#522136');
+      rect(211,sy+31,Math.max(1,182*boss.hp/boss.max),10,4,'#ff4a3d');
+    }else{
+      label(tr('دشمن باقی‌مانده','Enemies left'),256,sy+25,16,aqua,163);
+      label(num(count),374,sy+25,21,gold,52);
+    }
+  }
+}
+function hint(){
+  let message='';
+  if(aim)message=tr('برای شهاب، روی دشمن‌ها بزن','Tap the enemy pack to strike');
+  else if(toast&&time<until)message=toast;
+  else if(slot>=0&&state.towers[slot]){
+    const t=state.towers[slot],n=battle.stats(t.type,Math.min(3,t.level+1));
+    message=name(Towers[t.type].tip)+(t.level<3?tr('  •  قدرت بعدی ','  •  Next ATK ')+num(n.power):'');
+  }
+  else if(card>=0)message=name(Towers[card].name)+'  •  '+name(Towers[card].tip);
+  else if(slot>=0)message=tr('از پایین یک برج انتخاب کن','Choose a tower below');
+  else if(state.wave===0)message=state.towers.some(Boolean)?tr('وقتی آماده‌ای، موج اول را شروع کن','Ready? Send the first wave'):tr('روی + بزن و یک برج بساز','Tap a + to build a tower');
+  else if(state.phase==='prep'&&state.wave===1)message=tr('برای ارتقا، روی برج بزن','Tap a tower to upgrade');
+  if(message){
+    const w=Math.min(374,Math.max(130,message.length*8.2+32));
+    rect((W-w)/2,dock-43,w,33,15,'#06162ae8',aim?'#ffb143':'#ffe3a98a',1.3);
+    label(message,210,dock-26,15,white,w-18);
+  }
+}
+function pause(){
+  if(page!=='battle'||overlay||!['prep','fight'].includes(state.phase))return;
+  clearChoice();save();overlay='pause';
+}
+function mainMenu(){if(page==='battle')save();page='home';overlay='';state=battle=null;clearChoice()}
+function settingsButtons(y){
+  [['music',tr('موسیقی','Music')],['fx',tr('صدا','Sound')]].forEach(([key,txt],i)=>{
+    button('opt'+i,59+156*i,y,146,41,txt+'  '+(prefs[key]?'✓':'×'),()=>{prefs[key]=!prefs[key];write('options',prefs)},prefs[key]?'blue':'dark',15);
+  });
+}
+function confirmBox(title,detail,proceed,back){
+  const y=H/2-118;
+  panel(32,y,356,236);
+  label(title,210,y+48,23,gold,304);
+  label(detail,210,y+99,15,white,304);
+  button('no',54,y+151,147,51,tr('لغو','Cancel'),back,'blue');
+  button('yes',219,y+151,147,51,tr('تأیید','Confirm'),proceed,'red');
+}
+function modal(){
+  const mode=overlay||(page==='battle'&&state.phase);
+  if(!['pause','restart','sell','new','gift','won','lost'].includes(mode))return;
+  buttons.length=0;
+  ctx.fillStyle='#020c20b8';ctx.fillRect(0,0,W,H);
+  if(mode==='new'||mode==='restart'){
+    confirmBox(tr('نبرد تازه؟','New battle?'),tr('پیشرفت نبرد فعلی از بین می‌رود.','This will replace your current battle.'),()=>start(mode==='new'?backup:state.level),()=>overlay=mode==='new'?'':'pause');
+  }else if(mode==='sell'){
+    const v=Math.floor(state.towers[slot].paid*.75);
+    confirmBox(tr('فروش برج؟','Sell tower?'),tr(num(v)+' سکه پس می‌گیری.','Refund of '+v+' gold.'),()=>{
+      battle.sell(slot);clearChoice();overlay='';save()
+    },()=>overlay='');
+  }else if(mode==='pause'){
+    const y=H/2-239;
+    panel(34,y,352,478);
+    label(tr('توقف نبرد','PAUSED'),210,y+48,27,gold);
+    label(name(battle.realm.name),210,y+82,16,aqua);
+    button('unpause',64,y+114,292,55,tr('ادامه','RESUME'),()=>overlay='','green',21);
+    settingsButtons(y+192);
+    button('guide',59,y+249,146,42,tr('راهنما','Guide'),()=>guide('battle'),'dark',16);
+    button('lang',215,y+249,146,42,tr('English','فارسی'),switchLang,'dark',16);
+    button('again',64,y+315,292,48,tr('شروع دوباره','Restart'),()=>overlay='restart','blue');
+    button('menu',64,y+383,292,48,tr('ذخیره و خروج','Save & exit'),mainMenu,'dark');
+  }else if(mode==='gift'){
+    const y=H/2-229;
+    panel(22,y,376,458);
+    label(tr('هدیه‌ی پادشاه','ROYAL GIFT'),210,y+44,25,gold);
+    label(tr('یک پاداش برای این نبرد انتخاب کن','Choose one boon for this battle'),210,y+81,15,aqua,332);
+    Relics.forEach((r,i)=>{
+      const yy=y+112+i*107;
+      tile(43,yy,334,91,['purple','blue','orange'][i],14,pressed==='gift'+i);
+      sprite(r.icon,88,yy+46,72,76);
+      label(name(r.name),243,yy+29,19,white,213);
+      label(name(r.tip),244,yy+60,14,white,228);
+      hit('gift'+i,43,yy,334,96,()=>{battle.choose(i);Sound.play('build');save()});
+    });
+  }else{
+    const win=mode==='won',y=H/2-225;
+    panel(32,y,356,450);
+    if(win){ambient(false,54);for(let i=0;i<3;i++)star(210+(i-1)*61,y+58+(i===1?-12:0),i===1?38:29,i<starsWon())}
+    else sprite(11,210,y+43,109,110);
+    label(win?tr('پیروزی!','VICTORY'):tr('سقوط قلعه','DEFEAT'),210,y+126,30,win?gold:'#ff9874');
+    label(name(battle.realm.name),210,y+166,18,aqua);
+    label(tr('موج کامل ','Waves ')+num(state.cleared)+'    •    '+tr('شکار ','Kills ')+num(state.kills),210,y+201,16);
+    button('next',61,y+235,298,52,win?tr('ادامه‌ی بی‌پایان','ENDLESS MODE'):tr('تلاش دوباره','RETRY'),()=>{
+      if(win){state.endless=true;state.phase='prep';save()}else start(state.level)
+    },'green',19);
+    button('stages',61,y+306,298,48,tr('انتخاب مرحله','Campaign'),select,'blue');
+    button('home',61,y+370,298,45,tr('منوی اصلی','Main menu'),mainMenu,'dark');
+  }
+}
+
+function closest(x,y){
+  let idx=-1,best=29*29;
+  battle.realm.pads.forEach(([mx,my],i)=>{
+    const tower=state.towers[i],dx=x-X(mx),dy=y-Y(my);
+    // Include the vertical body of each tower in its touch area.
+    const delta=tower && dy<0 ? Math.min(0,dy+38) : dy;
+    const d=dx*dx+delta*delta;
+    if(d<best){best=d;idx=i}
+  });
+  return idx;
+}
+function onMap(x,y){
+  if(aim){
+    if(battle.spell(1,x*1024/W,(y-top)*1536/ground))save();
+    clearChoice();return;
+  }
+  const i=closest(x,y);
+  if(i<0){clearChoice();return}
+  if(!state.towers[i]&&card>=0){tryBuild(i,card);return}
+  slot=slot===i?-1:i;card=-1;toast='';Sound.play('tap');
+}
+function coords(e){
+  const r=canvas.getBoundingClientRect();
+  return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};
+}
+function buttonAt(x,y){
+  return buttons.find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h);
+}
+function interactive(){
+  return page==='battle'&&!overlay&&(state.phase==='prep'||state.phase==='fight');
+}
+canvas.addEventListener('pointerdown',e=>{
+  if(!ready||drag||!e.isPrimary)return;
+  Sound.open();
+  const {x,y}=coords(e),b=buttonAt(x,y);
+  pressed=b?b.id:'';
+  drag={id:e.pointerId,x,y,x0:x,y0:y,button:pressed,moved:false,scene:page,modal:overlay};
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const {x,y}=coords(e);drag.x=x;drag.y=y;
+  if(Math.hypot(x-drag.x0,y-drag.y0)>10)drag.moved=true;
+  if(drag.moved&&interactive()&&drag.button.startsWith('card')&&y<dock){
+    const k=+drag.button.slice(4);
+    if(state.gold>=Towers[k].cost){clearChoice();card=k}
+  }
+});
+function cancelTouch(){pressed='';drag=null}
+canvas.addEventListener('pointercancel',cancelTouch);
+canvas.addEventListener('pointerup',e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const {x,y}=coords(e),d=drag,b=buttonAt(x,y);
+  cancelTouch();if(d.scene!==page||d.modal!==overlay)return;
+  if(d.button){
+    if(d.moved&&d.button.startsWith('card')&&interactive()&&y<dock&&y>top){
+      const i=closest(x,y);if(i>=0&&!state.towers[i])tryBuild(i,+d.button.slice(4));else clearChoice();
+      return;
+    }
+    if(b&&b.id===d.button){Sound.play('tap');b.action()}
+    return;
+  }
+  if(interactive()&&y>=top&&y<=dock&&d.y0>=top&&d.y0<=dock)onMap(x,y);
+});
+window.goBack=()=>{
+  cancelTouch();
+  if(overlay==='restart')overlay='pause';
+  else if(overlay)overlay='';
+  else if(page==='guide')leaveGuide();
+  else if(page==='select')page='home';
+  else if(page==='battle'){
+    if(slot>=0||card>=0||aim)clearChoice();
+    else if(state.phase==='gift')mainMenu();
+    else if(interactive())pause();else mainMenu();
+  }else return false;
+  return true;
+};
+window.backgroundGame=()=>{
+  cancelTouch();
+  if(page==='battle'){pause();save()}
+  Sound.sleep();
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)window.backgroundGame();else last=0});
+window.addEventListener('resize',resize);
+function update(dt){
+  if(interactive()){
+    acc+=dt*speed;
+    while(acc>=1/60){battle.step(1/60);acc-=1/60}
+    if(time-checkpoint>4&&state.phase==='fight')save();
+    for(let i=fx.length-1;i>=0;i--){
+      if((fx[i].age+=dt)>=fx[i].life)fx.splice(i,1);
+    }
+    flash=Math.max(0,flash-dt);frost=Math.max(0,frost-dt);shake*=Math.exp(-10*dt);
+  }
+}
+function render(){
+  buttons.length=0;
+  if(page==='home')home();
+  else if(page==='select')stageSelect();
+  else if(page==='guide')guideView();
+  else{
+    ctx.fillStyle=navy;ctx.fillRect(0,0,W,H);
+    field();hud();deck();hint();
+    if(drag&&card>=0&&drag.moved&&drag.y<dock&&interactive()){
+      ctx.globalAlpha=.82;sprite(card,drag.x,drag.y-33,59,72);ctx.globalAlpha=1;
+    }
+  }
+  modal();
+}
+function frame(now){
+  const dt=last?Math.min(.09,(now-last)/1000):0;last=now;time+=dt;
+  update(dt);Sound.tick(interactive()&&state.phase==='fight');render();
+  requestAnimationFrame(frame);
+}
+function loadImage(k){
+  return new Promise((resolve,reject)=>{
+    const img=new Image();images[k]=img;
+    img.onload=resolve;img.onerror=reject;img.src='art/'+k+'.png';
+  });
+}
+resize();
+Promise.all(['cover','map','snow','lava','sprites'].map(loadImage)).then(()=>{
+  ready=true;document.getElementById('loading').remove();requestAnimationFrame(frame);
+}).catch(()=>{document.getElementById('loading').textContent='Could not open game art. Please restart.'});

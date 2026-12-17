@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+: "${sdk:?Set ANDROID_HOME to your Android SDK}"
+bt="$sdk/build-tools/35.0.0"
+android="$sdk/platforms/android-35/android.jar"
+test -s "$android"
+node tests/simulation.cjs
+node --check app/assets/game.js
+node --check app/assets/sound.js
+mkdir -p out/{assets,classes,dex,res/drawable-nodpi}
+cp -r app/assets/. out/assets/
+cp -r art out/assets/
+java -Djava.awt.headless=true tools/Icon.java
+"$bt/aapt2" compile --dir out/res -o out/res.zip
+"$bt/aapt2" link --manifest app/AndroidManifest.xml -I "$android" -A out/assets \
+    --min-sdk-version 26 --target-sdk-version 35 --version-code "${GITHUB_RUN_NUMBER:-1}" \
+    -o out/package.apk out/res.zip
+javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$android" -d out/classes app/MainActivity.java
+jar cf out/classes.jar -C out/classes .
+"$bt/d8" --min-api 26 --lib "$android" --output out/dex out/classes.jar
+zip -qj out/package.apk out/dex/classes.dex
+"$bt/zipalign" -f 4 out/package.apk out/aligned.apk
+if [ -z "${DEFENDERS_KEYSTORE:-}" ]; then
+  DEFENDERS_KEYSTORE=out/local.p12
+  export DEFENDERS_PASSWORD=android
+  if [ ! -f "$DEFENDERS_KEYSTORE" ]; then
+    keytool -genkeypair -keystore "$DEFENDERS_KEYSTORE" -storetype PKCS12 \
+      -storepass:env DEFENDERS_PASSWORD -keypass:env DEFENDERS_PASSWORD \
+      -alias defenders -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Defenders Test Build"
+  fi
+fi
+"$bt/apksigner" sign --ks "$DEFENDERS_KEYSTORE" --ks-pass env:DEFENDERS_PASSWORD \
+  --out out/Defenders.apk out/aligned.apk
+"$bt/apksigner" verify --verbose --print-certs out/Defenders.apk
+"$bt/zipalign" -c 4 out/Defenders.apk
+"$bt/aapt" dump badging out/Defenders.apk
+unzip -tq out/Defenders.apk
+sha256sum out/Defenders.apk
