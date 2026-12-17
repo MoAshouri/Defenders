@@ -35,7 +35,7 @@ jobs:
           "$RUNNER_TEMP/qa/bin/pip" install Pillow
           echo "$RUNNER_TEMP/qa/bin" >> "$GITHUB_PATH"
       - name: Start portrait phone and play offline
-        run: bash device/smoke.sh
+        run: timeout --kill-after=15s 320s bash device/smoke.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

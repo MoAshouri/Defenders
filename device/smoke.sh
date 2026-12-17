@@ -2,33 +2,37 @@
 set -euo pipefail
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 mkdir -p screenshots
+adb start-server
+emulator -accel-check
 emulator -avd DefendersTest -no-snapshot -no-window -no-boot-anim -no-audio \
-    -gpu swiftshader_indirect -memory 3072 -cores 2 -camera-back none -camera-front none \
+    -gpu swiftshader -port 5554 -memory 3072 -cores 2 -camera-back none -camera-front none \
     > /tmp/avd.log 2>&1 &
 pid=$!
 cleanup() {
-  tail -25 /tmp/avd.log
-  adb logcat -d -s AndroidRuntime:E chromium:E | tail -40 || true
-  adb emu kill || true
+  head -25 /tmp/avd.log
+  tail -30 /tmp/avd.log
+  timeout 8s adb logcat -d -s AndroidRuntime:E chromium:E | tail -40 || true
+  timeout 8s adb emu kill || true
 }
 trap cleanup EXIT
-adb start-server
-for i in $(seq 1 150); do
+export ANDROID_SERIAL=emulator-5554
+for i in $(seq 1 85); do
   if ! kill -0 "$pid"; then exit 1; fi
-  if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
+  if [ "$(timeout 4s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
+  if (( i % 10 == 0 )); then adb devices; tail -2 /tmp/avd.log; fi
   sleep 2
 done
-adb shell getprop ro.build.version.release
+timeout 6s adb shell getprop ro.build.version.release
 adb shell wm size 720x1560
 adb shell wm density 320
 adb shell input keyevent 82
 adb shell svc wifi disable
 adb shell svc data disable
-adb install Defenders.apk
+timeout 50s adb install Defenders.apk
 adb shell am start -W -n com.moashouri.defenders/.MainActivity
 sleep 9
 snap() {
-  adb exec-out screencap -p > "screenshots/$1.png"
+  timeout 15s adb exec-out screencap -p > "screenshots/$1.png"
 }
 tap() {
   adb shell input tap "$1" "$2"
