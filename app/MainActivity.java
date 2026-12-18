@@ -27,9 +27,10 @@ public final class MainActivity extends Activity {
     private WebResourceResponse asset(String url) {
         if (url.startsWith(ORIGIN)) {
             String path = url.substring(ORIGIN.length());
-            if (path.matches("index[.]html|(game|world|sound)[.]js|art/[a-z]+[.]png")) {
-                boolean image = path.endsWith(".png");
-                String type = image ? "image/png" : path.endsWith(".js") ? "text/javascript" : "text/html";
+            if (path.matches("index[.]html|(game|world|sound|terrain|atlas)[.]js|art/[a-z]+[.](png|webp)|royal[.]ttf|score[.]ogg")) {
+                boolean image = path.startsWith("art/") || path.endsWith(".ttf") || path.endsWith(".ogg");
+                String type = path.endsWith(".ttf") ? "font/ttf" : path.endsWith(".ogg") ? "audio/ogg" :
+                        path.endsWith(".webp") ? "image/webp" : image ? "image/png" : path.endsWith(".js") ? "text/javascript" : "text/html";
                 try {
                     return new WebResourceResponse(type, image ? null : "UTF-8", getAssets().open(path));
                 } catch (IOException ignored) { }

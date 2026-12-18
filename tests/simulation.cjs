@@ -63,3 +63,64 @@ for(let l=0;l<3;l++){
   assert.equal(b.data.phase,'lost');
   console.log(Realms[l].name[1],s.length,'waves, winning strategy, empty field loss and save roundtrip passed');
 }
+
+const {Lanes}=require('../app/assets/world.js');
+const layouts=new Set();
+assert.equal(Realms.length,23);
+for(let l=3;l<Realms.length;l++){
+  const r=Realms[l];
+  assert([2,3].includes(r.roads.length));
+  assert([1,2].includes(r.keeps.length));
+  assert(!layouts.has(JSON.stringify(r.roads)));
+  layouts.add(JSON.stringify(r.roads));
+  const game=new Battle(l),s=game.data;
+  for(let k=0;k<r.roads.length;k++){
+    const lane=Lanes[l][k],target=r.goals[k],unit={};
+    lane.place(lane.length,unit);
+    assert.deepEqual([unit.x,unit.y],r.keeps[target]);
+    for(let d=0;d<lane.length;d+=8){
+      lane.place(d,unit);assert(unit.x>0&&unit.x<1024&&unit.y>0&&unit.y<1536);
+      for(const [x,y] of r.pads)assert(Math.hypot(unit.x-x,unit.y-y)>85);
+    }
+    const test=new Battle(l);test.launch();
+    const m=test.spawn(1,k);m.dist=lane.length-.1;test.step(.05);
+    assert.equal(test.data.castles[target],19);
+    if(r.keeps.length===2)assert.equal(test.data.castles[1-target],20);
+    const boss=test.spawn(5,k);boss.dist=lane.length-.1;test.step(.05);
+    assert.equal(test.data.phase,'lost');
+  }
+  game.launch();
+  const used=new Set();
+  for(let t=0;t<270;t++){game.step(1/40);for(const m of s.monsters)used.add(m.lane)}
+  assert.equal(used.size,r.roads.length);
+  const resumed=new Battle(l,JSON.parse(JSON.stringify(s)));
+  for(let t=0;t<90;t++){resumed.step(1/40);game.step(1/40)}
+  assert.deepEqual(s,resumed.data);
+  const tries=[[3,1,2,4,0],[4,2,1,3,0],[1,3,4,0,2],[0,2,1,3,4],[1,1,1]];
+  let win=false;
+  for(const plan of tries){
+    for(const perk of [0,1]){
+      const b=new Battle(l),st=b.data;
+      while(st.phase==='prep'&&st.wave<r.waves){
+        for(let j=0;j<st.towers.length*3;j++){
+          const slot=Math.floor(j/9)*3+j%3;
+          if(slot>=st.towers.length)continue;
+          if(!st.towers[slot])b.build(slot,plan[slot%plan.length]);else b.upgrade(slot);
+        }
+        b.launch();
+        for(let t=0;st.phase==='fight'&&t<6000;t++){
+          b.step(1/60);
+          const boss=st.monsters.find(m=>m.type===5),a=boss||st.monsters[0];
+          if(a&&(st.monsters.length>=4||boss)&&a.dist>350){
+            if(!st.spells[1])b.spell(1,a.x,a.y);
+            if(a.dist>800&&!st.spells[0])b.spell(0);
+          }
+        }
+        if(st.phase==='gift')b.choose(perk);
+      }
+      if(st.phase==='won'){win=true;console.log(r.name[1],st.castles,plan,perk);break}
+    }
+    if(win)break;
+  }
+  assert(win,r.name[1]);
+}

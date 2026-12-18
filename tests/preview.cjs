@@ -7,10 +7,10 @@ const {chromium} = require('playwright-core');
 (async () => {
   const server = http.createServer((req,res)=>{
     const path=req.url==='/'?'/index.html':req.url;
-    if(!/^\/(index\.html|[a-z]+\.js|art\/[a-z]+\.png)$/.test(path)){
+    if(!/^\/(index\.html|[a-z]+\.js|art\/[a-z]+\.(png|webp)|royal\.ttf|score\.ogg)$/.test(path)){
       res.writeHead(404).end();return;
     }
-    const type=path.endsWith('.js')?'application/javascript':path.endsWith('.png')?'image/png':'text/html';
+    const type=path.endsWith('.ogg')?'audio/ogg':path.endsWith('.ttf')?'font/ttf':path.endsWith('.webp')?'image/webp':path.endsWith('.js')?'application/javascript':path.endsWith('.png')?'image/png':'text/html';
     res.writeHead(200,{'Content-Type':type});
     fs.createReadStream('out/assets'+path).pipe(res);
   });
@@ -40,7 +40,12 @@ const {chromium} = require('playwright-core');
       await page.touchscreen.tap(x,y);
       await page.waitForTimeout(120);
     }
-    await tap('select');await tap('play0');
+    await tap('select');
+    for(let i=1;i<=5;i++){
+      await tap('chapter'+i);await wait(()=>buttons.filter(b=>b.id.startsWith('play')).length===4);
+      assert.equal(await page.evaluate(()=>chapter),i);
+    }
+    await tap('chapter0');await tap('play0');
     await tap('card0');
     await page.touchscreen.tap(89,252);
     assert(await page.evaluate(()=>!!state.towers[2]));
@@ -67,26 +72,10 @@ const {chromium} = require('playwright-core');
       return result;
     });
     assert.deepEqual(frames,[6,7,8,9,10,11]);
-    // Capture representative in-engine gameplay, with a scripted mid-battle layout.
-    await page.evaluate(()=>{
-      start(0);
-      state.gold=1170;
-      for(const [i,k] of [[2,0],[3,2],[4,1],[5,4],[6,3],[7,0],[9,1],[10,4],[8,2]])battle.build(i,k);
-      battle.upgrade(4);battle.upgrade(6);
-      state.wave=8;battle.launch();
-      for(let i=0;i<60*14;i++)battle.step(1/60);
-      fx.length=0;toast='';render();
-    });
-    await page.waitForTimeout(100);
-    await page.screenshot({path:'out/Defenders.jpg',quality:91,type:'jpeg'});
-    const thumb=await page.evaluate(()=>{
-      const c=document.createElement('canvas');c.width=296;c.height=Math.round(H/W*296);
-      c.getContext('2d').drawImage(canvas,0,0,c.width,c.height);
-      return c.toDataURL('image/jpeg',0.71).split(',')[1];
-    });
-    for(let i=0;i<thumb.length;i+=6500)console.log('PreviewPart='+thumb.slice(i,i+6500));
+    await wait(()=>Sound.hasScore());
+    await require('./marketing.cjs')(page);
     assert.deepEqual(errors,[]);
-    console.log('No page exceptions.');
+    console.log('Verified local score, renderer and six chapters.');
   }finally{
     if(browser)await browser.close();
     server.close();

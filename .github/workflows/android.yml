@@ -29,31 +29,26 @@ jobs:
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
           fi
       - name: Test and package
-        run: bash tools/build.sh
+        run: UNSIGNED_ONLY=1 bash tools/build.sh
       - name: Test touch controls and capture gameplay
         run: |
           npm install --no-save --ignore-scripts playwright-core@1.51.1
           node tests/preview.cjs
+      - name: Record unsigned package digest
+        run: sha256sum out/aligned.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Defenders
+          name: Defenders-unsigned
           path: |
-            out/Defenders.apk
-            out/Defenders.jpg
+            out/aligned.apk
+            out/screens/
           if-no-files-found: error
-  publish:
-    needs: build
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: Defenders
-      - name: Publish installable test build
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Stage open-source AOSP signing CLI for offline signing
         run: |
-          sha256sum Defenders.apk > SHA256SUMS
-          gh release create "build-$GITHUB_RUN_NUMBER" Defenders.apk Defenders.jpg SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Defenders · Android $GITHUB_RUN_NUMBER" --notes "Portrait offline Android game. Test build with a fresh signing certificate. Replacing a differently signed build requires uninstalling it first."
+          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" out/
+          sha256sum out/apksigner.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Signing-CLI
+          retention-days: 1
+          path: out/apksigner.jar

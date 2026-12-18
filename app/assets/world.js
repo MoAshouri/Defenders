@@ -50,7 +50,76 @@ function makePath(points) {
     if(Math.abs(b.x-a.x)>0.1)unit.dir=b.x>a.x?1:-1;
   }};
 }
-const Paths=Realms.map(m=>makePath(m.road));
+// One entry per level. Coordinates are a stagger-free A..G by 0..9 design grid.
+// Reusing a terminal means the roads actually feed the same stronghold.
+const Chapters=[
+  ['مرزهای پادشاهی','The Crownlands','map','#f5c364'],
+  ['جنگل یشم','Jade Forest','jade','#71df94'],
+  ['شهر گمشده','Lost Empire','dune','#ffc867'],
+  ['جزایر مرجان','Coral Isles','coral','#65e8ff'],
+  ['قلمرو شب','Nightfall','night','#cc9aff'],
+  ['تاج آسمان','Sky Citadel','rose','#ffafc8']
+];
+const Frontiers=[
+  ['دو رود','Twin Rivers',10,'B0 B1 A2 B3 D3 E4 E5 D6 B6 A7 B8 D8 D9','F0 G1 F2 D3 C4 C5 D6 F6 G7 F8 D8 D9'],
+  ['گردنه‌ی ببر','Tiger Pass',11,'A0 A2 C2 E3 F4 F5 E6 C6 B7 B9','G0 G2 E3 D4 C4 B5 C6 E6 F7 F9'],
+  ['سه فانوس','Three Lanterns',11,'A0 B1 B3 A4 A5 C5 E5 F6 F7 E8 D9','D0 D2 E3 G3 G4 F5 D5 B5 B7 C8 D9','G0 F1 F2 E3 C3 B3 B5 B7 C8 D9'],
+  ['گره اژدها','Dragon Knot',12,'A0 B1 D2 F3 F4 D5 B6 A7 B8 B9','G0 F1 D2 B3 B4 D5 F6 G7 F8 F9','D0 D2 D3 D5 C6 C7 E8 F9'],
+  ['کاروان‌سرا','Caravan Gate',11,'A0 A1 C2 D3 D4 B4 A5 B6 D6 E7 E8 C9','G0 G1 F2 D3 C2 B3 B4 C5 F5 G6 F7 E8 C9'],
+  ['دربار خورشید','Sun Court',12,'B0 C1 F1 G2 F3 D3 B3 A4 B5 D5 F5 G6 F7 D7 B7 B9','F0 E1 C1 B2 C3 D3 E4 D5 B5 A6 B7 D7 F7 F9'],
+  ['مسیر ادویه','Spice Road',12,'A0 A1 B2 D2 E3 D4 B4 A5 A7 C8 D9','D0 D2 C3 D4 F4 G5 G7 E8 D9','G0 G2 E3 D4 D6 E6 E7 C8 D9'],
+  ['شیرهای سنگی','Stone Lions',13,'A0 A2 C2 D3 D5 C6 A6 A8 B9','G0 G2 E2 D3 D5 E6 G6 G8 F9','D0 D1 B2 B3 C4 E4 F5 E6 D7 C8 B9'],
+  ['تنگه‌ی لاجورد','Azure Narrows',11,'C0 A1 A3 C4 D5 F6 F8 D9','E0 G1 G3 E4 D5 B6 B8 D9'],
+  ['گرداب','Whirlpool',12,'A0 A2 C3 E3 F4 E5 C5 B6 C7 E7 F8 F9','G0 G2 E3 C3 B4 C5 E5 F6 E7 C7 B8 B9'],
+  ['بادهای مخالف','Crosswinds',13,'B0 A2 B3 D3 F4 G5 F6 D6 B7 B9','F0 G2 F3 D3 B4 A5 B6 D6 F7 F9','D0 D1 E2 F3 F4 E5 C5 B6 B7 B9'],
+  ['جزیره‌ی دزدان','Corsair Isle',14,'A0 C1 D2 E2 F3 F5 E6 D6 C7 D8 D9','D0 D2 C2 B3 B5 C6 D6 E7 D8 D9','G0 G2 F3 D4 B5 A6 A7 C7 D8 D9'],
+  ['ریشه‌های تاریک','Dark Roots',12,'B0 B2 C3 E3 G4 F5 D5 C6 C7 D8 F9','F0 E1 C1 B2 A3 A4 B5 D5 F5 G6 F7 D8 B9'],
+  ['شبح مهتاب','Moonshade',13,'A0 A1 B2 C2 E3 G3 G4 F5 D5 B6 A7 B8 C9','G0 F1 E1 C2 A3 A4 B5 D5 E6 E7 C7 C9'],
+  ['پژواک','Echo Chamber',14,'A0 B1 C2 C3 A4 A6 C6 D7 E8 F9','D0 D1 C2 B3 C4 E4 F5 E6 D7 C8 B9','G0 F1 E2 E4 G5 G6 E6 D7 C8 B9'],
+  ['طلسم نیمه‌شب','Midnight Hex',15,'A0 A1 C1 D2 F2 G3 F4 D5 C6 B7 B9','G0 F1 D2 B2 A3 B4 D5 E6 F7 F9','D0 C1 B2 B4 C5 D5 F5 G6 F7 D7 C8 B9'],
+  ['پل ابرها','Cloudbridge',12,'A0 A2 B3 D3 F3 G4 F5 D5 B5 A6 B7 D7 E8 D9','G0 G1 E2 D3 C4 D5 E6 D7 C8 D9'],
+  ['باغ آینه','Mirror Garden',13,'A0 C1 E1 G2 G3 F4 D4 B4 A5 A6 C7 E7 F8 F9','G0 E1 C1 A2 A3 B4 D4 F4 G5 G6 E7 C7 B8 B9'],
+  ['آخرین پیمان','Last Oath',14,'A0 A2 B3 D4 F5 F7 D8 D9','D0 C1 C2 E2 F3 F5 D6 B5 B7 D8 D9','G0 F1 E2 D3 C4 B5 A6 B7 D8 D9'],
+  ['تاج شکسته','Shattered Crown',16,'A0 A1 C2 D3 E4 G4 G6 E6 D7 C8 B9','D0 C1 C2 B3 A4 B5 D5 F5 G6 E7 D7 E8 F9','G0 G1 E2 D3 C4 A4 A6 C6 D7 E8 F9']
+];
+const decodeLane=src=>src.split(' ').map(v=>[128+(v.charCodeAt(0)-65)*128,147+Number(v[1])*134]);
+Realms.forEach(r=>{r.roads=[r.road];r.goals=[0];r.keeps=[r.road[r.road.length-1]];r.chapter=0});
+Frontiers.forEach(([fa,en,waves,...paths],i)=>{
+  const roads=paths.map(decodeLane),chapter=1+Math.floor(i/4);
+  const exits=Array.from(new Set(roads.map(p=>p[p.length-1][0]))).sort((a,b)=>a-b);
+  const keeps=exits.map(x=>[x,1353]),goals=roads.map(p=>exits.indexOf(p[p.length-1][0]));
+  const [,,art,tint]=Chapters[chapter];
+  Realms.push({name:[fa,en],art,tint,chapter,waves,keeps,goals,roads,road:roads[0],
+    gold:320+30*chapter+65*(paths.length-2)+45*(keeps.length-1),pads:[],portal:'#ee4785'});
+});
+const Lanes=Realms.map(r=>r.roads.map(makePath));
+const Paths=Lanes.map(p=>p[0]);
+
+// PADS
+const BuildSites=[
+  [[530,736],[508,1088],[376,428],[684,1066],[332,1066],[244,758],[750,560],[750,824],[596,384],[112,252],[112,582],[112,912],[904,450],[904,912]],
+  [[552,780],[508,1066],[706,384],[376,538],[178,934],[838,956],[398,846],[838,604],[662,1132],[354,1132],[244,274],[222,626],[530,362],[112,1176]],
+  [[420,670],[398,956],[706,670],[134,934],[398,384],[662,384],[574,1132],[112,560],[222,1220],[618,934],[882,890],[904,428],[156,384],[838,1198]],
+  [[420,648],[618,604],[596,1000],[266,824],[750,406],[266,406],[750,824],[266,1088],[728,1110],[112,626],[904,604],[112,912],[904,912],[904,340]],
+  [[376,582],[508,1088],[618,714],[706,978],[574,406],[178,472],[332,274],[794,1220],[134,1000],[112,648],[904,450],[750,582],[310,1132],[750,274]],
+  [[398,670],[376,956],[530,384],[662,934],[684,450],[574,1198],[156,362],[750,692],[904,1154],[134,1154],[904,626]],
+  [[662,780],[684,406],[354,780],[310,296],[442,1066],[816,582],[288,538],[772,1044],[112,1220],[222,978],[112,648],[882,1220],[112,450]],
+  [[398,560],[618,802],[398,802],[640,560],[310,1110],[794,1110],[288,252],[618,318],[112,538],[904,824],[596,1154],[244,736],[794,648],[816,318]],
+  [[684,780],[332,780],[508,956],[508,648],[222,384],[794,384],[112,1154],[904,1176],[662,1176],[354,1154],[860,802],[156,802],[508,274],[332,538]],
+  [[508,692],[508,956],[508,1220],[750,384],[288,406],[816,1088],[200,1088],[156,714],[508,450],[882,714],[860,912],[156,912],[112,538]],
+  [[552,714],[420,1088],[882,604],[376,406],[134,1044],[706,340],[860,1022],[134,648],[640,1110]],
+  [[464,846],[508,538],[332,1198],[684,318],[706,1176],[244,978],[640,802],[288,340],[904,582],[134,648],[354,626],[772,978],[112,1198],[882,802]],
+  [[596,1000],[354,648],[662,692],[464,384],[112,340],[772,934],[266,956],[772,384],[882,1154],[904,538],[112,868]],
+  [[442,956],[376,648],[684,406],[332,296],[662,714],[134,868],[266,1088],[112,428],[750,934],[552,1198],[860,384],[904,846],[750,1154]],
+  [[530,868],[508,516],[332,1132],[706,1110],[178,428],[266,758],[838,670],[728,516],[156,1132],[882,1066],[904,340]],
+  [[486,604],[508,978],[112,384],[222,846],[662,604],[904,1132],[882,340],[596,1198],[904,780],[112,1176]],
+  [[618,670],[398,956],[288,670],[706,1044],[464,428],[838,450],[266,1220],[288,450],[596,318],[860,890],[134,736],[750,1220],[750,252],[244,274]],
+  [[684,472],[684,890],[332,472],[332,912],[508,1220],[508,450],[508,912],[860,1132],[156,1132]],
+  [[596,604],[486,1088],[200,714],[442,802],[332,978],[266,296],[640,274],[904,846],[662,1044],[266,1220],[860,472],[750,1220],[112,1110],[904,648]],
+  [[354,1044],[508,714],[838,1132],[508,362],[156,494],[728,582],[288,252],[750,252],[178,1088],[882,428]]
+];
+BuildSites.forEach((v,i)=>{Realms[i+3].pads=v});
+
 const Towers=[
  {name:['کماندار','Archer'],tip:['شلیک سریع به یک هدف','Rapid single shots'],cost:70,range:270,hit:19,cd:0.46,color:'#a5f86a'},
  {name:['توپ','Mortar'],tip:['انفجار گروهی علیه زره','Splash • breaks armor'],cost:110,range:288,hit:51,cd:1.62,color:'#ffc66c'},
@@ -75,8 +144,14 @@ const gap=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
 function wavePlan(level,w) {
   const last=Realms[level].waves;
   const sets=['00000000','00100100100','00200200200','1100110011011','0203020203020','2014130120102','01121031121103112','20243020243022','13114113211341122','43021244112230232','21133221142234113122','42134421032411430242','41214433141214433122','443221343241432214324'];
-  const tier=Math.min(13,w-1+level);
+  const tier=Math.min(13,w-1+(level<3?level:Math.floor(level/7)+1));
   let list=sets[tier];
+  if(level>=3){
+    const motif=['01','20','31','02','211','030','120','032','111','202','132','403','013','231','332','214','411','203','1234','4231'][level-3];
+    list+=motif.replace(/[234]/g,d=>w>=Number(d)?d:'0');
+    const split=(level*w)%list.length;
+    list=list.slice(split)+list.slice(0,split);
+  }
   if(w%5===0 && w<last)list+='04';
   if(w===last || (w>last && (w-last)%4===0))list=list.slice(0,5)+'5'+list.slice(5);
   if(w>last)list+='1234'.repeat(Math.min(6,Math.floor((w-last)/2)));
@@ -92,7 +167,24 @@ class Battle {
       towers:realm.pads.map(()=>null),monsters:[],bolts:[],serial:0,phase:'prep',
       queue:[],sent:0,delay:0,spells:[0,0],perks:[0,0,0],endless:false
     };
-    this.realm=realm; this.path=Paths[level];
+    this.realm=realm; this.path=Paths[level];this.lanes=Lanes[level];
+    const s=this.data;
+    if(!s.castles)s.castles=realm.keeps.map(()=>s.hp);
+    for(const m of s.monsters)if(m.lane===undefined)m.lane=0;
+  }
+  laneFor(index){
+    const s=this.data,n=this.lanes.length;
+    const turn=(s.wave+s.level)%n;
+    if(index<n)return (index+turn)%n;
+    const size=1+(s.wave+s.level)%3;
+    return (Math.floor((index-n)/size)+turn)%n;
+  }
+  leak(m){
+    const s=this.data,i=this.realm.goals[m.lane],loss=Enemies[m.type].leak;
+    s.castles[i]=Math.max(0,s.castles[i]-loss);
+    s.hp=Math.min(...s.castles);
+    m.hp=0;this.emit('leak',m.x,m.y,loss);
+
   }
   stats(type,level=1){
     const t=Towers[type],p=this.data.perks;
@@ -139,14 +231,16 @@ class Battle {
     const s=this.data;
     if(s.phase!=='gift'||!Relics[i])return;
     s.perks[i]++;s.phase='prep';
-    if(i===2){s.gold+=220;s.hp=Math.min(20,s.hp+4)}
+    if(i===2){s.gold+=220;s.castles=s.castles.map(h=>Math.min(20,h+4));s.hp=Math.min(...s.castles)}
   }
-  spawn(type){
+  spawn(type,lane=this.laneFor(Math.max(0,this.data.sent-1))){
     const s=this.data,e=Enemies[type];
-    const scale=(1+s.level*.16)*(1+.106*(s.wave-1)+.015*(s.wave-1)**2)*1.16**Math.max(0,s.wave-this.realm.waves);
+    const distances=this.lanes[lane].length;
+    const tuning=s.level<3?1+s.level*.16:(.97+.026*(s.level-3))*(.44+distances/5300)*(type===5?.78:1);
+    const scale=tuning*(1+.106*(s.wave-1)+.015*(s.wave-1)**2)*1.16**Math.max(0,s.wave-this.realm.waves);
     const hp=Math.round(e.hp*scale);
-    const m={id:++s.serial,type,max:hp,hp,dist:0,dir:1,slow:0,chill:0,frozen:0,burn:0,fire:0,heal:2.2,hit:0,rage:false};
-    this.path.place(0,m);s.monsters.push(m);
+    const m={lane,id:++s.serial,type,max:hp,hp,dist:0,dir:1,slow:0,chill:0,frozen:0,burn:0,fire:0,heal:2.2,hit:0,rage:false};
+    this.lanes[lane].place(0,m);s.monsters.push(m);
     if(type===5)this.emit('boss',m.x,m.y);
     return m;
   }
@@ -231,9 +325,9 @@ class Battle {
       if(m.burn>0){m.burn-=dt;this.damage(m,m.fire*dt,6);if(m.burn<=0)m.fire=0}
       if(m.hp<=0||m.frozen>0)continue;
       m.dist+=dt*e.speed*(m.slow>0?1-m.chill:1)*(m.rage?1.48:1);
-      this.path.place(m.dist,m);
-      if(m.dist>=this.path.length){
-        m.hp=0;s.hp=Math.max(0,s.hp-e.leak);this.emit('leak',m.x,m.y,e.leak);continue;
+      this.lanes[m.lane].place(m.dist,m);
+      if(m.dist>=this.lanes[m.lane].length){
+        this.leak(m);continue;
       }
       if(m.type===3&&(m.heal-=dt)<=0){
         m.heal=3.1;
@@ -250,7 +344,8 @@ class Battle {
       let aim=null,score=-1;
       for(const m of s.monsters){
         if(m.hp<=0||gap(t,m)>stat.range**2)continue;
-        const priority=t.target===1?m.hp:t.target===2?this.path.length-m.dist:m.dist;
+        const left=this.lanes[m.lane].length-m.dist;
+        const priority=t.target===1?m.hp:t.target===2?left:10000-left;
         if(priority>score){score=priority;aim=m}
       }
       if(aim)this.fire(t,stat,aim);
@@ -274,4 +369,4 @@ class Battle {
     }
   }
 }
-if(typeof module!=='undefined')module.exports={Battle,Paths,Realms,Towers,Enemies,wavePlan};
+if(typeof module!=='undefined')module.exports={Battle,Paths,Lanes,Chapters,Realms,Towers,Enemies,wavePlan};

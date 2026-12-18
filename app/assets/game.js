@@ -8,6 +8,7 @@ let backup=null;
 function read(k,f){try{return JSON.parse(localStorage.getItem('defenders.1.'+k))||f}catch(_){return f}}
 function write(k,v){try{localStorage.setItem('defenders.1.'+k,JSON.stringify(v))}catch(_){}}
 const prefs=read('options',{fa:true,music:true,fx:true,stars:[0,0,0],records:[0,0,0]});
+for(const key of ['records','stars'])while(prefs[key].length<Realms.length)prefs[key].push(0);
 let saved=read('battle',null);
 const tr=(fa,en)=>prefs.fa?fa:en, name=o=>o[prefs.fa?0:1];
 function num(n){return prefs.fa?String(n).replace(/[0-9]/g,c=>'۰۱۲۳۴۵۶۷۸۹'[+c]):String(n)}
@@ -48,7 +49,7 @@ function path(pts,color,lw=0){
   else{ctx.closePath();ctx.fillStyle=color;ctx.fill()}
 }
 function label(s,x,y,size=16,col=white,width=400,align='center',stroke=true,weight=800){
-  ctx.font=weight+' '+size+'px sans-serif';ctx.textBaseline='middle';ctx.textAlign=align;
+  ctx.font=weight+' '+size+'px '+(/[a-zA-Z/×✓∞•]/.test(s)&&!/[؀-ۿ]/.test(s)?'sans-serif':'Royal, sans-serif');ctx.textBaseline='middle';ctx.textAlign=align;
   ctx.direction=prefs.fa?'rtl':'ltr';ctx.lineJoin='round';
   if(stroke){ctx.lineWidth=size*.155;ctx.strokeStyle='#04152bb0';ctx.strokeText(String(s),x,y+1,width)}
   ctx.fillStyle=col;ctx.fillText(String(s),x,y,width);
@@ -81,7 +82,7 @@ function panel(x,y,w,h){
   rect(x,y+5,w,h,19,'#020c1ad0');
   rect(x,y,w,h,19,grad(y,y+h,['#245481','#0e2c50','#091c36']),'#603512',5);
   rect(x,y,w,h,19,'',grad(y,y+h,['#fff5bc','#d79231','#ffd978']),2.6);
-  rect(x+5,y+5,w-10,h-10,14,'','#86cff64d',1.3);
+  rect(x+5,y+5,w-10,h-10,14,'','#86cff64d',1.3);trim(x+8,y+8,w-16,h-16,'#e7bf67');
 }
 const paints={
  blue:['#4caff3','#2274c4','#15458c','#09264d','#9cdeff'],
@@ -131,27 +132,7 @@ function speaker(x,y){
     for(let i=0;i<2;i++){ctx.beginPath();ctx.arc(x,y,6+i*5,-.88,.88);ctx.strokeStyle=white;ctx.lineWidth=2;ctx.stroke()}
   }else for(const k of [1,-1])path([[x+5,y-4*k],[x+12,y+4*k]],white,2.5);
 }
-function home(){
-  const img=images.cover;
-  ctx.fillStyle='#061928';ctx.fillRect(0,0,W,H);
-  const h=Math.min(H,W*2.07);
-  ctx.drawImage(img,0,0,W,h);
-  ctx.fillStyle=grad(h*.68,H,['#07172700','#04172bbd','#04182d']);ctx.fillRect(0,h*.68,W,H-h*.68);
-  ambient(false,40);
-  const y=H-142;
-  if(saved){
-    button('resume',85,y-30,250,54,tr('ادامه‌ی نبرد','CONTINUE')+'  ·  '+num(saved.wave||1),resumeGame,'green',21);
-    button('select',110,y+37,200,39,tr('انتخاب مرحله','CAMPAIGN'),select,'blue',16);
-  }else{
-    glow(210,y+27,135,'#fff06438');button('select',78,y+5,264,62,tr('شروع بازی','PLAY'),select,'green',26);
-    spark(104,y+17,6+Math.sin(time*3)*4,'#fffbd2');
-  }
-  button('sound',15,H-60,46,42,'',mute,'dark');speaker(38,H-39);
-  button('language',350,H-60,55,42,tr('EN','فا'),switchLang,'dark',16);
-  label(tr('راهنمای بازی','FIELD GUIDE'),210,H-33,15,aqua,190);
-  hit('guide',102,H-58,216,51,()=>guide('home'));
-}
-function select(){page='select';overlay='';toast=''}
+
 function guide(backTo){guideReturn=backTo;guidePage=0;page='guide';overlay=''}
 function sceneBase(title,back){
   ctx.drawImage(images.cover,0,0,W,H);
@@ -160,34 +141,14 @@ function sceneBase(title,back){
   button('back',16,31,48,43,'',back,'dark');
   path([[45,43],[35,53],[45,63]],white,3.8);
 }
-function stageSelect(){
-  sceneBase(tr('انتخاب میدان','CAMPAIGN'),()=>page='home');
-  const h=Math.min(225,(H-165)/3-13),y0=(H-3*(h+14))/2+18;
-  Realms.forEach((r,i)=>{
-    const y=y0+i*(h+14);
-    panel(20,y,380,h);
-    ctx.save();rounded(24,y+4,372,h-8,15);ctx.clip();
-    ctx.drawImage(images[r.art],0,0,1024,520,24,y+4,372,h-8);
-    ctx.fillStyle=grad(y,y+h,['#03102305','#0a12274c','#071932f8']);ctx.fillRect(23,y,375,h);
-    ctx.restore();
-    ellipse(52,y+30,19,19,navy,gold,2);
-    label(num('0'+(i+1)),52,y+31,16,gold);
-    for(let j=0;j<3;j++)star(304+j*30,y+28,14,j<prefs.stars[i]);
-    label(name(r.name),36,y+h-58,22,white,209,'left');
-    label(tr(num(r.waves)+' موج',''+r.waves+' waves')+'    ·    '+tr('رکورد ','Best ')+num(prefs.records[i]),36,y+h-27,14,aqua,212,'left');
-    const choose=()=>{if(saved){backup=i;overlay='new'}else start(i)};
-    button('play'+i,260,y+h-64,122,45,tr('نبرد','BATTLE'),choose,i===0?'green':i===1?'blue':'orange');
-    hit('realm'+i,22,y,376,h,choose);
-  });
-  label(tr('همه‌ی میدان‌ها از ابتدا باز هستند','All battlefields are unlocked'),210,H-26,14,aqua);
-}
+
 function guideView(){
   sceneBase(tr('راهنمای بازی','FIELD GUIDE'),leaveGuide);
   const tabs=[tr('روش بازی','Play'),tr('برج‌ها','Towers'),tr('دشمن‌ها','Enemies')];
   for(let i=0;i<3;i++)button('tab'+i,20+i*129,99,121,42,tabs[i],()=>guidePage=i,guidePage===i?'orange':'dark',16);
   const tips=[
    [['ساخت برج','Build'],['روی علامت + بزن و یک برج انتخاب کن.','Tap a +, then choose a tower.'],0],
-   [['دفاع از قلعه','Defend'],['موج را شروع کن. برج‌ها خودکار شلیک می‌کنند.','Start a wave. Towers fire automatically.'],5],
+   [['دفاع از قلعه','Defend'],['سقوط هر قلعه یعنی شکست. برج‌ها خودکار شلیک می‌کنند.','Protect both keeps. Towers fire on their own.'],5],
    [['ارتقا و هدف‌گیری','Improve'],['برج را لمس کن تا ارتقا بدهی یا هدف را عوض کنی.','Tap a tower to upgrade or retarget.'],1],
    [['جادوی یخ','Blizzard'],['همه‌ی دشمنان را چند ثانیه منجمد کن.','Freeze the entire road for a few seconds.'],2],
    [['بارش شهاب','Meteor'],['شهاب را انتخاب کن و روی گروه دشمن بزن.','Select the meteor, then tap a group.'],4],
@@ -215,7 +176,7 @@ function save(){
 function start(level,data=null){
   battle=new Battle(level,data,eventFx);state=battle.data;
   page='battle';overlay='';speed=1;fx.length=0;shake=flash=frost=0;toast='';clearChoice();
-  if(!data)save();
+  moveChapter(battle.realm.chapter);if(!data)save();
 }
 function resumeGame(){if(saved)start(saved.level,JSON.parse(JSON.stringify(saved)))}
 function clearChoice(){slot=card=-1;aim=false}
@@ -349,16 +310,8 @@ function field(){
   const s=state,r=battle.realm;ctx.save();
   ctx.beginPath();ctx.rect(0,fieldTop,W,ground);ctx.clip();
   if(shake>.1)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
-  ctx.drawImage(images[r.art],0,fieldTop,W,ground);
-  const [px,py]=r.road[0];glow(X(px),Y(py),34+6*Math.sin(time*3.7),r.portal+'b5');
-  if(s.phase==='prep'){
-    for(let j=0;j<9;j++){
-      const a={},dist=(time*145+j*68)%610;
-      battle.path.place(dist,a);const b={};battle.path.place(dist+14,b);
-      ctx.save();ctx.translate(X(a.x),Y(a.y));ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));
-      ctx.globalAlpha=.84*(1-dist/610);path([[-4,-6],[2,0],[-4,6]],'#fffaac',3);ctx.restore();
-    }
-  }
+  ctx.drawImage(terrain(s.level),0,fieldTop,W,ground);
+  roadSigns();
   if(slot>=0){
     const t=s.towers[slot],k=t?t.type:card;
     if(k!==-1)drawRange(...r.pads[slot],battle.stats(k,t?t.level:1).range,Towers[k].color);
@@ -373,7 +326,7 @@ function field(){
   order.sort((a,b)=>a.y-b.y);
   for(const item of order)item.t?tower(item.t,item.i):monster(item.m);
   for(const b of s.bolts)projectile(b);
-  drawEffects();ambient(s.level===1,s.level===0?13:32);
+  drawEffects();ambient(s.level===1,s.level===0?13:25);weather(r.chapter);
   if(flash>0||frost>0){
     ctx.globalAlpha=Math.max(flash,frost)*.68;ctx.fillStyle=flash>0?'#fc391e':'#81edff';
     ctx.fillRect(0,fieldTop,W,ground);ctx.globalAlpha=1;
@@ -389,15 +342,18 @@ function hud(){
   const s=state;
   ctx.fillStyle=grad(0,fieldTop,['#204675','#0b2341','#06172c']);ctx.fillRect(0,0,W,fieldTop);
   rect(0,fieldTop-3,W,3,0,grad(fieldTop-3,fieldTop,['#ffe78a','#835026']));
-  rect(9,11,74,38,15,'#061528','#436388',1.2);
-  rect(88,11,87,38,15,'#061528','#436388',1.2);
-  heart(27,31);label(num(s.hp),57,31,20,white,35);
-  coin(105,32,10);label(num(s.gold),143,32,18,gold,52);
+  const two=s.castles.length===2;
+  rect(7,11,93,40,17,'#051529','#587a96',1.25);
+  if(two){
+    s.castles.forEach((v,i)=>{heart(20+i*43,31,8);label(num(v),39+i*43,31,15,white,22)});
+  }else{heart(34,31,12);label(num(s.hp),68,31,20,white,35)}
+  rect(104,11,83,40,17,'#051529','#587a96',1.25);
+  coin(120,32,10);label(num(s.gold),157,32,17,gold,48);
   const n=s.endless?'∞':num(battle.realm.waves);
-  label(tr('موج ','Wave ')+num(s.wave)+' / '+n,236,23,16,white,108);
-  rect(185,38,102,8,4,'#061528','#446085');
+  label(tr('موج ','Wave ')+num(s.wave)+' / '+n,243,21,15,white,98);
+  rect(197,37,92,9,4,'#061528','#446085');
   const progress=s.phase==='fight'?(s.sent-s.monsters.length)/s.queue.length:s.wave?1:0;
-  if(progress>0)rect(187,40,Math.max(3,98*progress),4,2,'#7bdf56');
+  if(progress>0)rect(199,39,Math.max(3,88*progress),5,2,grad(39,44,['#fcff94','#72d545']));
   button('speed',299,9,52,41,num(speed)+'×',()=>speed=speed===1?2:1,speed===1?'dark':'orange',19);
   button('pause',360,9,51,41,'',pause,'blue');
   for(const x of [377,388])rect(x,20,6,19,2,white);
@@ -435,13 +391,17 @@ function deck(){
   }else{
     Towers.forEach((type,k)=>{
       const x=9+k*81.5,can=s.gold>=type.cost;
-      tile(x,y,75,76,card===k?'orange':'dark',10,card===k||slot>=0&&can);
-      if(!can)ctx.globalAlpha=.63;
-      sprite(k,x+37.5,y+24,49,50);
-      if(!can)ctx.globalAlpha=1;
-      rect(x+5,y+49,65,22,9,'#031122b8');
-      coin(x+20,y+61,7.3);
-      label(num(type.cost),x+46,y+61,15,can?gold:'#ff9177',37);
+      const selected=card===k||slot>=0&&can;
+      rect(x,y+3,75,78,11,'#021124','#011124',2);
+      rect(x,y,75,78,11,grad(y,y+76,[type.color+'68','#142f52','#0b1c34']),selected?'#fff799':type.color+'a1',selected?2.8:1.55);
+      if(!can)ctx.globalAlpha=.56;
+      glow(x+37,y+29,31,type.color+'6c');
+      sprite(k,x+37.5,y+23,48,53);
+      label(name(type.name),x+37.5,y+46,12,white,64);
+      ctx.globalAlpha=1;
+      rect(x+5,y+55,65,20,9,'#041022e6');
+      coin(x+20,y+65,7.3);
+      label(num(type.cost),x+46,y+65,14,can?gold:'#ff9177',37);
       hit('card'+k,x-1,y-3,78,85,()=>chooseCard(k));
     });
   }
@@ -503,16 +463,17 @@ function hint(){
   else if(state.wave===0)message=state.towers.some(Boolean)?tr('وقتی آماده‌ای، موج اول را شروع کن','Ready? Send the first wave'):tr('روی + بزن و یک برج بساز','Tap a + to build a tower');
   else if(state.phase==='prep'&&state.wave===1)message=tr('برای ارتقا، روی برج بزن','Tap a tower to upgrade');
   if(message){
+    const hh=battle.realm.chapter?fieldTop+2:dock-43;
     const w=Math.min(374,Math.max(130,message.length*8.2+32));
-    rect((W-w)/2,dock-43,w,33,15,'#06162ae8',aim?'#ffb143':'#ffe3a98a',1.3);
-    label(message,210,dock-26,15,white,w-18);
+    rect((W-w)/2,hh,w,31,15,'#06162ae8',aim?'#ffb143':'#ffe3a98a',1.3);
+    label(message,210,hh+17,15,white,w-18);
   }
 }
 function pause(){
   if(page!=='battle'||overlay||!['prep','fight'].includes(state.phase))return;
   clearChoice();save();overlay='pause';
 }
-function mainMenu(){if(page==='battle')save();page='home';overlay='';state=battle=null;clearChoice()}
+function mainMenu(){if(page==='battle')save();page='home';overlay='';state=battle=null;boardCache=null;clearChoice()}
 function settingsButtons(y){
   [['music',tr('موسیقی','Music')],['fx',tr('صدا','Sound')]].forEach(([key,txt],i)=>{
     button('opt'+i,59+156*i,y,146,41,txt+'  '+(prefs[key]?'✓':'×'),()=>{prefs[key]=!prefs[key];write('options',prefs)},prefs[key]?'blue':'dark',15);
@@ -573,7 +534,9 @@ function modal(){
     button('next',61,y+235,298,52,win?tr('ادامه‌ی بی‌پایان','ENDLESS MODE'):tr('تلاش دوباره','RETRY'),()=>{
       if(win){state.endless=true;state.phase='prep';save()}else start(state.level)
     },'green',19);
-    button('stages',61,y+306,298,48,tr('انتخاب مرحله','Campaign'),select,'blue');
+    if(win&&state.level+1<Realms.length)
+      button('advance',61,y+306,298,48,tr('مرحله‌ی بعد','Next battlefield'),()=>start(state.level+1),'blue');
+    else button('stages',61,y+306,298,48,tr('انتخاب مرحله','Campaign'),select,'blue');
     button('home',61,y+370,298,45,tr('منوی اصلی','Main menu'),mainMenu,'dark');
   }
 }
@@ -630,8 +593,11 @@ function cancelTouch(){pressed='';drag=null}
 canvas.addEventListener('pointercancel',cancelTouch);
 canvas.addEventListener('pointerup',e=>{
   if(!drag||drag.id!==e.pointerId)return;
-  const {x,y}=coords(e),d=drag,b=buttonAt(x,y);
+  Sound.open();const {x,y}=coords(e),d=drag,b=buttonAt(x,y);
   cancelTouch();if(d.scene!==page||d.modal!==overlay)return;
+  if(page==='select'&&!overlay&&Math.abs(d.x0-x)>74&&Math.abs(d.y0-y)<58){
+    moveChapter(chapter+(d.x0>x?1:-1));return;
+  }
   if(d.button){
     if(d.moved&&d.button.startsWith('card')&&interactive()&&y<dock&&y>fieldTop){
       const i=closest(x,y);if(i>=0&&!state.towers[i])tryBuild(i,+d.button.slice(4));else clearChoice();
@@ -695,10 +661,10 @@ function frame(now){
 function loadImage(k){
   return new Promise((resolve,reject)=>{
     const img=new Image();images[k]=img;
-    img.onload=resolve;img.onerror=reject;img.src='art/'+k+'.png';
+    img.onload=resolve;img.onerror=reject;img.src='art/'+k+(['jade','coral','night','dune','rose','banner'].includes(k)?'.webp':'.png');
   });
 }
 resize();
-Promise.all(['cover','map','snow','lava','sprites'].map(loadImage)).then(()=>{
+Promise.all([document.fonts.load('bold 18px Royal'),...['cover','map','snow','lava','sprites','crest','jade','coral','night','dune','rose','banner'].map(loadImage)]).then(()=>{
   ready=true;document.getElementById('loading').remove();requestAnimationFrame(frame);
 }).catch(()=>{document.getElementById('loading').textContent='Could not open game art. Please restart.'});

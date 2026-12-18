@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self'; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self'; font-src 'self'; media-src 'self'; connect-src 'self'; style-src 'unsafe-inline'">
 <title>Defenders</title>
 <style>
+@font-face{font-family:Royal;src:url('royal.ttf') format('truetype');font-weight:600 900;font-display:swap}
 *{margin:0;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#05172b}
 body{display:grid;place-items:center}
@@ -20,5 +21,7 @@ i{height:4px;border-radius:4px;background:linear-gradient(90deg,#fc942a,#fff1a2)
 <div id="loading">DEFENDERS<i></i></div>
 <script src="world.js"></script>
 <script src="sound.js"></script>
+<script src="terrain.js"></script>
+<script src="atlas.js"></script>
 <script src="game.js"></script>
 </body></html>

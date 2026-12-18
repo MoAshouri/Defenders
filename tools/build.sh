@@ -12,16 +12,21 @@ node --check app/assets/sound.js
 mkdir -p out/{assets,classes,dex,res/drawable-nodpi}
 cp -r app/assets/. out/assets/
 cp -r art out/assets/
-java -Djava.awt.headless=true tools/Icon.java
+cp art/crest.png out/res/drawable-nodpi/crest.png
 "$bt/aapt2" compile --dir out/res -o out/res.zip
 "$bt/aapt2" link --manifest app/AndroidManifest.xml -I "$android" -A out/assets \
-    --min-sdk-version 26 --target-sdk-version 35 --version-code "${GITHUB_RUN_NUMBER:-1}" \
+    --min-sdk-version 26 --target-sdk-version 35 --version-code "${VERSION_CODE:-200}" \
     -o out/package.apk out/res.zip
 javac -encoding UTF-8 --release 8 -classpath "$android" -d out/classes app/MainActivity.java
 jar cf out/classes.jar -C out/classes .
 "$bt/d8" --min-api 26 --lib "$android" --output out/dex out/classes.jar
 zip -qj out/package.apk out/dex/classes.dex
 "$bt/zipalign" -f 4 out/package.apk out/aligned.apk
+if [ "${UNSIGNED_ONLY:-0}" = "1" ]; then
+  "$bt/zipalign" -c 4 out/aligned.apk
+  "$bt/aapt" dump badging out/aligned.apk
+  exit 0
+fi
 if [ -z "${DEFENDERS_KEYSTORE:-}" ]; then
   DEFENDERS_KEYSTORE=out/local.p12
   export DEFENDERS_PASSWORD=android

@@ -1,7 +1,7 @@
 'use strict';
-// Local Web Audio instruments. No network, audio samples or playback service required.
+// Local soundtrack and live battle effects. No external requests.
 const Sound=(()=>{
-  let ctx,master,noise,last={},beat=0,next=0;
+  let ctx,master,noise,last={},beat=0,next=0,music,track,failed=false,playing=false;
   const melody=[62,69,74,76,77,76,74,69,65,72,77,79,81,79,77,72,60,67,72,74,76,74,72,67,57,64,69,71,73,71,69,64];
   const hz=n=>440*2**((n-69)/12);
   function open(){
@@ -9,6 +9,10 @@ const Sound=(()=>{
       if(!ctx){
         ctx=new (window.AudioContext||window.webkitAudioContext)();
         master=ctx.createGain();master.gain.value=.6;master.connect(ctx.destination);
+        music=ctx.createGain();music.gain.value=0;music.connect(ctx.destination);
+        fetch('score.ogg').then(r=>r.arrayBuffer()).then(buf=>ctx.decodeAudioData(buf)).then(decoded=>{
+          track=ctx.createBufferSource();track.buffer=decoded;track.loop=true;track.connect(music);track.start();
+        }).catch(()=>{failed=true});
         noise=ctx.createBuffer(1,ctx.sampleRate*.5,ctx.sampleRate);
         const p=noise.getChannelData(0);for(let i=0;i<p.length;i++)p[i]=Math.random()*2-1;
       }
@@ -53,7 +57,13 @@ const Sound=(()=>{
     }
   }
   function tick(action){
-    if(!prefs.music||!ctx||ctx.state!=='running'||ctx.currentTime<next)return;
+    if(!ctx||ctx.state!=='running')return;
+    if(!failed){
+      const target=prefs.music?(action?.64:.43):0;
+      if(target!==playing){music.gain.setTargetAtTime(target,ctx.currentTime,.11);playing=target}
+      return;
+    }
+    if(!prefs.music||ctx.currentTime<next)return;
     const i=beat++%32,n=melody[i],base=melody[i-i%8]-24;
     next=ctx.currentTime+(action?.217:.329);
     if(i%4===0) {
@@ -63,5 +73,5 @@ const Sound=(()=>{
     if(i%2===0||i%8===7)tone(hz(n),hz(n),.88,.052,'triangle');
     if(action&&i%2===0)tone(125,40,.2,i%4===0?.158:.08);
   }
-  return {open,play,tick,sleep(){if(ctx&&ctx.state==='running')ctx.suspend()}};
+  return {open,play,tick,hasScore(){return !!track},sleep(){if(ctx&&ctx.state==='running')ctx.suspend()}};
 })();
