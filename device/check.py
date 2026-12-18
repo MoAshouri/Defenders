@@ -14,7 +14,7 @@ def diff(first, second, box=None):
     print(first, second, "pixel delta", round(value, 2))
     return value
 
-for key in ("home", "select", "field", "built", "playing", "paused"):
+for key in ("playing", "sky", "triple"):
     img = load(key)
     img.thumbnail((260, 564))
     buf = io.BytesIO()
@@ -29,4 +29,8 @@ assert diff("select", "field") > 15
 assert diff("field", "built", (95, 315, 215, 485)) > 6
 assert diff("built", "playing", (290, 1450, 680, 1540)) > 10
 assert diff("playing", "paused") > 10
+assert diff("sky","crown")>15
+assert diff("field","crown")>20
+assert diff("crown","triple",(290,1450,680,1540))>10
+print("Crown campaign and three-road fight verified")
 print("Portrait install, offline start, battlefield, build, wave and Android back verified.")

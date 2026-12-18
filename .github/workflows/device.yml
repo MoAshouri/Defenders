@@ -6,6 +6,7 @@ on:
     paths: ['.github/workflows/device.yml', 'device/**']
 permissions:
   contents: read
+  actions: read
 jobs:
   phone:
     runs-on: ubuntu-latest
@@ -14,13 +15,21 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Download and verify latest published APK
+      - name: Restore locally signed package and verify public certificate
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download --repo "$GITHUB_REPOSITORY" --pattern 'Defenders.apk' --pattern 'SHA256SUMS'
-          sha256sum -c SHA256SUMS
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose Defenders.apk
+          if gh release view v2.0.0 >/dev/null 2>&1; then
+            gh release download v2.0.0 --pattern 'Defenders.apk'
+          else
+            gh run download 50226684837 -n Defenders-unsigned -D out
+            echo "965817ecf76960a25b42bcfb3c36512e9f8b40e6c07814073755351ffea4054d  out/aligned.apk" | sha256sum -c -
+            cp out/aligned.apk Defenders.apk
+            git apply release/2.0.0.patch
+          fi
+          sha256sum -c release/SHA256SUMS
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Defenders.apk | tee verify.txt
+          grep -q 'certificate SHA-256 digest: 52604f6e2d473c577039866209a707f4b468ac39611a314788fcd26c54152aab' verify.txt
       - name: Configure emulator
         run: |
           if [ -e /dev/kvm ] && [ ! -w /dev/kvm ]; then
@@ -49,3 +58,27 @@ jobs:
         with:
           name: Android-screens
           path: screenshots/*.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Verified-APK
+          path: Defenders.apk
+          if-no-files-found: error
+  release:
+    needs: phone
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Verified-APK
+      - name: Publish verified 2.0.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v2.0.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
+          echo "5c29d4ff836b9e0a4b5d91eee70f5f99a1b656023594cd77cec84e71ad477c60  Defenders.apk" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          gh release create v2.0.0 Defenders.apk SHA256SUMS -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Defenders 2.0.0 • Shattered Crown" --notes "23 battlefields in 6 realms. Defend two castles and stop up to three simultaneous lanes. Includes Persian and English, an original score and offline saves. The new permanent signing certificate replaces temporary test builds. If upgrading from the test, uninstall it first. Uninstalling erases the old local save."
+

@@ -42,9 +42,9 @@ tap() {
 }
 tap 552 400
 snap home
-tap 360 1378
+tap 360 1306
 snap select
-tap 540 525
+tap 175 550
 snap field
 tap 154 445
 tap 79 1368
@@ -55,5 +55,16 @@ snap playing
 adb shell input keyevent 4
 sleep 2
 snap paused
+# Save and exit, choose realm 6, accept replacement of the emulator-only save.
+tap 360 1065
+tap 442 1445
+tap 620 1497
+snap sky
+tap 530 1112
+tap 502 880
+snap crown
+tap 490 1496
+sleep 3
+snap triple
 adb shell pidof com.moashouri.defenders
 python3 device/check.py
