@@ -69,7 +69,9 @@ const {chromium} = require('playwright-core');
       const original=sprite;
       try {
         sprite=(id)=>result.push(id);
-        for(let i=0;i<Enemies.length;i++)monster({type:i,x:100,y:100,hp:10,max:10,dist:0,dir:1});
+        const fixture=new Battle(0);
+        fixture.launch();
+        for(let i=0;i<Enemies.length;i++)monster(fixture.spawn(i));
       } finally { sprite=original; }
       return result;
     });
@@ -78,7 +80,7 @@ const {chromium} = require('playwright-core');
     assert.equal(new Set(frames).size,41);
     assert(frames.every(n=>n>=0&&n<60));
     await wait(()=>Sound.hasScore()&&Sound.current()==='crown');
-    await tap('hero');await page.touchscreen.tap(198,394);
+    await tap('hero');await page.touchscreen.tap(198,394);await wait(()=>state.hero.life>0);
     assert(await page.evaluate(()=>state.hero.life>0));
     await page.evaluate(()=>{battle.spawn(5);render()});
     await wait(()=>buttons.some(b=>b.id==='skip'));
