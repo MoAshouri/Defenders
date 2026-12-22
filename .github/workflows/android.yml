@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'app/**'
+      - 'device/smoke.sh'
       - 'art/**'
       - '.github/workflows/android.yml'
       - 'tools/**'

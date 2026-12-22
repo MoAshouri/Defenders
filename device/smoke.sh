@@ -43,6 +43,25 @@ tap() {
 tap 552 400
 snap home
 tap 360 1306
+# On cold WebViews the thumbnails may still be rendering after the first tap.
+# Wait for the campaign header to replace the home illustration. Never re-tap.
+for attempt in $(seq 1 8); do
+  snap select
+  if python3 - <<'PYTHON'
+from PIL import Image, ImageChops, ImageStat
+from pathlib import Path
+def header(name):
+    with Image.open(Path("screenshots") / (name + ".png")) as im:
+        return im.convert("RGB").crop((0, 0, 720, 245))
+delta = ImageStat.Stat(ImageChops.difference(header("home"), header("select")))
+raise SystemExit(0 if sum(delta.mean)/3 > 35 else 1)
+PYTHON
+  then break; fi
+  if [ "$attempt" -eq 8 ]; then echo "Campaign header did not appear"; exit 1; fi
+  sleep 1
+done
+# Let the short entrance transition finish before checking the full frame.
+sleep 1
 snap select
 tap 175 550
 snap field
