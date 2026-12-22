@@ -13,14 +13,15 @@ function terrain(level,mini=false){
   const r=Realms[level];
   if(!r.chapter)return images[r.art];
   if(mini&&smallMaps.has(level))return smallMaps.get(level);
-  if(!mini&&boardCache&&boardCache.id===level)return boardCache.img;
+  const redirected=!mini&&state?.level===level&&!!state.broken;
+  if(!mini&&boardCache&&boardCache.id===level&&boardCache.redirected===redirected)return boardCache.img;
   const c=document.createElement('canvas'),g=c.getContext('2d');
   c.width=mini?416:1024;c.height=c.width*1.5;
   g.scale(c.width/1024,c.width/1024);
   g.drawImage(images[r.art],0,0,1024,1536);
   let seed=341+level*413;
   const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
-  const roads=Lanes[level],colors=soil[r.chapter];
+  const roads=redirected?battle.lanes:Lanes[level],colors=soil[r.chapter];
   const network=new Path2D();
   const stones=[],centers=[];
   for(const road of roads){
@@ -83,7 +84,7 @@ function terrain(level,mini=false){
     g.drawImage(images.sprites,...crops[5],x-103,y-168,206,227);
   }
   if(mini){smallMaps.set(level,c);if(smallMaps.size>8)smallMaps.delete(smallMaps.keys().next().value)}
-  else boardCache={id:level,img:c};
+  else boardCache={redirected,id:level,img:c};
   return c;
 }
 function roadSigns(){
@@ -140,7 +141,7 @@ function weather(zone){
 // Shading is world-space. Fast play advances the sky with the combat clock.
 function daylight(r){
   if(!prefs.quality||prefs.calm)return;
-  const sun=(1-Math.cos(state.clock*.054))*.5;
+  const sun=Tactics.sky(state,r.chapter).dark;
   ctx.save();
   ctx.globalAlpha=.13+.33*sun;
   ctx.fillStyle=grad(fieldTop,dock,[r.chapter===4?'#0c0937':'#101449',sun>.55?'#273664':'#ea8e42','#0a2448']);
@@ -162,7 +163,15 @@ function daylight(r){
 function storm(){
   if(!prefs.quality||prefs.calm)return;
   const ch=battle.realm.chapter;
-  if(ch!==3&&ch!==4&&state.level!==2)return;
+  const climate=Tactics.sky(state,ch);
+  if(climate.sand){
+    ctx.fillStyle='#ffae3c35';ctx.fillRect(0,fieldTop,W,ground);
+    for(let i=0;i<42;i++){
+      const x=(i*173+time*320)%530-55,y=fieldTop+(i*293%ground);
+      path([[x-36,y],[x,y-6]],'#ffdd94ac',1.25);
+    }
+  }
+  if(!climate.rain&&state.level!==2)return;
   const lava=state.level===2;
   for(let i=0;i<26*prefs.quality;i++){
     const x=(W+i*147.32+time*(lava?11:53))%W;
@@ -214,4 +223,52 @@ function fragments(e,t,x,y){
     path([[-2,-3],[0,e.ice?-10:-5],[3,0],[-1,4]],e.ice?'#d7ffff':i%2?'#ffbf57':'#7b4024');
     ctx.restore();
   }
+}
+
+function defenses(){
+  const k=battle.crossing,x=X(k.x),y=Y(k.y);
+  if(state.broken){
+    const bypass=k.points.map(p=>[X(p.x),Y(p.y)]);
+    if(!battle.realm.chapter){
+      const c=[['#774827','#d38f4f','#ffc476'],['#6387a7','#a2c2d9','#ecfcff'],['#763d27','#b76134','#ff9745']][state.level];
+      path(bypass,c[0],32);path(bypass,c[1],30);path(bypass,c[2],24);
+      bypass.forEach(([u,v],i)=>{
+        for(let j=0;j<4;j++)ellipse(u+9*Math.sin(i*37+j*3),v+10*Math.cos(i*13+j*151),.8+(i+j)%3,.9,j%2?'#ffffff52':'#7642182e');
+      });
+    }
+    ctx.save();ctx.translate(x,y);ctx.rotate(k.angle);
+    ellipse(0,0,22,17,'#30221d','#583927',3);
+    for(let i=0;i<5;i++)path([[-16+i*7,-7],[-13+i*7,8]],'#724130',4);
+    path([[-9,-9],[9,9]],'#ffba77',3);path([[9,-9],[-9,9]],'#ffba77',3);ctx.restore();
+  }else{
+    ctx.save();ctx.translate(x,y);ctx.rotate(k.angle-Math.PI/2);
+    ellipse(0,0,20,24,'#0e5e70','#bdddcb',2);relicArt(13,0,0,65);ctx.restore();
+  }
+  for(const t of state.traps){
+    ellipse(X(t.x),Y(t.y),16,12,'#07152e9e',t.kind?aqua:gold,2);
+    relicArt(t.kind?9:12,X(t.x),Y(t.y)-5,35);
+  }
+}
+function tacticsMenu(){
+  buttons.length=0;ctx.fillStyle='#06132cb9';ctx.fillRect(0,0,W,H);
+  const y=H/2-231,s=state,a=Tactics.sky(s,battle.realm.chapter);
+  panel(17,y,386,462);
+  label(tr('تاکتیک میدان','FIELD TACTICS'),210,y+34,22,gold);
+  label(a.night?tr('شب  •  قدرت سایه ۲۵٪ بیشتر','Night • Shade +25%'):tr('روز  •  قدرت خورشید ۲۵٪ بیشتر','Day • Sun +25%'),210,y+68,16,aqua);
+  label(a.rain?tr('باران  •  قدرت رعد ۳۲٪ بیشتر','Rain • Storm +32%'):a.sand?tr('طوفان شن  •  برد ۱۰٪ کمتر','Sandstorm • Range −10%'):tr('هوای آرام','Clear skies'),210,y+93,15,white);
+  [tr('میخ انفجاری','Spike mine'),tr('تله یخ','Frost snare'),tr('تخریب پل','Break bridge')].forEach((title,i)=>{
+    const yy=y+119+86*i,cost=[32,44,60][i],used=i===2?state.broken:s.traps.length>=6;
+    tile(40,yy,340,74,!used&&s.gold>=cost?['orange','blue','red'][i]:'dark',14);
+    relicArt([12,9,13][i],82,yy+35,55);
+    label(title,212,yy+20,17,white,183);
+    label([tr('آسیب گروهی روی مسیر','Blast a pack'),tr('توقف گروهی روی مسیر','Freeze a group'),tr('مسیر اول طولانی‌تر می‌شود','Detour on the first lane')][i],217,yy+49,13,white,187);
+    if(!used){coin(325,yy+34,8);label(num(cost),351,yy+34,15,gold,32)}
+    else label(i===2?tr('خراب','Gone'):tr('پر','Full'),339,yy+35,15,aqua,54);
+    hit('tool'+i,40,yy,340,77,()=>{
+      if(used||s.gold<cost)return Sound.play('deny');
+      clearChoice();overlay='';
+      if(i===2){if(Tactics.collapse(battle))save()}else aim=i?'snare':'spike';
+    });
+  });
+  button('cancelTools',101,y+395,218,43,tr('بازگشت','Back'),()=>overlay='','dark',16);
 }

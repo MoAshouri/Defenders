@@ -175,6 +175,10 @@ function guideView(){
    [['قهرمان','Hero'],['چهره و سپس نقشه را بزن. ستاره قدرت ویژه است.','Tap portrait then map. Tap the full star to cast.'],19],
    [['تکامل','Evolve'],['برج سطح سه را لمس کن و یک مسیر تکامل بخر.','Buy a permanent specialization at level three.'],12],
    [['ترکیب عناصر','Fusion'],['دو عنصر سازگار را در ۱٫۳۵ ثانیه به یک هدف بزن.','Hit one foe with matching elements within 1.35 s.'],3],
+   [['تله و پل','Tactics'],['با دکمهٔ میخ، پل را تخریب کن یا تله بخر.','Tap spikes below zoom for traps and bridges.'],1],
+   [['روز و شب','Day and night'],['روز، خورشید و شب، سایه قوی‌تر است.','Sun gains by day. Shade gains by night.'],14],
+   [['طوفان','Storms'],['باران قدرت رعد را بیشتر و شن برد را کمتر می‌کند.','Rain buffs Storm. Sand reduces range.'],3],
+   [['موج بعدی','Next wave'],['پیش از پایان موج، موج بعد را با جایزه بفرست.','Call early for extra gold when available.'],6],
    [['فرمانروایان','Realm bosses'],['هر باس سه فاز دارد. نگذار به قلعه برسد.','Three phases. Stop the boss before the gate.'],44]
   ];
   const full=guidePage===0?tips:guidePage===3?Fusions.map(([a,b,n])=>[n,
@@ -241,6 +245,9 @@ function eventFx(kind,x,y,a,b,c){
     if(kind==='build')effect('raise',x,y,.38);
   }
   switch(kind){
+    case 'ambush':inform(tr('کمین در مسیر ','Ambush in lane ')+num(a+1));Sound.play('deny');break;
+    case 'collapse':shake=5;burst(x,y,'#eda965',21);break;
+    case 'trap':effect('ring',x,y,.45,{r:a?145:108,color:a?aqua:gold});burst(x,y,a?aqua:gold,15);break;
     case 'fusion':
       effect('ring',x,y,.42,{r:133,color:'#e6b5ff'});
       effect('float',x,y-63,.77,{text:name(Fusions[a][2]),color:'#fff1ad'});break;
@@ -413,7 +420,7 @@ function field(){
   ctx.translate(210+camera.x,mid+camera.y);ctx.scale(camera.z,camera.z);ctx.translate(-210,-mid);
   if(!prefs.calm&&shake>.1)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   ctx.drawImage(terrain(s.level),0,fieldTop,W,ground);
-  daylight(r);siege();roadSigns();
+  daylight(r);defenses();siege();roadSigns();
   if(slot>=0){
     const t=s.towers[slot],k=t?t.type:card;
     if(k!==-1)drawRange(...r.pads[slot],battle.stats(k,t?t.level:1,t&&t.branch).range,Towers[k].color);
@@ -457,7 +464,7 @@ function hud(){
   rect(197,37,92,9,4,'#061528','#446085');
   const progress=s.phase==='fight'?Math.max(0,s.sent-s.monsters.length)/s.queue.length:s.wave?1:0;
   if(progress>0)rect(199,39,Math.max(3,88*progress),5,2,grad(39,44,['#fcff94','#72d545']));
-  button('speed',299,9,52,41,prefs.fa?num(speed)+' برابر':num(speed)+'×',()=>speed=speed===1?2:1,speed===1?'dark':'orange',19);
+  button('speed',299,9,52,41,prefs.fa?num(speed)+' برابر':num(speed)+'×',()=>speed=speed%4+1,speed===1?'dark':'orange',19);
   button('pause',360,9,51,41,'',pause,'blue');
   for(const x of [377,388])rect(x,20,6,19,2,white);
 }
@@ -551,6 +558,9 @@ function deck(){
     const boss=s.monsters.find(m=>m.type===5),count=s.monsters.length+s.queue.length-s.sent;
     commandButton(sy);
     if(boss)healthBar(boss,sy);
+    else if(Tactics.canRush(battle)){
+      button('early',208,sy,203,48,tr('موج بعدی  +۲۰ سکه','Next wave  +20 gold'),()=>battle.early(),'orange',16);
+    }
     else{
       rect(207,sy,205,50,12,'#061628','#39628d',1.4);
       label(tr('دشمن باقی‌مانده','Enemies left'),284,sy+25,15,aqua,136);
@@ -561,6 +571,7 @@ function deck(){
 function hint(){
   let message='';
   if(aim==='hero')message=tr('محل استقرار یا حرکت قهرمان را لمس کن','Tap the field to deploy or move your hero');
+  else if(aim==='spike'||aim==='snare')message=tr('برای تله جاده را لمس کن','Tap a road to place a trap');
   else if(aim)message=tr('برای شهاب، روی دشمن‌ها بزن','Tap the enemy pack to strike');
   else if(toast&&time<until)message=toast;
   else if(slot>=0&&state.towers[slot]){
@@ -598,6 +609,7 @@ function confirmBox(title,detail,proceed,back){
 }
 function modal(){
   const mode=overlay||(page==='battle'&&state.phase);
+  if(mode==='tactics')return tacticsMenu();
   if(['settings','scout','evolve'].includes(mode)){buttons.length=0;ctx.fillStyle='#020c20be';ctx.fillRect(0,0,W,H);return mode==='settings'?detailSettings():mode==='evolve'?evolution():forecast()}
   if(!['pause','restart','sell','new','gift','won','lost'].includes(mode))return;
   buttons.length=0;
@@ -669,7 +681,10 @@ function closest(x,y){
 function onMap(x,y){
   if(aim){
     const u=x*1024/W,v=(y-fieldTop)*1536/ground;
-    if(aim==='hero'?battle.command(u,v):battle.spell(1,u,v))save();
+    if(aim==='spike'||aim==='snare'){
+      if(Tactics.place(battle,u,v,aim==='snare'?1:0)){Sound.play('build');save()}
+      else inform(tr('جای خالی روی مسیر را انتخاب کن','Pick an empty space on the road'));
+    }else if(aim==='hero'?battle.command(u,v):battle.spell(1,u,v))save();
     clearChoice();return;
   }
   const i=closest(x,y);
@@ -780,9 +795,11 @@ function render(){
         const x=374,y=fieldTop+5;
         rect(x,y,41,38,12,'#071729ca','#ffedb9');
         path([[x+12,y+18],[x+28,y+18]],white,3);if(camera.z===1)path([[x+20,y+10],[x+20,y+26]],white,3);
+        button('tactics',x,y+46,41,37,'',()=>overlay='tactics','dark');
+        relicArt(12,x+20,y+65,34);
         hit('zoom',x,y,42,40,()=>zoom(camera.z===1?1.65:1));
       }
-      coach();
+      if(!aim)coach();
     }
     if(drag&&card>=0&&drag.moved&&drag.y<dock&&interactive()){
       ctx.globalAlpha=.82;sprite(towerIcon(card),drag.x,drag.y-33,59,72);ctx.globalAlpha=1;
@@ -809,5 +826,5 @@ function loadImage(k){
 }
 resize();
 Promise.all([document.fonts.load('bold 18px Royal'),...['cover','map','snow','lava','sprites','crest','jade','coral','night','dune','rose','banner','reborn','kings','horde','heroes','relics'].map(loadImage)]).then(()=>{
-  ready=true;document.getElementById('loading').remove();requestAnimationFrame(frame);
+  ready=true;render();document.getElementById('loading').remove();requestAnimationFrame(frame);
 }).catch(()=>{document.getElementById('loading').textContent='Could not open game art. Please restart.'});

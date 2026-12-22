@@ -30,8 +30,9 @@ const {chromium} = require('playwright-core');
       throw Error('Timed out waiting for '+predicate);
     }
     await page.goto('http://127.0.0.1:'+server.address().port+'/');
-    await wait(()=>window.goBack && document.getElementById('loading')===null);
+    await wait(()=>window.goBack && document.getElementById('loading')===null && buttons.some(b=>b.id==='select'));
     async function tap(id){
+      await page.waitForFunction(id=>buttons.some(b=>b.id===id),id,{timeout:5000});
       const [x,y]=await page.evaluate(id=>{
         const b=buttons.find(b=>b.id===id);if (!b)throw Error('Missing button '+id);
         const r=canvas.getBoundingClientRect();

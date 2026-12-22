@@ -29,7 +29,7 @@ for(const [a,b] of Fusions)for(const [k,l] of [[a,b],[b,a]]){
   battle.strike(m,12,k);battle.strike(m,12,l);
   assert.equal(effects.filter(e=>e==='fusion').length,1);
 }
-console.log('All 36 paths, save/reload, refunds and 7 two-way fusions passed');
+console.log('All 36 paths, save/reload, refunds and 11 two-way fusions passed');
 
 const {Bosses,bossOf}=require('../app/assets/world.js');
 const types=new Set();

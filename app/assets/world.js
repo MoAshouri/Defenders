@@ -1,4 +1,5 @@
 'use strict';
+const Tactics=typeof module==='undefined'?Fieldcraft:require('./tactics.js');
 const Heroes=typeof module==='undefined'?Champions:require('./heroes.js');
 // Coordinates use the native 1024 x 1536 painted map, including the entry and exit.
 const Realms = [
@@ -95,6 +96,7 @@ Frontiers.forEach(([fa,en,waves,...paths],i)=>{
 });
 const Lanes=Realms.map(r=>r.roads.map(makePath));
 const Paths=Lanes.map(p=>p[0]);
+const Crossings=[];
 
 // PADS
 const BuildSites=[
@@ -152,7 +154,9 @@ const Arts=[
 ];
 const Fusions=[
  [2,3,['توفان قطبی','Polar storm']], [2,4,['بخار','Steam']], [4,5,['احتراق','Combustion']],
- [1,2,['تگرگ','Hail']], [4,6,['گردباد آتش','Firestorm']], [3,8,['صاعقه تاریک','Dark bolt']], [9,10,['اژدهای جادویی','Arcane dragon']]
+ [1,2,['تگرگ','Hail']], [4,6,['گردباد آتش','Firestorm']], [3,8,['صاعقه تاریک','Dark bolt']], [9,10,['اژدهای جادویی','Arcane dragon']],
+ [7,8,['گرفتگی','Eclipse']], [2,5,['بلور سمی','Toxic crystal']],
+ [4,10,['باران آتش','Fire rain']], [3,9,['شبکه برق','Power grid']]
 ];
 const artFor=(type,branch)=>Arts[3*type+branch-1];
 const artCost=type=>Math.round(Towers[type].cost*1.65);
@@ -272,10 +276,13 @@ class Battle {
       towers:realm.pads.map(()=>null),monsters:[],bolts:[],serial:0,phase:'prep',
       queue:[],sent:0,delay:0,spells:[0,0],perks:[0,0,0],endless:false
     };
-    this.realm=realm; this.path=Paths[level];this.lanes=Lanes[level];
+    this.realm=realm; this.path=Paths[level];this.lanes=Lanes[level].slice();
     const s=this.data;
     if(!s.castles)s.castles=realm.keeps.map(()=>s.hp);
     Heroes.init(s);
+    this.crossing=Crossings[level]??=Tactics.bridge(this.path,realm.pads);
+    s.broken??=false;s.traps??=[];s.rewardWave??=s.cleared;
+    if(s.broken)this.path=this.lanes[0]=this.crossing.bypass;
     for(const m of s.monsters){
       if(m.lane===undefined)m.lane=0;
       if(m.type===5&&!m.rank){m.rank=m.rage?3:1;m.timer=3;m.cast=0}
@@ -298,10 +305,11 @@ class Battle {
 
   }
   stats(type,level=1,branch=0){
-    const t=Towers[type],p=this.data.perks;
+    const t=Towers[type],p=this.data.perks,sky=Tactics.sky(this.data,this.realm.chapter);
+    const boost=type===3&&sky.rain?1.32:(type===8&&sky.night||type===7&&!sky.night)?1.25:1;
     return {
-      power:Math.round(t.hit*[1,1.83,3.18][level-1]*(1+p[0]*.22)*(branch?1.28:1)),
-      range:t.range*(1+.075*(level-1))*(1+.18*p[1])*(branch===3&&type===0?1.4:1),
+      power:Math.round(t.hit*boost*[1,1.83,3.18][level-1]*(1+p[0]*.22)*(branch?1.28:1)),
+      range:t.range*(sky.sand?.9:1)*(1+.075*(level-1))*(1+.18*p[1])*(branch===3&&type===0?1.4:1),
       cd:t.cd*(branch===3&&[0,4].includes(type)?.72:1)/((1+.09*(level-1))*(1+.1*p[1])),
       price:level===3?0:Math.round(t.cost*(level===1?.9:1.38))
     };
@@ -330,11 +338,18 @@ class Battle {
     s.gold+=refund;s.towers[slot]=null;
     this.emit('gold',t.x,t.y,refund);
   }
+  early(){
+    if(!Tactics.canRush(this))return false;
+    const s=this.data;
+    s.gold+=20;s.deferred=(s.deferred||0)+24+2*s.wave;
+    s.phase='prep';return this.launch();
+  }
   launch(){
     const s=this.data;
     if(s.phase!=='prep')return false;
     s.phase='fight';s.wave++;s.sent=0;s.delay=.14;
     s.queue=wavePlan(s.level,s.wave);
+    s.ambush=s.wave>2&&s.wave!==this.realm.waves&&(s.wave+s.level)%4===0?Math.floor(s.queue.length*.56):0;
     this.emit('wave',0,0,s.wave);
     return true;
   }
@@ -346,7 +361,7 @@ class Battle {
   }
   spawn(type,lane=this.laneFor(Math.max(0,this.data.sent-1))){
     const s=this.data,e=Enemies[type];
-    const distances=this.lanes[lane].length;
+    const distances=Lanes[s.level][lane].length;
     const tuning=s.level<3?1+s.level*.16:(.97+.026*(s.level-3))*(.44+distances/5300)*(type===5?.78:1);
     const scale=tuning*(1+.106*(s.wave-1)+.015*(s.wave-1)**2)*1.16**Math.max(0,s.wave-this.realm.waves);
     const hp=Math.round((type===5?bossOf(s.level).hp:e.hp)*scale);
@@ -447,6 +462,12 @@ class Battle {
         if(mix===5){m.curse=3;m.fragile=.46}
         if(mix===2||mix===4||mix===6){
           for(const n of nearby(mix===6?177:124))this.damage(n,power*.58,17);
+        }
+        if(mix===7){m.curse=4;m.fragile=.64;m.guard=0}
+        if(mix===8){m.frozen=Math.max(m.frozen,m.type===5?.45:1.55);m.venom=4;m.toxin=Math.max(m.toxin||0,power)}
+        if(mix===9)for(const n of [m,...nearby(182)]){fire(n);n.burn=4}
+        if(mix===10)for(const n of nearby(226).slice(0,5)){
+          this.emit('arc',m.x,m.y,n.x,n.y,0);this.damage(n,power*.85,17);chill(n,1.8,.5)
         }
         power*=mix===3?1.8:1.38;
         this.emit('fusion',m.x,m.y,mix);
@@ -573,6 +594,13 @@ class Battle {
     const s=this.data;
     if(s.phase!=='fight')return;
     s.clock+=dt;this.support(dt);
+    if(s.traps.length)Tactics.trigger(this);
+    if(s.ambush&&s.sent>=s.ambush){
+      s.ambush=0;
+      const index=(this.laneFor(s.sent)+1)%this.lanes.length;
+      this.spawn(1,index);this.spawn(0,index);
+      this.emit('ambush',0,0,index);
+    }
     for(let i=0;i<2;i++)s.spells[i]=Math.max(0,s.spells[i]-dt);
     if(s.sent<s.queue.length && (s.delay-=dt)<=0){
       const k=s.queue[s.sent++];
@@ -629,9 +657,9 @@ class Battle {
     if(s.sent===s.queue.length&&!s.monsters.length){
       s.bolts=[];s.cleared=s.wave;
       for(const t of s.towers)if(t){t.cd=0;t.flash=0}
-      s.gold+=24+2*s.wave;
+      s.gold+=24+2*s.wave+(s.deferred||0);s.deferred=0;
       s.phase=s.wave===this.realm.waves&&!s.endless?'won':
-        (s.wave===3||s.wave===7||s.wave===11||s.endless&&s.wave%5===0)?'gift':'prep';
+        Tactics.gift(s)?'gift':'prep';
       this.emit(s.phase,0,0,s.wave);
     }
   }
