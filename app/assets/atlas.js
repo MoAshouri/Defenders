@@ -26,13 +26,27 @@ function trim(x,y,w,h,color='#b58445'){
 function home(){
   const img=images.cover,h=Math.min(H-30,W*1.85);
   ctx.fillStyle='#051529';ctx.fillRect(0,0,W,H);
-  ctx.drawImage(img,0,0,W,h);
+  const drift=prefs.calm?0:Math.sin(time*.65)*2;
+  ctx.drawImage(img,-3+drift,-2,W+6,h+5);
+  if(!prefs.calm){
+    const v=time*1.6;
+    spark(210+drift,h*.073,6+Math.sin(v)*4,'#fffcc6');
+    glow(175+Math.sin(v*.43)*75,h*.163,44,'#ffdb6c63');
+    for(let i=0;i<4;i++)glow(60+i*110+drift*4,h*.76+Math.sin(time+i)*15,72,'#78caee20');
+  }
   const base=H-178;
   ctx.fillStyle=grad(Math.min(h*.68,base-90),base+28,['#0d214300','#0a1c3770','#06152e']);
   ctx.fillRect(0,Math.min(h*.68,base-90),W,H);
   ambient(false,38);
   const y=base;
-  rule(210,y-16,123);
+  const tag=y-35+drift;
+  rule(210,tag,139);
+  rect(145,tag-16,130,32,14,'#07192f',gold);
+  label('R E B O R N',210,tag+1,15,gold);
+  button('options',364,11,45,43,'',()=>overlay='settings','dark');
+  for(let i=0;i<3;i++){
+    const hy=24+i*8;path([[375,hy],[398,hy]],aqua,1.8);ellipse(380+i%2*12,hy,3,3,white);
+  }
   const active=saved?'resume':'select';
   const play=saved?tr('ادامه‌ی نبرد','CONTINUE'):tr('شروع ماجراجویی','PLAY CAMPAIGN');
   ctx.save();ctx.translate(0,pressed===active?3:0);
@@ -53,7 +67,7 @@ function home(){
   }
   button('language',334,yy,64,48,tr('EN','فا'),switchLang,'dark',17);
   label(saved?name(Realms[saved.level].name)+'   •   '+tr('موج ','Wave ')+num(saved.wave||1):
-    tr('۶ سرزمین   •   ۲۳ میدان نبرد','6 REALMS   •   23 BATTLEFIELDS'),210,H-19,13,'#c7dded',342,'center',false);
+    tr('۶ سرزمین   |   ۲۳ میدان نبرد','6 REALMS   •   23 BATTLEFIELDS'),210,H-19,13,'#c7dded',342,'center',false);
 }
 function select(){page='select';overlay='';toast='';moveChapter(prefs.chapter||0)}
 function stageSelect(){
@@ -111,5 +125,97 @@ function stageSelect(){
     ctx.drawImage(images[Chapters[i][2]],0,0,400,400,x-19,y-19,38,38);
     ctx.fillStyle=a?'#00142d4a':'#051e32ad';ctx.fillRect(x-19,y-19,38,38);ctx.restore();
     label(num(i+1),x,y,16,white);hit('chapter'+i,x-25,y-24,50,48,()=>moveChapter(i));
+  }
+}
+
+// Input and drawing share one camera, independent of the HUD and build wheel.
+const camera={z:1,x:0,y:0};
+function zoom(z){
+  camera.z=z; camera.x=camera.y=0;
+}
+function unproject(x,y){
+  return [210+(x-210-camera.x)/camera.z,fieldTop+ground/2+(y-fieldTop-ground/2-camera.y)/camera.z];
+}
+function pan(dx,dy){
+  const limit=(v,d)=>Math.min(d,Math.max(-d,v));
+  camera.x=limit(camera.x+dx,210*(camera.z-1));
+  camera.y=limit(camera.y+dy,ground/2*(camera.z-1));
+}
+function detailSettings(){
+  const y=H/2-225;
+  panel(24,y,372,450);
+  label(tr('تنظیمات','SETTINGS'),210,y+43,23,gold);
+  settingsButtons(y+75);
+  const fields=[
+    ['quality',tr('کیفیت تصویر','Visual quality'),[tr('کم','Low'),tr('متوسط','Medium'),tr('زیاد','High')],[0,1,2]],
+    ['fps',tr('سقف نرخ فریم','Frame limit'),['30','60','120'],[30,60,120]]
+  ];
+  fields.forEach(([key,title,labels,values],i)=>{
+    const top=y+149+i*93;
+    label(title,210,top,15,aqua);
+    labels.forEach((v,j)=>button(key+j,44+j*113,top+19,106,42,v,()=>{
+      prefs[key]=values[j];write('options',prefs);resize()
+    },prefs[key]===values[j]?'orange':'dark',16));
+  });
+  button('motion',44,y+326,331,40,tr('حرکت کمتر','Reduced motion')+'  '+(prefs.calm?tr('روشن','ON'):tr('خاموش','OFF')),()=>{
+    prefs.calm=!prefs.calm;write('options',prefs)
+  },prefs.calm?'blue':'dark',15);
+  button('return',44,y+383,331,44,tr('بازگشت','Back'),closeSettings,'green');
+}
+function closeSettings(){overlay=page==='battle'?'pause':''}
+function forecast(){
+  const queue=wavePlan(state.level,state.wave+1);
+  const troops=[...new Set(queue)].sort((a,b)=>a===5?-1:b===5?1:a-b);
+  const y=H/2-252;
+  panel(20,y,380,504);
+  label(tr('موج بعدی','SCOUT REPORT')+'   '+num(state.wave+1),210,y+35,23,gold);
+  label(num(queue.length)+tr(' مهاجم',' enemies'),210,y+68,15,aqua);
+  const step=Math.min(71,347/troops.length);
+  troops.forEach((k,i)=>{
+    const h=y+87+i*step;
+    rect(35,h,350,step-4,9,'#061b32bb',k===5?'#ff7850':'#355982');
+    sprite(6+k,63,h+step/2-2,50,step-5);
+    label(num(queue.filter(n=>k===n).length)+'×',359,h+step/2-2,16,gold,46);
+    label(name(Enemies[k].name),211,h+step*.26,Math.min(16,step*.42),white,236);
+    label(name(Enemies[k].tip),211,h+step*.65,Math.min(13,step*.36),aqua,236);
+  });
+  button('return',47,y+443,326,42,tr('بازگشت','Back'),()=>overlay='','green');
+}
+function buildWheel(){
+  const [mx,my]=battle.realm.pads[slot];
+  const x=Math.max(107,Math.min(313,210+(X(mx)-210)*camera.z+camera.x));
+  const mid=fieldTop+ground/2;
+  const y=Math.max(fieldTop+110,Math.min(dock-110,mid+(Y(my)-mid)*camera.z+camera.y));
+  ellipse(x,y,78,78,'#041127bc','#ffe199',2);
+  ellipse(x,y,59,59,'','#e9c96d6e',1);
+  ellipse(x,y,25,25,'#17324f',gold,2);
+  label('×',x,y,28);hit('wheelclose',x-21,y-21,42,42,clearChoice);
+  const keys=Towers.map((_,k)=>k);
+  keys.forEach((k,i)=>{
+    const a=TAU*i/keys.length,px=x+Math.sin(a)*74,py=y-Math.cos(a)*74,t=Towers[k];
+    const can=t.cost<=state.gold;
+    ellipse(px,py,29,29,grad(py-28,py+29,['#285583','#061528']),can?t.color:'#8b8782',2);
+    ctx.globalAlpha=can?1:.6;sprite(k,px,py-5,46,46);ctx.globalAlpha=1;
+    rect(px-22,py+10,44,18,8,'#071424',t.color);
+    coin(px-13,py+19,5); label(num(t.cost),px+6,py+19,12,can?gold:'#ff9f91',28);
+    hit('wheel'+k,px-27,py-28,54,57,()=>chooseCard(k));
+  });
+}
+function coach(){
+  if(state.level!==0||prefs.trained||state.phase!=='prep')return;
+  let p;
+  if(!state.towers.some(Boolean)&&slot===-1&&camera.z===1){
+    const [x,y]=battle.realm.pads[2];p=[X(x),Y(y),26];
+  }else if(state.wave===1&&state.towers.some(t=>t&&t.level>1)){
+    prefs.trained=true;write('options',prefs)
+  }else{
+    const b=buttons.find(b=>b.id===(slot!==-1&&!state.towers[slot]?'wheel0':state.wave===0?'go':'upgrade'));
+    if(b)p=[b.x+(b.id==='go'?173:b.w/2),b.y+b.h/2,Math.min(b.w,b.h)*.55];
+  }
+  if(p){
+    const [x,y,r]=p,d=prefs.calm?0:Math.sin(time*5)*3;
+    ellipse(x,y,r+d,r+d,'','#fff8ae',2);
+    path([[x-8,y-r-15-d],[x,y-r-7-d],[x+8,y-r-15-d]],'#402505',6);
+    path([[x-8,y-r-15-d],[x,y-r-7-d],[x+8,y-r-15-d]],'#ffe368',3.3);
   }
 }

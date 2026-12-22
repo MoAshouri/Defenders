@@ -183,6 +183,7 @@ class Battle {
     const s=this.data,i=this.realm.goals[m.lane],loss=Enemies[m.type].leak;
     s.castles[i]=Math.max(0,s.castles[i]-loss);
     s.hp=Math.min(...s.castles);
+    if(s.castles[i]===0&&!s.breach)s.breach={keep:i,type:m.type};
     m.hp=0;this.emit('leak',m.x,m.y,loss);
 
   }

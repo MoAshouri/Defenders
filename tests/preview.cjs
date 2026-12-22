@@ -17,7 +17,7 @@ const {chromium} = require('playwright-core');
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   let browser;
   try{
-    browser = await chromium.launch({channel:'chrome',headless:true});
+    browser = await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'}),headless:true});
     const errors=[];
     const page = await browser.newPage({viewport:{width:412,height:892},hasTouch:true,isMobile:true,deviceScaleFactor:1});
     page.on('pageerror',e=>errors.push(String(e)));
@@ -46,6 +46,8 @@ const {chromium} = require('playwright-core');
       assert.equal(await page.evaluate(()=>chapter),i);
     }
     await tap('chapter0');await tap('play0');
+    await tap('scout');await tap('return');
+    await tap('zoom');assert(await page.evaluate(()=>camera.z>1));await tap('zoom');
     await tap('card0');
     await page.touchscreen.tap(89,252);
     assert(await page.evaluate(()=>!!state.towers[2]));
