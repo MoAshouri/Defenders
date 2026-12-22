@@ -1,0 +1,70 @@
+'use strict';
+// All counters belong to the same options snapshot as the campaign record.
+const Treasury=(()=>{
+  const metrics=['waves','wins','chests','merges','crafts'];
+  const goals=[[3,1,1],[30,4,8,1,3],[75,12,25,5,12]];
+  const prizes=[[4,7,3],[18,30,18,20,20],[50,60,45,75,60]];
+  function period(d,weekly){
+    const t=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000;
+    return weekly?Math.floor((t+3)/7):t; // Local calendar days, Monday start, DST safe
+  }
+  function refresh(p,d=new Date()){
+    for(let i=0;i<3;i++){
+      const id=i===2?0:period(d,i);
+      if(!p.quests[i]||id>p.quests[i].id)p.quests[i]={id,counts:metrics.map(()=>0),claimed:[]};
+    }
+  }
+  function init(prefs){
+    const p=prefs.profile??={
+      xp:0,boxes:1,dust:16,quests:[],gear:Array.from({length:6},()=>[0,0,0,0,0]),
+      worn:Array(6).fill(-1),skills:Array.from({length:8},()=>[0,0,0])
+    };
+    refresh(p);return p;
+  }
+  function count(p,k,n=1){
+    refresh(p);for(const q of p.quests)q.counts[k]+=n;
+  }
+  function claim(p,t,k){
+    refresh(p);const q=p.quests[t];
+    if(!q||!goals[t][k]||q.claimed[k]||q.counts[k]<goals[t][k])return false;
+    q.claimed[k]=true;p.dust+=prizes[t][k];p.xp+=10;return true;
+  }
+  function award(p,won,n=1,bonus=0){
+    count(p,0,n);p.xp+=10*n;p.dust+=n;
+    if(won){p.boxes+=1+bonus;p.xp+=60;p.dust+=8;count(p,1)}
+  }
+  function give(p,k,r){
+    p.gear[k][r]++;p.worn[k]=Math.max(p.worn[k],r);return [k,r];
+  }
+  function open(p,rng=Math.random){
+    if(!p.boxes)return null;
+    p.boxes--;count(p,2);p.dust+=5;
+    const k=Math.floor(rng()*6),r=rng();
+    return give(p,k,r<.5?0:r<.78?1:r<.93?2:r<.99?3:4);
+  }
+  function craft(p,k){
+    if(!p.gear[k]||p.dust<8)return false;
+    p.dust-=8;count(p,4);give(p,k,0);return true;
+  }
+  function merge(p,k,r){
+    if(!p.gear[k]||!Number.isInteger(r)||r>=4||r<0||p.gear[k][r]<3)return false;
+    p.gear[k][r]-=3;count(p,3);give(p,k,r+1);return true;
+  }
+  function equip(p,k,r){
+    if(!p.gear[k]?.[r])return false;
+    p.worn[k]=r;return true;
+  }
+  const points=(p,id,lv)=>lv-p.skills[id].reduce((a,b)=>a+b,0);
+  function train(p,id,k,lv){
+    const row=p.skills[id];
+    if(!(row[k]<10)||points(p,id,lv)<1||k&&row[0]<Math.ceil((row[k]+1)/2))return false;
+    row[k]++;return true;
+  }
+  function bonus(p,id){
+    const [a,b,c]=p.skills[id],v=p.worn.map((r,i)=>r>=0&&p.gear[i][r]?(r+1)*.04:0);
+    return {power:1+v[0]+a*.03,hp:1+v[1]*2+b*.06,range:1+v[2],speed:1+v[3]*2,
+      recharge:1+v[4]*2+c*.035,ult:1+v[5]*2+c*.04};
+  }
+  return {init,refresh,goals,prizes,claim,award,open,craft,merge,equip,points,train,bonus};
+})();
+if(typeof module!=='undefined')module.exports=Treasury;

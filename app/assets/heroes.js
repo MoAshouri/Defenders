@@ -20,8 +20,9 @@ const Champions=(()=>{
   }
   function stats(s){
     const h=s.hero,def=roster[h.id],lv=rank(h.xp);
-    return {range:def[2],delay:def[3],power:(23+s.wave*3.4)*def[4]*(1+.023*(lv-1)),
-      hp:100+lv*3+(h.id===1?80:0),speed:410,recharge:1,ult:1};
+    const m=h.bonus||{range:1,power:1,hp:1,speed:1,recharge:1,ult:1};
+    return {range:def[2]*m.range,delay:def[3],power:m.power*(23+s.wave*3.4)*def[4]*(1+.023*(lv-1)),
+      hp:Math.round((100+lv*3+(h.id===1?80:0))*m.hp),speed:410*m.speed,recharge:m.recharge,ult:m.ult};
   }
   function command(b,x,y){
     const s=b.data,h=s.hero;

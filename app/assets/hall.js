@@ -1,17 +1,20 @@
 'use strict';
 let heroTab=0,returnPage='home';
 function initProfile(){
-  prefs.active??=0;
+  Treasury.init(prefs);prefs.active??=0;
   prefs.xp??=Array(8).fill(0);
 }
 function equipHero(s){
   const h=s.hero;
-  h.id=prefs.active;h.xp=prefs.xp[h.id];
+  h.id=prefs.active;h.bonus=Treasury.bonus(prefs.profile,h.id);h.xp=prefs.xp[h.id];
 }
 function gainXP(outcome){
   if(outcome==='lost')return;
   const h=state.hero;
-  const value=outcome==='won'?65:13;
+  const n=Math.max(1,state.cleared-(state.rewardWave??state.cleared-1));
+  state.rewardWave=state.cleared;
+  Treasury.award(prefs.profile,outcome==='won',n,state.rewardBonus||0);
+  const value=13*(n-1)+(outcome==='won'?65:13);
   prefs.xp[h.id]=Math.min(2900,prefs.xp[h.id]+value);h.xp=prefs.xp[h.id];
 }
 function openHall(){
@@ -81,10 +84,10 @@ function commandButton(sy){
   if(active){
     const y=fieldTop+6;
     rect(6,y,48,42,12,'#051932eb',h.energy>=100?gold:col,1.6);
-    star(30,y+14,11,h.energy>=100);label(num(Math.floor(h.energy))+'%',30,y+32,12,gold,41);
+    star(30,y+14,11,h.energy>=100);label(num(Math.floor(h.energy))+tr('٪','%'),30,y+32,12,gold,41);
     hit('ultimate',6,y,48,42,()=>{
       if(battle.ultimate())save();
-      else inform(name(Heroes.roster[h.id][6])+'  '+num(Math.floor(h.energy))+'%');
+      else inform(name(Heroes.roster[h.id][6])+'  '+num(Math.floor(h.energy))+tr('٪','%'));
     });
   }
 }

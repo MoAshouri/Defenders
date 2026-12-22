@@ -642,7 +642,7 @@ function modal(){
     label(name(battle.realm.name),210,y+166,18,aqua);
     label(tr('موج کامل ','Waves ')+num(state.cleared)+'    •    '+tr('شکار ','Kills ')+num(state.kills),210,y+201,16);
     const cause=state.breach;
-    label(win?tr('ستاره‌های این نبرد','Stars earned')+'   '+num(starsWon())+' / '+num(3):
+    label(win?tr('صندوق  ','Chests  ')+num(1+(state.rewardBonus||0))+tr('    •    تجربه قهرمان  ۶۵    •    ۸ تکه','    •    Hero XP 65    •    8 shards'):
       cause?tr('قلعه ','Keep ')+num(cause.keep+1)+'   •   '+name(enemyOf(state.level,cause.type).name)+'   •   '+name(enemyOf(state.level,cause.type).tip):'',
       210,y+225,13,win?gold:'#ffcabb',313);
     button('next',61,y+249,298,52,win?tr('ادامه‌ی بی‌پایان','ENDLESS MODE'):tr('تلاش دوباره','RETRY'),()=>{
@@ -735,6 +735,7 @@ window.goBack=()=>{
   else if(overlay==='settings')closeSettings();
   else if(overlay==='restart')overlay='pause';
   else if(overlay)overlay='';
+  else if(page==='vault')page='home';
   else if(page==='hall')page=returnPage;
   else if(page==='guide')leaveGuide();
   else if(page==='select')page='home';
@@ -767,6 +768,7 @@ function render(){
   buttons.length=0;
   if(page==='home')home();
   else if(page==='select')stageSelect();
+  else if(page==='vault')vaultView();
   else if(page==='hall')hall();
   else if(page==='guide')guideView();
   else{
@@ -802,10 +804,10 @@ function frame(now){
 function loadImage(k){
   return new Promise((resolve,reject)=>{
     const img=new Image();images[k]=img;
-    img.onload=resolve;img.onerror=reject;img.src='art/'+k+(['jade','coral','night','dune','rose','banner','reborn','kings','horde','heroes'].includes(k)?'.webp':'.png');
+    img.onload=resolve;img.onerror=reject;img.src='art/'+k+(['jade','coral','night','dune','rose','banner','reborn','kings','horde','heroes','relics'].includes(k)?'.webp':'.png');
   });
 }
 resize();
-Promise.all([document.fonts.load('bold 18px Royal'),...['cover','map','snow','lava','sprites','crest','jade','coral','night','dune','rose','banner','reborn','kings','horde','heroes'].map(loadImage)]).then(()=>{
+Promise.all([document.fonts.load('bold 18px Royal'),...['cover','map','snow','lava','sprites','crest','jade','coral','night','dune','rose','banner','reborn','kings','horde','heroes','relics'].map(loadImage)]).then(()=>{
   ready=true;document.getElementById('loading').remove();requestAnimationFrame(frame);
 }).catch(()=>{document.getElementById('loading').textContent='Could not open game art. Please restart.'});

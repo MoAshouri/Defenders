@@ -27,7 +27,7 @@ public final class MainActivity extends Activity {
     private WebResourceResponse asset(String url) {
         if (url.startsWith(ORIGIN)) {
             String path = url.substring(ORIGIN.length());
-            if (path.matches("index[.]html|(game|world|sound|terrain|atlas|heroes|hall)[.]js|art/[a-z]+[.](png|webp)|royal[.]ttf|(score|crown|jade|dunes|coral|night|sky|drums|siege|voices)[.]ogg")) {
+            if (path.matches("index[.]html|(game|world|sound|terrain|atlas|heroes|hall|rewards|vault)[.]js|art/[a-z]+[.](png|webp)|royal[.]ttf|(score|crown|jade|dunes|coral|night|sky|drums|siege|voices)[.]ogg")) {
                 boolean image = path.startsWith("art/") || path.endsWith(".ttf") || path.endsWith(".ogg");
                 String type = path.endsWith(".ttf") ? "font/ttf" : path.endsWith(".ogg") ? "audio/ogg" :
                         path.endsWith(".webp") ? "image/webp" : image ? "image/png" : path.endsWith(".js") ? "text/javascript" : "text/html";

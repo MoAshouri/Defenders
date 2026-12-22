@@ -40,9 +40,10 @@ function home(){
   ambient(false,38);
   const y=base;
   const tag=y-35+drift;
-  rule(210,tag,139);
-  rect(145,tag-16,130,32,14,'#07192f',gold);
-  label('R E B O R N',210,tag+1,15,gold);
+  button('roster',51,tag-23,147,40,tr('قهرمانان','Heroes'),openHall,'dark',16);
+  button('treasury',209,tag-23,157,40,tr('خزانه','Treasury'),openVault,'purple',16);
+  relicArt(6,345,tag-5,41);
+  if(prefs.profile.boxes){ellipse(363,tag-21,12,12,'#ba3029',gold);label(num(prefs.profile.boxes),363,tag-21,12,white,18)}
   button('heroes',12,11,45,43,'',openHall,'dark');
   heroArt(prefs.active,34,32,41,Heroes.rank(prefs.xp[prefs.active]));
   button('options',364,11,45,43,'',()=>overlay='settings','dark');
