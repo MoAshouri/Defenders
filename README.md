@@ -5,7 +5,7 @@
   <img alt="Shattered Crown" src="docs/crown.jpg" width="182">
 </div>
 
-# Defenders 2.5.0 • Reborn
+# Defenders 2.9.0 • Legends
 
 [Android builds](https://github.com/MoAshouri/Defenders/actions/workflows/android.yml) · [Archived 2.0.0 release](https://github.com/MoAshouri/Defenders/releases/tag/v2.0.0)
 
@@ -22,11 +22,14 @@
 - با رسیدن فرمانروای هر سرزمین به قلعه، نبرد تمام می‌شود. پس از پیروزی می‌توانی وارد حالت بی‌پایان شوی.
 
 
-## تغییرات نسخهٔ ۲.۵
+## راهنمای نسخهٔ ۲.۹
 
-با پیکان کنار کارت‌های برج، بین دو دستهٔ شش‌تایی جابه‌جا شو. وقتی برج به سطح سوم رسید، روی «تکامل» بزن و یکی از سه مسیر را انتخاب کن. اگر دو برج سازگار در کمتر از ۱٫۳۵ ثانیه به یک هدف بزنند، حملهٔ ترکیبی رخ می‌دهد. دستورهای ترکیب در راهنمای بازی هستند.
+نقشه را بکش و برای تغییر بزرگ‌نمایی روی دکمهٔ درصد بزن. برای امتحان حالت‌های سخت و کابوس، «عادی» را لمس کن. با سه ستاره از هر سرزمین، دروازهٔ بنفش آن باز می‌شود. از دکمهٔ «فهرست» هم می‌توانی به نمای کارتی برگردی.
 
-پیش از شروع موج، تصویر دشمن کنار دکمهٔ شروع را لمس کن تا تعداد و ویژگی‌های مهاجمان را ببینی. در نبرد، چهرهٔ کماندار و بعد محل استقرارش را لمس کن. کماندار ۹ ثانیه می‌جنگد و از زمان استقرار تا فرمان بعدی ۲۳ ثانیه فاصله است. ورود هر فرمانروا را می‌توان با یک لمس رد کرد.
+- پیش از نبرد قهرمانت را انتخاب کن. وسط موج روی چهره‌اش و سپس روی میدان بزن. همین کار را برای جابه‌جایی تکرار کن. وقتی انرژی به صد رسید، ستارهٔ بالای میدان قدرت ویژه را فعال می‌کند.
+- در خزانه صندوق را باز کن. هر هشت تکه یک وسیلهٔ عادی می‌سازد. سه وسیلهٔ یکسان را ادغام کن تا یک وسیلهٔ قوی‌تر بگیری. مهارت هر قهرمان جداست و تجهیزات بین همه مشترک‌اند. تغییرات در نبرد تازه اعمال می‌شوند.
+- دکمهٔ میخ زیر بزرگ‌نمایی میدان، وضعیت هوا، تله‌ها و تخریب پل را نشان می‌دهد. در موج‌های مجاز بعد از ورود آخرین دشمن می‌توانی با فراخوان زودهنگام موج بعدی ۲۰ سکه بگیری.
+- نبرد ذخیره‌شده با قهرمان و درجهٔ سختی همان نبرد ادامه پیدا می‌کند. بازی را برای به‌روزرسانی پاک نکن.
 
 </div>
 
@@ -46,6 +49,13 @@ A single-player, offline, portrait tower defense game with Persian and English U
 | Sky Citadel | 20–23 | 55 |
 
 The 23 battlefields have 287 campaign waves. Ten of the new battles have two routes and ten have three. Eleven defend two independent castles. Each route has a fixed destination. Junctions create overlapping fields of fire, and targeting prioritizes remaining distance to a gate across all routes. Clearing a battlefield unlocks endless play for that run.
+
+## Legends changes
+
+- **2.6** adds eight voiced heroes with 30 ranks, three automatic abilities and a manually activated ultimate. Send a hero to the field, then tap their portrait and a new destination to move. A deployment lasts up to 18 seconds.
+- **2.7** adds a local commander profile, six shared equipment slots, five rarities, chests, crafting, merging, individual hero talents, achievements and daily and weekly quests. The calendar follows the device clock.
+- **2.8** adds four elemental combinations for eleven total, day and night bonuses, rain, sandstorms, bridge detours, two traps, ambushes, early waves and speeds up to 4×.
+- **2.9** adds a scrollable world, illustrated briefings, boss dialogue, three difficulties and six secret challenges on the chapter finales. Three stars across a realm unlock its portal. Old campaign stars carry over as Normal results.
 
 ## Reborn changes
 
@@ -68,7 +78,7 @@ Keep all 20 hearts for three stars or at least 12 for two. Preferences, records 
 
 ## Android
 
-Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Reborn has version code 250. Uninstalling an older test APK is necessary when its certificate differs, and removes local progress. Store updates must use the same release certificate and a higher version code.
+Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Legends has version code 290. Uninstalling an older test APK is necessary when its certificate differs, and removes local progress. Store updates must use the same release certificate and a higher version code.
 
 SHA-256 of the public certificate
 
@@ -76,7 +86,7 @@ SHA-256 of the public certificate
 52604f6e2d473c577039866209a707f4b468ac39611a314788fcd26c54152aab
 ```
 
-The signing key stays outside this repository. The build workflow prepares an unsigned, aligned APK. The archived device workflow checks the 2.0.0 release hash and certificate, installs the file on an Android 14 emulator, disables networking and plays both a classic and a three-route battlefield. The one-time binary patch in `release/` contains the public signing differences for the exact archived 2.0.0 build only. Download the signed APK from Releases to repeat the device test. A new build requires a new signature from the private keystore.
+The signing key stays outside this repository. The Android workflow prepares an unsigned, aligned APK. The offline job signs a disposable copy and exercises the first and final stages on an Android 14 emulator. The archived device workflow checks the 2.0.0 release hash and certificate, installs the file on an Android 14 emulator, disables networking and plays both a classic and a three-route battlefield. The one-time binary patch in `release/` contains the public signing differences for the exact archived 2.0.0 build only. Download the signed APK from Releases to repeat the device test. A new build requires a new signature from the private keystore.
 
 ## Build and test
 
@@ -85,6 +95,10 @@ Use Linux, JDK 17, Node.js 20+, zip, unzip and an Android SDK with platforms/and
 ```sh
 node tests/simulation.cjs
 node tests/reborn.cjs
+node tests/legends.cjs
+node tests/rewards.cjs
+node tests/tactics.cjs
+node tests/chronicle.cjs
 bash tools/build.sh
 ```
 
@@ -102,6 +116,6 @@ node tests/preview.cjs
 - `app/assets/sound.js` plays the bundled original score and synthesizes effects with Web Audio. The editable compositions are in `tools/score.py` and `tools/realms.py`.
 - `app/MainActivity.java` serves bundled assets through a local WebView origin and handles Android lifecycle events.
 - `art/` contains the original generated title illustration, launcher icon, terrain art and transparent tower and monster atlas.
-- `app/assets/terrain.js` bakes new roads, gates and keep art directly from lane geometry. `atlas.js` renders the chapter selector.
+- `app/assets/terrain.js` bakes new roads, gates and keep art directly from lane geometry. `atlas.js` renders the card list and `campaign.js` renders the world map.
 - `tests/` covers winning and losing runs, economics, save round-trips, touch controls, enemy sprites and responsive layouts. The eight store captures use scripted play with the normal gold and upgrade rules.
 - `device/` checks the published 2.0.0 APK on an Android emulator. Run **Check installed APK** from Actions to repeat the device test.

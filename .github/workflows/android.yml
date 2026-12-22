@@ -56,7 +56,7 @@ jobs:
 
   offline-test:
     needs: build
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Defenders 2.5.0')
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Defenders 2.9.0')
     runs-on: ubuntu-latest
     timeout-minutes: 14
     steps:
@@ -102,9 +102,9 @@ jobs:
           "$RUNNER_TEMP/qa/bin/pip" install Pillow
           echo "$RUNNER_TEMP/qa/bin" >> "$GITHUB_PATH"
       - name: Start portrait phone and play offline
-        run: timeout --kill-after=15s 320s bash device/smoke.sh
+        run: timeout --kill-after=15s 320s bash tests/atlas.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Reborn-offline-test
+          name: Legends-offline-test
           path: screenshots/*.png

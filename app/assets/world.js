@@ -1,4 +1,5 @@
 'use strict';
+const Story=typeof module==='undefined'?Chronicle:require('./chronicle.js');
 const Tactics=typeof module==='undefined'?Fieldcraft:require('./tactics.js');
 const Heroes=typeof module==='undefined'?Champions:require('./heroes.js');
 // Coordinates use the native 1024 x 1536 painted map, including the entry and exit.
@@ -279,7 +280,7 @@ class Battle {
     this.realm=realm; this.path=Paths[level];this.lanes=Lanes[level].slice();
     const s=this.data;
     if(!s.castles)s.castles=realm.keeps.map(()=>s.hp);
-    Heroes.init(s);
+    Heroes.init(s);s.difficulty??=0;s.secret??=false;s.rewardBonus??=0;
     this.crossing=Crossings[level]??=Tactics.bridge(this.path,realm.pads);
     s.broken??=false;s.traps??=[];s.rewardWave??=s.cleared;
     if(s.broken)this.path=this.lanes[0]=this.crossing.bypass;
@@ -309,7 +310,7 @@ class Battle {
     const boost=type===3&&sky.rain?1.32:(type===8&&sky.night||type===7&&!sky.night)?1.25:1;
     return {
       power:Math.round(t.hit*boost*[1,1.83,3.18][level-1]*(1+p[0]*.22)*(branch?1.28:1)),
-      range:t.range*(sky.sand?.9:1)*(1+.075*(level-1))*(1+.18*p[1])*(branch===3&&type===0?1.4:1),
+      range:t.range*(this.data.secret&&this.realm.chapter===1?.88:1)*(sky.sand?.9:1)*(1+.075*(level-1))*(1+.18*p[1])*(branch===3&&type===0?1.4:1),
       cd:t.cd*(branch===3&&[0,4].includes(type)?.72:1)/((1+.09*(level-1))*(1+.1*p[1])),
       price:level===3?0:Math.round(t.cost*(level===1?.9:1.38))
     };
@@ -348,8 +349,8 @@ class Battle {
     const s=this.data;
     if(s.phase!=='prep')return false;
     s.phase='fight';s.wave++;s.sent=0;s.delay=.14;
-    s.queue=wavePlan(s.level,s.wave);
-    s.ambush=s.wave>2&&s.wave!==this.realm.waves&&(s.wave+s.level)%4===0?Math.floor(s.queue.length*.56):0;
+    s.queue=Story.waves(s,this.realm.chapter,wavePlan(s.level,s.wave));
+    s.ambush=(s.secret&&this.realm.chapter===3||s.wave>2&&s.wave!==this.realm.waves&&(s.wave+s.level)%4===0)?Math.floor(s.queue.length*.56):0;
     this.emit('wave',0,0,s.wave);
     return true;
   }
@@ -357,13 +358,13 @@ class Battle {
     const s=this.data;
     if(s.phase!=='gift'||!Relics[i])return;
     s.perks[i]++;s.phase='prep';
-    if(i===2){s.gold+=220;s.castles=s.castles.map(h=>Math.min(20,h+4));s.hp=Math.min(...s.castles)}
+    if(i===2){s.gold+=220;s.castles=s.castles.map(h=>Math.min(s.secret&&this.realm.chapter===2?12:20,h+4));s.hp=Math.min(...s.castles)}
   }
   spawn(type,lane=this.laneFor(Math.max(0,this.data.sent-1))){
     const s=this.data,e=Enemies[type];
     const distances=Lanes[s.level][lane].length;
     const tuning=s.level<3?1+s.level*.16:(.97+.026*(s.level-3))*(.44+distances/5300)*(type===5?.78:1);
-    const scale=tuning*(1+.106*(s.wave-1)+.015*(s.wave-1)**2)*1.16**Math.max(0,s.wave-this.realm.waves);
+    const scale=tuning*Story.health(s,this.realm.chapter,type===5)*(1+.106*(s.wave-1)+.015*(s.wave-1)**2)*1.16**Math.max(0,s.wave-this.realm.waves);
     const hp=Math.round((type===5?bossOf(s.level).hp:e.hp)*scale);
     const m={lane,id:++s.serial,type,max:hp,hp,dist:0,dir:1,slow:0,chill:0,frozen:0,burn:0,fire:0,heal:2.2,hit:0,rage:false};
     this.lanes[lane].place(0,m);s.monsters.push(m);
@@ -617,7 +618,7 @@ class Battle {
       if(m.hp<=0||m.frozen>0)continue;
       this.behavior(m,dt);
       const speed=m.type===5?bossOf(s.level).speed:e.speed;
-      m.dist+=dt*speed*(m.slow>0?1-m.chill:1)*(m.rage?1.39:m.rank===2?1.15:1)*(m.haste>0?1.28:1);
+      m.dist+=dt*speed*Story.pace(s,this.realm.chapter)*(m.slow>0?1-m.chill:1)*(m.rage?1.39:m.rank===2?1.15:1)*(m.haste>0?1.28:1);
       this.lanes[m.lane].place(m.dist,m);
       if(m.dist>=this.lanes[m.lane].length){
         this.leak(m);continue;

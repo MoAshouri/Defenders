@@ -41,12 +41,23 @@ const {chromium} = require('playwright-core');
       await page.touchscreen.tap(x,y);
       await page.waitForTimeout(120);
     }
-    await tap('select');
+    await tap('heroes');await tap('pick5');await tap('choose');
+    await wait(()=>prefs.active===5&&page==='home');
+    await tap('treasury');await tap('chest');await wait(()=>prefs.profile.boxes===0);
+    await tap('tab2');await tap('skill0');await wait(()=>prefs.profile.skills[5][0]===1);
+    await tap('back');await tap('select');
     for(let i=1;i<=5;i++){
-      await tap('chapter'+i);await wait(()=>buttons.filter(b=>b.id.startsWith('play')).length===4);
-      assert.equal(await page.evaluate(()=>chapter),i);
+      await tap('chapter'+i);
+      await page.waitForFunction(i=>chapter===i&&chapterIndex(i).every(k=>buttons.some(b=>b.id==='play'+k)),i,{timeout:5000});
     }
-    await tap('chapter0');await tap('play0');
+    await tap('atlasZoom');await wait(()=>chart.z>1);
+    await tap('chapter0');await tap('gate0');await tap('closeBrief');
+    await tap('list');await tap('map');await tap('play0');
+    await tap('difficulty');await wait(()=>prefs.difficulty===1);
+    await tap('difficulty');await tap('difficulty');await wait(()=>prefs.difficulty===0);
+    await tap('march');await wait(()=>state&&state.hero.id===5);
+    await tap('tactics');await tap('cancelTools');
+    console.log('Checked heroes, rewards, map, all chapters, secret gate, difficulty and tactics.');
     await tap('scout');await tap('return');
     await tap('zoom');assert(await page.evaluate(()=>camera.z>1));await tap('zoom');
     await tap('card0');
@@ -56,7 +67,7 @@ const {chromium} = require('playwright-core');
     await tap('pause');await tap('menu');
     await page.reload();await wait(()=>typeof buttons!=='undefined'&&buttons.some(b=>b.id==='resume'));
     await tap('resume');
-    assert(await page.evaluate(()=>state.towers[2].type===0&&state.wave===1));
+    assert(await page.evaluate(()=>state.towers[2].type===0&&state.wave===1&&state.hero.id===5&&prefs.profile.boxes===0));
     console.log('Verified touchscreen placement, wave start, pause, reload and resume.');
     for (const [width,height] of [[360,640],[412,892],[393,873]]) {
       await page.setViewportSize({width,height});
@@ -98,6 +109,7 @@ const {chromium} = require('playwright-core');
     await page.touchscreen.tap(...pad);await wait(()=>buttons.some(b=>b.id==='upgrade'));
     for(let i=0;i<3;i++)await tap('upgrade');
     await tap('path1');assert(await page.evaluate(()=>state.towers[0].branch===1));
+    await page.evaluate(()=>{prefs.active=0;write('options',prefs)});
     await require('./marketing.cjs')(page);
     assert.deepEqual(errors,[]);
     console.log('Verified local score, renderer and six chapters.');

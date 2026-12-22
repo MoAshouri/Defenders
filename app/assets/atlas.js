@@ -4,6 +4,7 @@ const chapterIndex=c=>Realms.map((r,i)=>r.chapter===c?i:-1).filter(i=>i>=0);
 const completed=()=>prefs.stars.reduce((sum,n)=>sum+(n||0),0);
 function moveChapter(n){
   chapter=(n+Chapters.length)%Chapters.length;pageTurn=time;
+  if(page==='select')focusChart(chapter);
   prefs.chapter=chapter;write('options',prefs);
 }
 function profileBadge(x,y,size){
@@ -72,8 +73,8 @@ function home(){
   label(saved?name(Realms[saved.level].name)+'   •   '+tr('موج ','Wave ')+num(saved.wave||1):
     tr('۶ سرزمین   |   ۲۳ میدان نبرد','6 REALMS   •   23 BATTLEFIELDS'),210,H-19,13,'#c7dded',342,'center',false);
 }
-function select(){page='select';overlay='';toast='';moveChapter(prefs.chapter||0)}
-function stageSelect(){
+function select(){chart.list=false;chart.z=1;page='select';overlay='';toast='';moveChapter(prefs.chapter||0)}
+function cardSelect(){
   const data=Chapters[chapter],color=data[3],levels=chapterIndex(chapter);
   const head=Math.min(190,H*.207),foot=75;
   ctx.fillStyle='#071528';ctx.fillRect(0,0,W,H);
@@ -85,7 +86,8 @@ function stageSelect(){
   rect(307,15,99,39,18,'#06162aec','#da9949',1.4);
   star(325,35,12);label(num(completed())+' / '+num(Realms.length*3),367,35,15,gold,62);
   rect(129,16,162,36,16,'#07162cf5','#c2974d',1.2);
-  label(tr('سرزمین ','REALM ')+num(chapter+1)+tr(' از ۶',' OF 6'),210,34,14,white,146);
+  label(tr('بازگشت به نقشه','World map'),210,34,15,gold,146);
+  hit('map',129,13,162,43,()=>{chart.list=false;focusChart(chapter)});
   heroArt(prefs.active,96,34,45,Heroes.rank(prefs.xp[prefs.active]));
   hit('heroes',70,10,52,48,openHall);
   const nY=Math.round(head*.64);
@@ -99,8 +101,8 @@ function stageSelect(){
   levels.forEach((i,j)=>{
     let x=j%2===0?13:215,y=head+Math.floor(j/2)*(h+11);
     if(levels.length===3&&j===2)x=114;
-    const w=192,r=Realms[i],power=prefs.stars[i],key='play'+i;
-    const enter=()=>{if(saved&&saved.level===i)resumeGame();else if(saved){backup=i;overlay='new'}else start(i)};
+    const w=192,r=Realms[i],power=prefs.ratings[prefs.difficulty][i],key='play'+i;
+    const enter=()=>brief(i,false);
     ctx.save();ctx.translate(0,Math.max(0,1-(time-pageTurn)*5)**2*(12+j*4)+(pressed===key?3:0));
     rect(x,y+3,w,h,17,'#020818','#020819',3);
     const frame=power?gold:color;
@@ -169,7 +171,7 @@ function detailSettings(){
 }
 function closeSettings(){overlay=page==='battle'?'pause':''}
 function forecast(){
-  const queue=wavePlan(state.level,state.wave+1);
+  const queue=Story.waves(state,battle.realm.chapter,wavePlan(state.level,state.wave+1));
   const troops=[...new Set(queue)].sort((a,b)=>a===5?-1:b===5?1:a-b);
   const y=H/2-252;
   panel(20,y,380,504);
@@ -269,7 +271,7 @@ function foeIcon(k,level=state?state.level:0){
 let introUntil=0;
 function faceOff(){
   const o=bossOf(state.level),c=o.color,left=introUntil-time;
-  const u=Math.min(1,(2.75-left)*2.1),mid=H*.48;
+  const u=Math.min(1,(5-left)*2.1),mid=H*.48;
   const v=prefs.calm?1:1-(1-u)**3;
   buttons.length=0;
   ctx.save();
@@ -283,7 +285,7 @@ function faceOff(){
   ctx.fillStyle='#031127';ctx.fillRect(0,0,W,mid-185);ctx.fillRect(0,mid+161,W,H-mid-161);
   for(const y of [mid-185,mid+161])path([[0,y],[420,y]],c,1.8);
   label(name(Chapters[battle.realm.chapter]),210,mid-259,17,aqua);
-  label(tr('نبرد فرمانروایان','BOSS ENCOUNTER'),210,mid-217,25,gold);
+  label(name(Chronicle.text[battle.realm.chapter][1]),210,mid-217,18,gold,380);
   if(!prefs.calm)ambient(false,34);
   ellipse(210,mid+125,106,16,'#07102498');
   const size=280*v+(prefs.calm?0:6*Math.sin(time*3));

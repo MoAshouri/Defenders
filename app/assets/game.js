@@ -4,7 +4,7 @@ const W=420,images={},buttons=[],fx=[],TAU=Math.PI*2;
 let H=900,fieldTop=63,ground=688,dock=751,pixel=1,time=0,last=0,acc=0,checkpoint=0;
 let page='home',overlay='',battle=null,state=null,slot=-1,card=-1,aim=false,speed=1;
 let guidePage=0,guideReturn='',toast='',until=0,shake=0,flash=0,frost=0,drag=null,pressed='',ready=false;
-let backup=null;
+
 function read(k,f){try{return JSON.parse(localStorage.getItem('defenders.1.'+k))||f}catch(_){return f}}
 function write(k,v){try{localStorage.setItem('defenders.1.'+k,JSON.stringify(v))}catch(_){}}
 const prefs=read('options',{fa:true,music:true,fx:true,stars:[0,0,0],records:[0,0,0]});
@@ -12,7 +12,7 @@ for(const key of ['records','stars'])while(prefs[key].length<Realms.length)prefs
 if(prefs.quality===undefined)prefs.quality=2;
 if(!prefs.fps)prefs.fps=60;
 let scene='',sceneTime=0;
-initProfile();
+initProfile();Chronicle.init(prefs);
 let saved=read('battle',null);
 const tr=(fa,en)=>prefs.fa?fa:en, name=o=>o[prefs.fa?0:1];
 function num(n){return prefs.fa?String(n).replace(/[0-9]/g,c=>'۰۱۲۳۴۵۶۷۸۹'[+c]):String(n)}
@@ -179,6 +179,9 @@ function guideView(){
    [['روز و شب','Day and night'],['روز، خورشید و شب، سایه قوی‌تر است.','Sun gains by day. Shade gains by night.'],14],
    [['طوفان','Storms'],['باران قدرت رعد را بیشتر و شن برد را کمتر می‌کند.','Rain buffs Storm. Sand reduces range.'],3],
    [['موج بعدی','Next wave'],['پیش از پایان موج، موج بعد را با جایزه بفرست.','Call early for extra gold when available.'],6],
+   [['نقشهٔ جهان','World map'],['نقشه را بکش. دکمهٔ درصد برای بزرگ‌نمایی است.','Drag to travel. Tap the percentage to zoom.'],44],
+   [['دروازهٔ پنهان','Hidden gate'],['سه ستاره در هر سرزمین، چالش آن را باز می‌کند.','Three stars in a realm open its secret challenge.'],17],
+   [['خزانه','Treasury'],['با تکه‌ها وسیله بساز. سه وسیله را ادغام کن.','Craft gear with shards. Merge three of one kind.'],12],
    [['فرمانروایان','Realm bosses'],['هر باس سه فاز دارد. نگذار به قلعه برسد.','Three phases. Stop the boss before the gate.'],44]
   ];
   const full=guidePage===0?tips:guidePage===3?Fusions.map(([a,b,n])=>[n,
@@ -214,9 +217,12 @@ function save(){
   saved=['lost','won'].includes(state.phase)?null:JSON.parse(JSON.stringify(state));
   write('battle',saved);checkpoint=time;
 }
-function start(level,data=null){
+function start(level,data=null,difficulty=prefs.difficulty,secret=false){
   zoom(1);acc=0;bank=0;introUntil=0;
-  battle=new Battle(level,data,eventFx);state=battle.data;if(!data)equipHero(state);
+  battle=new Battle(level,data,eventFx);state=battle.data;if(!data){
+    equipHero(state);Chronicle.apply(battle,difficulty,secret);
+  }
+  prefs.discovered[level]=true;
   page='battle';overlay='';speed=1;fx.length=0;shake=flash=frost=0;toast='';clearChoice();
   moveChapter(battle.realm.chapter);if(!data)save();
 }
@@ -265,7 +271,7 @@ function eventFx(kind,x,y,a,b,c){
       effect('comet',x,y,.29);break;
     case 'blizzard':frost=.72;break;
     case 'boss':
-      introUntil=time+(prefs.calm?1.4:2.75);shake=4;zoom(1);clearChoice();toast='';break;
+      introUntil=time+(prefs.calm?3.5:5);shake=4;zoom(1);clearChoice();toast='';break;
     case 'rage':
       shake=4;effect('ring',x,y,.6,{r:200,color:bossOf(state.level).color});
       inform(name(bossOf(state.level).name)+'   '+tr('فاز ','Phase ')+num(a),1.25);break;
@@ -282,11 +288,18 @@ function eventFx(kind,x,y,a,b,c){
     case 'lost':case 'won':case 'gift':case 'prep':
       clearChoice();toast='';
       gainXP(kind);
-      if(kind==='won')prefs.stars[state.level]=Math.max(prefs.stars[state.level],starsWon());
-      prefs.records[state.level]=Math.max(prefs.records[state.level],state.cleared);write('options',prefs);save();break;
+      if(kind==='won'){
+        Chronicle.victory(prefs,state,battle.realm.chapter,starsWon());
+        overlay='epilogue';
+      }
+      if(!state.secret)prefs.records[state.level]=Math.max(prefs.records[state.level],state.cleared);
+      write('options',prefs);save();break;
   }
 }
-function starsWon(){return state.hp===20?3:state.hp>=12?2:1}
+function starsWon(){
+  const max=state.secret&&battle.realm.chapter===2?12:20;
+  return state.hp>=max?3:state.hp>=max*.6?2:1;
+}
 function drawEffects(){
   for(const e of fx){
     const t=e.age/e.life,x=X(e.x),y=Y(e.y);
@@ -548,7 +561,7 @@ function deck(){
     });
   }
   if(s.phase==='prep'){
-    const next=s.wave+1,queue=wavePlan(s.level,next),enemy=queue.includes(5)?5:Math.max(...queue);
+    const next=s.wave+1,queue=Story.waves(s,battle.realm.chapter,wavePlan(s.level,next)),enemy=queue.includes(5)?5:Math.max(...queue);
     button('scout',155,sy,52,48,'',()=>overlay='scout','dark');
     label(tr('؟','?'),198,sy+11,14,gold);
     button('go',216,sy,195,48,tr('شروع موج ','SEND WAVE ')+num(next),()=>battle.launch(),enemy===5?'red':'green',18);
@@ -609,13 +622,14 @@ function confirmBox(title,detail,proceed,back){
 }
 function modal(){
   const mode=overlay||(page==='battle'&&state.phase);
+  if(mode==='brief'||mode==='epilogue')return storyPanel(mode==='epilogue');
   if(mode==='tactics')return tacticsMenu();
   if(['settings','scout','evolve'].includes(mode)){buttons.length=0;ctx.fillStyle='#020c20be';ctx.fillRect(0,0,W,H);return mode==='settings'?detailSettings():mode==='evolve'?evolution():forecast()}
   if(!['pause','restart','sell','new','gift','won','lost'].includes(mode))return;
   buttons.length=0;
   ctx.fillStyle='#020c20b8';ctx.fillRect(0,0,W,H);
   if(mode==='new'||mode==='restart'){
-    confirmBox(tr('نبرد تازه؟','New battle?'),tr('پیشرفت نبرد فعلی از بین می‌رود.','This will replace your current battle.'),()=>start(mode==='new'?backup:state.level),()=>overlay=mode==='new'?'':'pause');
+    confirmBox(tr('نبرد تازه؟','New battle?'),tr('پیشرفت نبرد فعلی از بین می‌رود.','This will replace your current battle.'),()=>mode==='new'?launchBrief():retryBattle(),()=>overlay=mode==='new'?'':'pause');
   }else if(mode==='sell'){
     const v=Math.floor(state.towers[slot].paid*.75);
     confirmBox(tr('فروش برج؟','Sell tower?'),tr(num(v)+' سکه پس می‌گیری.','Refund of '+v+' gold.'),()=>{
@@ -625,7 +639,7 @@ function modal(){
     const y=H/2-239;
     panel(34,y,352,478);
     label(tr('توقف نبرد','PAUSED'),210,y+48,27,gold);
-    label(name(battle.realm.name),210,y+82,16,aqua);
+    label(name(battle.realm.name)+'   •   '+name(Chronicle.modes[state.difficulty]),210,y+82,16,aqua,310);
     button('unpause',64,y+114,292,55,tr('ادامه','RESUME'),()=>overlay='','green',21);
     button('options',64,y+187,292,43,tr('تنظیمات','Settings'),()=>overlay='settings','purple');
     button('guide',59,y+249,146,42,tr('راهنما','Guide'),()=>guide('battle'),'dark',16);
@@ -658,10 +672,10 @@ function modal(){
       cause?tr('قلعه ','Keep ')+num(cause.keep+1)+'   •   '+name(enemyOf(state.level,cause.type).name)+'   •   '+name(enemyOf(state.level,cause.type).tip):'',
       210,y+225,13,win?gold:'#ffcabb',313);
     button('next',61,y+249,298,52,win?tr('ادامه‌ی بی‌پایان','ENDLESS MODE'):tr('تلاش دوباره','RETRY'),()=>{
-      if(win){state.endless=true;state.phase='prep';save()}else start(state.level)
+      if(win){state.endless=true;state.phase='prep';save()}else retryBattle()
     },'green',19);
-    if(win&&state.level+1<Realms.length)
-      button('advance',61,y+306,298,48,tr('مرحله‌ی بعد','Next battlefield'),()=>start(state.level+1),'blue');
+    if(win&&!state.secret&&state.level+1<Realms.length)
+      button('advance',61,y+306,298,48,tr('مرحله‌ی بعد','Next battlefield'),()=>start(state.level+1,null,state.difficulty),'blue');
     else button('stages',61,y+306,298,48,tr('انتخاب مرحله','Campaign'),select,'blue');
     button('home',61,y+370,298,45,tr('منوی اصلی','Main menu'),mainMenu,'dark');
   }
@@ -713,6 +727,9 @@ canvas.addEventListener('pointerdown',e=>{
 canvas.addEventListener('pointermove',e=>{
   if(!drag||drag.id!==e.pointerId)return;
   const {x,y}=coords(e);
+  if(page==='select'&&!overlay&&!chart.list&&drag.y0>112&&drag.y0<H-75&&(drag.panning||Math.hypot(x-drag.x0,y-drag.y0)>7)){
+    panChart(x-(drag.panning?drag.x:drag.x0),y-(drag.panning?drag.y:drag.y0));drag.panning=true;
+  }
   if(camera.z>1&&interactive()&&!aim&&!drag.button&&drag.y0>=fieldTop&&drag.y0<dock){
     if(drag.panning||Math.hypot(x-drag.x0,y-drag.y0)>7){
       pan(x-(drag.panning?drag.x:drag.x0),y-(drag.panning?drag.y:drag.y0));drag.panning=true;
@@ -731,7 +748,7 @@ canvas.addEventListener('pointerup',e=>{
   if(!drag||drag.id!==e.pointerId)return;
   Sound.open();const {x,y}=coords(e),d=drag,b=buttonAt(x,y);
   cancelTouch();if(d.panning||d.scene!==page||d.modal!==overlay)return;
-  if(page==='select'&&!overlay&&Math.abs(d.x0-x)>74&&Math.abs(d.y0-y)<58){
+  if(page==='select'&&chart.list&&!overlay&&Math.abs(d.x0-x)>74&&Math.abs(d.y0-y)<58){
     moveChapter(chapter+(d.x0>x?1:-1));return;
   }
   if(d.button){
@@ -753,6 +770,7 @@ window.goBack=()=>{
   else if(page==='vault')page='home';
   else if(page==='hall')page=returnPage;
   else if(page==='guide')leaveGuide();
+  else if(page==='select'&&chart.list){chart.list=false;focusChart(chapter)}
   else if(page==='select')page='home';
   else if(page==='battle'){
     if(slot>=0||card>=0||aim)clearChoice();
@@ -821,10 +839,10 @@ function frame(now){
 function loadImage(k){
   return new Promise((resolve,reject)=>{
     const img=new Image();images[k]=img;
-    img.onload=resolve;img.onerror=reject;img.src='art/'+k+(['jade','coral','night','dune','rose','banner','reborn','kings','horde','heroes','relics'].includes(k)?'.webp':'.png');
+    img.onload=resolve;img.onerror=reject;img.src='art/'+k+(['jade','coral','night','dune','rose','banner','reborn','kings','horde','heroes','relics','worldmap'].includes(k)?'.webp':'.png');
   });
 }
 resize();
-Promise.all([document.fonts.load('bold 18px Royal'),...['cover','map','snow','lava','sprites','crest','jade','coral','night','dune','rose','banner','reborn','kings','horde','heroes','relics'].map(loadImage)]).then(()=>{
+Promise.all([document.fonts.load('bold 18px Royal'),...['cover','map','snow','lava','sprites','crest','jade','coral','night','dune','rose','banner','reborn','kings','horde','heroes','relics','worldmap'].map(loadImage)]).then(()=>{
   ready=true;render();document.getElementById('loading').remove();requestAnimationFrame(frame);
 }).catch(()=>{document.getElementById('loading').textContent='Could not open game art. Please restart.'});
