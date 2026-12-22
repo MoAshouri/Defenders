@@ -187,9 +187,11 @@ function resumeGame(){if(saved)start(saved.level,JSON.parse(JSON.stringify(saved
 function clearChoice(){slot=card=-1;aim=false}
 function inform(s,duration=1.8){toast=s;until=time+duration}
 function effect(type,x,y,life,extra={}){
-  if(fx.length<270)fx.push({type,x,y,life,age:0,...extra});
+  if(fx.length<[65,160,270][prefs.quality])fx.push({type,x,y,life,age:0,...extra});
 }
 function burst(x,y,color,count=7,velocity=120){
+  if(prefs.calm)return;
+  count=Math.ceil(count*[.25,.6,1][prefs.quality]);
   for(let i=0;i<count;i++){
     const a=Math.random()*TAU,v=(.2+Math.random())*velocity;
     effect('dust',x,y,.28+Math.random()*.35,{color,vx:Math.cos(a)*v,vy:Math.sin(a)*v-48,size:1.3+Math.random()*2.7});
@@ -197,6 +199,14 @@ function burst(x,y,color,count=7,velocity=120){
 }
 function eventFx(kind,x,y,a,b,c){
   if(kind!=='arc'||!c)Sound.play(kind,a);
+  if(!prefs.calm&&prefs.quality){
+    if(kind==='impact'||kind==='meteor'){
+      effect('fragments',x,y,.47,{r:b||224,ice:a===2,spin:Math.random()*TAU});
+      if(a!==2)effect('scorch',x,y,1.7);
+    }
+    if(kind==='kill')effect('fall',x,y,.28,{id:b});
+    if(kind==='build')effect('raise',x,y,.38);
+  }
   switch(kind){
     case 'build':burst(x,y-60,a,16,190);effect('ring',x,y,.5,{r:80,color:a});break;
     case 'arc':effect('arc',x,y,.21,{tx:a,ty:b,first:!c,jitter:Array.from({length:8},()=>Math.random()*18-9)});break;
@@ -223,7 +233,16 @@ function drawEffects(){
   for(const e of fx){
     const t=e.age/e.life,x=X(e.x),y=Y(e.y);
     ctx.save();ctx.globalAlpha=Math.min(1,(1-t)*2);
-    if(e.type==='dust'){
+    if(e.type==='fragments')fragments(e,t,x,y);
+    else if(e.type==='fall'){
+      ctx.globalAlpha=(1-t)*.83;ctx.translate(x,y-15-19*Math.sin(Math.PI*t));ctx.rotate(t*1.6);
+      const size=X(Enemies[e.id].size)*(1-t*.65);
+      sprite(6+e.id,0,0,size,size);
+    }else if(e.type==='scorch'){
+      ellipse(x,y,19,10,'#30172145');glow(x,y,24,'#ff411ed0');
+    }else if(e.type==='raise'){
+      for(let i=0;i<6;i++)spark(x+22*Math.cos(i*TAU/6+t*3),y-66*t+7*Math.sin(i*TAU/6+t*3),4,'#fff9a8');
+    }else if(e.type==='dust'){
       const px=x+X(e.vx*e.age),py=y+X(e.vy*e.age+195*e.age**2);
       ellipse(px,py,e.size*(1-t),e.size*(1-t),e.color);
     }else if(e.type==='float'){
@@ -267,8 +286,14 @@ function tower(t,i){
   const x=X(t.x),y=Y(t.y),w=51+4*t.level,h=61+4*t.level;
   ellipse(x,y,24,8,'#171c2580');
   if(i===slot)ellipse(x,y,28,11,'#fcce4352','#fff494',2.5);
-  const pulse=t.flash>0?Math.sin(t.flash/.15*Math.PI):0;
+  const rise=fx.find(e=>e.type==='raise'&&e.x===t.x&&e.y===t.y);
+  if(rise){
+    const u=rise.age/rise.life;
+    ctx.save();ctx.translate(x,y);ctx.scale(1+.14*Math.sin(Math.PI*u),1-(1-u)**3+.16*Math.sin(Math.PI*u));ctx.translate(-x,-y);
+  }
+  const pulse=!prefs.calm&&t.flash>0?Math.sin(t.flash/.15*Math.PI):0;
   sprite(t.type,x,y-h/2+6+2*pulse,w+pulse*3,h-pulse*3);
+  if(rise)ctx.restore();
   if(t.type>=2){
     const cy=y-h*.65;
     glow(x,cy,16+Math.sin(time*5+i)*3+pulse*7,Towers[t.type].color+'91');
@@ -280,13 +305,15 @@ function tower(t,i){
 function monster(m){
   const x=X(m.x),y=Y(m.y),e=Enemies[m.type],w=X(e.size);
   const t=m.dist/(m.type===1?12:16)+m.id;
-  const lift=m.frozen>0?0:Math.abs(Math.sin(t))*3;
+  const lift=prefs.calm||m.frozen>0?0:Math.abs(Math.sin(t))*3;
   const cy=y-w*.4-lift;
   ellipse(x,y+1,w*.35,w*.106,'#21131d61');
   if(m.rage||m.burn>0)glow(x,cy,w*.78,'#ff5917d7');
   if(m.frozen>0||m.slow>0)ellipse(x,y,w*.45,6,'#8af8ff9f','#bbfbff',1.4);
   if(m.hit>0)glow(x,cy,w*.65,'#fffcccdb');
-  sprite(6+m.type,x,cy,w,w,m.dir<0);
+  ctx.save();
+  ctx.translate(x,cy);if(!prefs.calm&&m.frozen<=0)ctx.rotate(.07*Math.sin(t)+(m.hit>0?-.11*m.dir:0));
+  sprite(6+m.type,0,0,w,w,m.dir<0);ctx.restore();
   if(m.burn>0)for(let i=0;i<3;i++)spark(x+Math.sin(i*21+m.id)*w*.25,y-((time*48+i*9)%26),4,'#ffce44');
   if(m.frozen>0){
     ellipse(x,cy,w*.46,w*.5,'#69dcff66','#ddffff',1.3);
@@ -302,6 +329,7 @@ function monster(m){
 function projectile(b){
   const t=b.age/b.duration,k=b.type,j=k===1;
   const x=X(b.x+(b.tx-b.x)*t),y=Y(b.y+(b.ty-b.y)*t)-42+27*t-(j?37:5)*Math.sin(Math.PI*t);
+  wake(b,t);
   if(k===0){
     const a=Math.atan2((b.ty-b.y)*ground/1536+27,X(b.tx-b.x));
     const dx=Math.cos(a),dy=Math.sin(a);
@@ -318,7 +346,7 @@ function field(){
   ctx.translate(210+camera.x,mid+camera.y);ctx.scale(camera.z,camera.z);ctx.translate(-210,-mid);
   if(!prefs.calm&&shake>.1)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   ctx.drawImage(terrain(s.level),0,fieldTop,W,ground);
-  roadSigns();
+  daylight(r);siege();roadSigns();
   if(slot>=0){
     const t=s.towers[slot],k=t?t.type:card;
     if(k!==-1)drawRange(...r.pads[slot],battle.stats(k,t?t.level:1).range,Towers[k].color);
@@ -333,9 +361,10 @@ function field(){
   order.sort((a,b)=>a.y-b.y);
   for(const item of order)item.t?tower(item.t,item.i):monster(item.m);
   for(const b of s.bolts)projectile(b);
-  drawEffects();ambient(s.level===1,s.level===0?13:25);weather(r.chapter);
+  drawEffects();
+  if(prefs.quality&&!prefs.calm){ambient(s.level===1,s.level===0?13:25);weather(r.chapter);storm()}
   if(flash>0||frost>0){
-    ctx.globalAlpha=Math.max(flash,frost)*.68;ctx.fillStyle=flash>0?'#fc391e':'#81edff';
+    ctx.globalAlpha=Math.max(flash,frost)*(prefs.calm?.21:.58);ctx.fillStyle=flash>0?'#fc391e':'#81edff';
     ctx.fillRect(0,fieldTop,W,ground);ctx.globalAlpha=1;
   }
   if(aim){

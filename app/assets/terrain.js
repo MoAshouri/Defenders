@@ -136,3 +136,82 @@ function weather(zone){
   }
   ctx.restore();
 }
+
+// Shading is world-space. Fast play advances the sky with the combat clock.
+function daylight(r){
+  if(!prefs.quality||prefs.calm)return;
+  const sun=(1-Math.cos(state.clock*.054))*.5;
+  ctx.save();
+  ctx.globalAlpha=.13+.33*sun;
+  ctx.fillStyle=grad(fieldTop,dock,[r.chapter===4?'#0c0937':'#101449',sun>.55?'#273664':'#ea8e42','#0a2448']);
+  ctx.fillRect(0,fieldTop,W,ground);
+  if(prefs.quality===2){
+    for(let i=0;i<4;i++){
+      const left=(time*8+i*164)%700-150;
+      ctx.globalAlpha=.08;
+      glow(left,fieldTop+ground*(.16+.2*i),103,'#101233ff');
+    }
+    ctx.globalAlpha=.07*(1-sun);
+    for(let i=0;i<3;i++){
+      const x=150+i*54+Math.sin(time*.4)*23;
+      path([[x,fieldTop],[x+21,fieldTop],[x-85,dock],[x-159,dock]],grad(fieldTop,dock,['#fffbdc','#fffbdc00']));
+    }
+  }
+  ctx.restore();
+}
+function storm(){
+  if(!prefs.quality||prefs.calm)return;
+  const ch=battle.realm.chapter;
+  if(ch!==3&&ch!==4&&state.level!==2)return;
+  const lava=state.level===2;
+  for(let i=0;i<26*prefs.quality;i++){
+    const x=(W+i*147.32+time*(lava?11:53))%W;
+    const y=fieldTop+(ground+(i*43.3+time*(lava?-41:344))%ground)%ground;
+    if(lava)glow(x,y,3+i%4,'#ffb341cc');
+    else path([[x,y],[x+1.9,y+10]],'#c5ecff60',.85);
+  }
+  if(!lava&&time%14<.7){
+    ctx.save();ctx.globalAlpha=.15*Math.sin(Math.PI*(time%14)/.7);
+    ctx.fillStyle='#ceeaff';ctx.fillRect(0,fieldTop,W,ground);ctx.restore();
+  }
+}
+function siege(){
+  battle.realm.keeps.forEach(([px,py],i)=>{
+    const x=X(px),y=Y(py),hp=state.castles[i],clock=prefs.calm?0:time;
+    if(hp===20)return;
+    const damage=hp<=6?3:hp<=13?2:1;
+    for(let j=0;j<damage;j++){
+      const u=x+[-19,20,0][j],v=y-[14,20,35][j];
+      path([[u-5,v-12],[u+2,v-5],[u-3,v-2],[u+4,v+5]],'#291527',2.5);
+      if(damage<2)continue;
+      glow(u,v,25,'#fe5711bb');
+      if(prefs.quality)for(let k=0;k<6;k++){
+        const t=(clock*.64+k/6+j*.4)%1;
+        ctx.save();ctx.globalAlpha=.52*(1-t);
+        ellipse(u+12*t+Math.sin(t*7)*4,v-9-53*t,4+10*t,6+8*t,'#201e2b');ctx.restore();
+      }
+      const top=v-19-Math.sin(clock*10+j)*4;
+      path([[u-7,v],[u-6,v-13],[u-2,v-10],[u+1,top-5],[u+7,v-4],[u,v+3]],'#ff6327');
+      path([[u-4,v],[u+1,top+7],[u+4,v]],'#ffed6c');
+    }
+  });
+}
+function wake(b,t){
+  if(!prefs.quality||prefs.calm||!b.type)return;
+  const pts=[];
+  for(let i=4;i>=0;i--){
+    const q=Math.max(0,t-i*.058);
+    pts.push([X(b.x+(b.tx-b.x)*q),Y(b.y+(b.ty-b.y)*q)-42+27*q-(b.type===1?37:5)*Math.sin(Math.PI*q)]);
+  }
+  path(pts,Towers[b.type].color+'66',6);path(pts,'#fffada99',1.25);
+}
+function fragments(e,t,x,y){
+  const n=e.ice?8:11;
+  for(let i=0;i<n;i++){
+    const a=TAU*i/n+e.spin,r=(.5+(i%4)*.17)*X(e.r)*Math.sqrt(t);
+    const u=x+r*Math.cos(a),v=y+.75*r*Math.sin(a)-Math.sin(Math.PI*t)*17;
+    ctx.save();ctx.translate(u,v);ctx.rotate(a+4*t);
+    path([[-2,-3],[0,e.ice?-10:-5],[3,0],[-1,4]],e.ice?'#d7ffff':i%2?'#ffbf57':'#7b4024');
+    ctx.restore();
+  }
+}
