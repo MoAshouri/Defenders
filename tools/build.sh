@@ -7,6 +7,7 @@ bt="$sdk/build-tools/35.0.0"
 android="$sdk/platforms/android-35/android.jar"
 test -s "$android"
 node tests/simulation.cjs
+node tests/reborn.cjs
 node --check app/assets/game.js
 node --check app/assets/sound.js
 mkdir -p out/{assets,classes,dex,res/drawable-nodpi}
@@ -15,7 +16,7 @@ cp -r art out/assets/
 cp art/crest.png out/res/drawable-nodpi/crest.png
 "$bt/aapt2" compile --dir out/res -o out/res.zip
 "$bt/aapt2" link --manifest app/AndroidManifest.xml -I "$android" -A out/assets \
-    --min-sdk-version 26 --target-sdk-version 35 --version-code "${VERSION_CODE:-230}" \
+    --min-sdk-version 26 --target-sdk-version 35 --version-code "${VERSION_CODE:-240}" \
     -o out/package.apk out/res.zip
 javac -encoding UTF-8 --release 8 -classpath "$android" -d out/classes app/MainActivity.java
 jar cf out/classes.jar -C out/classes .

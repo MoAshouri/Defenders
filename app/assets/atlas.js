@@ -190,12 +190,12 @@ function buildWheel(){
   ellipse(x,y,59,59,'','#e9c96d6e',1);
   ellipse(x,y,25,25,'#17324f',gold,2);
   label('×',x,y,28);hit('wheelclose',x-21,y-21,42,42,clearChoice);
-  const keys=Towers.map((_,k)=>k);
+  const keys=Array.from({length:6},(_,k)=>bank*6+k);
   keys.forEach((k,i)=>{
     const a=TAU*i/keys.length,px=x+Math.sin(a)*74,py=y-Math.cos(a)*74,t=Towers[k];
     const can=t.cost<=state.gold;
     ellipse(px,py,29,29,grad(py-28,py+29,['#285583','#061528']),can?t.color:'#8b8782',2);
-    ctx.globalAlpha=can?1:.6;sprite(k,px,py-5,46,46);ctx.globalAlpha=1;
+    ctx.globalAlpha=can?1:.6;sprite(towerIcon(k),px,py-5,46,46);ctx.globalAlpha=1;
     rect(px-22,py+10,44,18,8,'#071424',t.color);
     coin(px-13,py+19,5); label(num(t.cost),px+6,py+19,12,can?gold:'#ff9f91',28);
     hit('wheel'+k,px-27,py-28,54,57,()=>chooseCard(k));
@@ -218,4 +218,42 @@ function coach(){
     path([[x-8,y-r-15-d],[x,y-r-7-d],[x+8,y-r-15-d]],'#402505',6);
     path([[x-8,y-r-15-d],[x,y-r-7-d],[x+8,y-r-15-d]],'#ffe368',3.3);
   }
+}
+
+let bank=0,guideSheet=0;
+function towerIcon(k){return k<5?k:12+k-5}
+function flipBank(){bank=1-bank;card=-1}
+function evolution(){
+  const t=state.towers[slot],cost=artCost(t.type),y=H/2-241;
+  panel(17,y,386,482);
+  label(name(Towers[t.type].name)+'   |   '+tr('تکامل','Evolution'),210,y+39,22,gold);
+  label(tr('یک مسیر دائمی برای این برج','Choose one permanent path'),210,y+72,15,aqua);
+  for(let i=1;i<=3;i++){
+    const [title,tip]=artFor(t.type,i),py=y+99+(i-1)*102;
+    const affordable=state.gold>=cost;
+    tile(35,py,350,88,affordable?['purple','orange','blue'][i-1]:'dark',13);
+    sprite(towerIcon(t.type),79,py+43,63,69);
+    insignia(79,py+20,i,1.3);
+    label(name(title),208,py+25,19,white,164);
+    label(name(tip),242,py+59,14,white,254);
+    coin(320,py+25,8);label(num(cost),350,py+25,15,affordable?gold:'#ff9481',40);
+    hit('path'+i,35,py,350,90,()=>{
+      overlay='';
+      if(battle.evolve(slot,i))save();else noGold()
+    });
+  }
+  button('cancel',65,y+412,290,45,tr('بازگشت','Back'),()=>overlay='','dark');
+}
+function insignia(x,y,i,scale=1){
+  const ink=['','#db9cff','#ffcc57','#68ecff'][i];
+  ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+  glow(0,0,23,ink+'bc');
+  for(const d of [-1,1]){
+    const v=i===1?10:i===2?3:15;
+    path([[d*5,1],[d*18,-v],[d*13,1],[d*16,2],[d*6,7]],'#1c1730');
+    path([[d*5,2],[d*16,-v+2],[d*10,3],[d*6,5]],ink);
+  }
+  path([[0,-10],[8,0],[0,9],[-8,0]],'#1a1130');
+  path([[0,-8],[6,0],[0,7],[-6,0]],ink);
+  spark(0,0,4,'#fff');ctx.restore();
 }

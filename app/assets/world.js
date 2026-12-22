@@ -125,8 +125,36 @@ const Towers=[
  {name:['توپ','Mortar'],tip:['انفجار گروهی علیه زره','Splash • breaks armor'],cost:110,range:288,hit:51,cd:1.62,color:'#ffc66c'},
  {name:['یخ','Frost'],tip:['کند کردن گروهی دشمنان','Chills nearby enemies'],cost:90,range:245,hit:13,cd:1.05,color:'#76f4ff'},
  {name:['رعد','Storm'],tip:['برق زنجیره‌ای بین چند هدف','Chains through a pack'],cost:130,range:250,hit:30,cd:0.98,color:'#cb91ff'},
- {name:['آتش','Ember'],tip:['سوزاندن زره و جان دشمن','Armor-piercing burn'],cost:105,range:234,hit:24,cd:0.72,color:'#ff8860'}
+ {name:['آتش','Ember'],tip:['سوزاندن زره و جان دشمن','Armor-piercing burn'],cost:105,range:234,hit:24,cd:0.72,color:'#ff8860'},
+ {name:['زهر','Venom'],tip:['زهر در طول زمان آسیب می‌زند','Poisons enemies over time'],cost:95,range:255,hit:22,cd:.89,color:'#b3f53f'},
+ {name:['زوبین','Ballista'],tip:['زوبین تا دو هدف پشت سر را می‌زند','Pierces up to two units behind'],cost:135,range:326,hit:96,cd:1.75,color:'#ffc078'},
+ {name:['خورشید','Sun'],tip:['روی یک هدف قوی‌تر می‌شود','Ramps up on the same target'],cost:150,range:240,hit:15,cd:.39,color:'#ffec7a'},
+ {name:['سایه','Shade'],tip:['طلسم سایه آسیب دریافتی را زیاد می‌کند','Curses a target to amplify damage'],cost:115,range:248,hit:41,cd:1.16,color:'#ce8dff'},
+ {name:['منشور','Prism'],tip:['پرتو به دو هدف دیگر می‌شکند','Splits light into three beams'],cost:140,range:265,hit:29,cd:.95,color:'#71ffe9'},
+ {name:['اژدها','Dragon'],tip:['سه موشک با انفجار کوچک','Salvo of three small blasts'],cost:160,range:287,hit:27,cd:1.81,color:'#ff7556'},
+ {name:['ناقوس','Bell'],tip:['موج صوتی اطراف برج را می‌لرزاند','Sonic pulse hits nearby enemies'],cost:125,range:192,hit:34,cd:1.46,color:'#ffe3a2'}
 ];
+// Each branch selects a different shot rule, with an explicit price and combat preview.
+const Arts=[
+ [['تیرباران','Volley'],['دو تیر اضافه','Two extra arrows']], [['شکارچی','Hunter'],['دو برابر علیه هدف زخمی','Double vs wounded enemies']], [['شاهین','Falcon'],['برد و سرعت بیشتر','Long range and faster fire']],
+ [['ترکش','Shrapnel'],['انفجار ثانویه','Secondary blast']], [['محاصره','Siege'],['ضربه سنگین به غول‌ها','Crushes heavy units']], [['دهانه','Crater'],['شعاع انفجار بیشتر','Larger explosion']],
+ [['کولاک','Whiteout'],['یخ‌بندان کوتاه','Briefly freezes units']], [['قندیل','Icicle'],['شکستن یخ با ضربه دوم','Shatters chilled targets']], [['بهمن','Avalanche'],['یخ گسترده و طولانی','Wider, longer chill']],
+ [['ابر توفان','Tempest'],['سه پرش اضافه','Three extra jumps']], [['تندر','Thunder'],['ضربه اول دو برابر','Double first strike']], [['هادی','Conduit'],['پرش دورتر بدون افت قدرت','Long arcs, no damage falloff']],
+ [['آتشفشان','Eruption'],['انتشار آتش به اطراف','Spreads fire nearby']], [['جهنم','Inferno'],['دو برابر قدرت سوختن','Double burn strength']], [['اخگر','Cinder'],['آتش طولانی و شلیک سریع','Rapid long-lasting burn']],
+ [['طاعون','Plague'],['زهر مسری','Contagious venom']], [['افعی','Viper'],['زهر وابسته به جان هدف','Venom scales with target health']], [['شوکران','Hemlock'],['زهر کندکننده','Slowing toxin']],
+ [['نیزه‌باران','Phalanx'],['نفوذ میان شش هدف','Pierces six more foes']], [['شکار غول','Titanbane'],['آسیب بر پایه جان هدف','Health-based strike']], [['باد شمال','Northwind'],['پس زدن هدف','Pushes targets back']],
+ [['هاله','Halo'],['پرتو فرعی','Secondary beam']], [['شراره','Flare'],['تمرکز تا پنج برابر','Focus up to five times']], [['سپیده','Dawn'],['تمرکز سریع','Faster focus']],
+ [['کسوف','Eclipse'],['نفرین گروهی','Area curse']], [['نفرین','Hex'],['نفرین دو برابر قوی‌تر','Double curse strength']], [['خلأ','Void'],['نفرین طولانی و کندی','Long curse with slow']],
+ [['طیف','Spectrum'],['پنج پرتو','Five rays']], [['الماس','Diamond'],['پرتوی اصلی سه برابر','Triple main ray']], [['شفق','Aurora'],['پرتوهای یخی','Chilling rays']],
+ [['رگبار','Barrage'],['پنج موشک','Five rockets']], [['هسته','Core'],['انفجار آتش‌زا','Incendiary shells']], [['مدار','Orbit'],['انفجار گسترده','Wide blast']],
+ [['طنین','Echo'],['موج دوم','Second pulse']], [['زلزله','Quake'],['ضربه بیشتر در مرکز','Stronger near center']], [['سکوت','Silence'],['وقفه کوتاه در حرکت','Briefly stops enemies']]
+];
+const Fusions=[
+ [2,3,['توفان قطبی','Polar storm']], [2,4,['بخار','Steam']], [4,5,['احتراق','Combustion']],
+ [1,2,['تگرگ','Hail']], [4,6,['گردباد آتش','Firestorm']], [3,8,['صاعقه تاریک','Dark bolt']], [9,10,['اژدهای جادویی','Arcane dragon']]
+];
+const artFor=(type,branch)=>Arts[3*type+branch-1];
+const artCost=type=>Math.round(Towers[type].cost*1.65);
 const Enemies=[
  {name:['گابلین','Goblin'],tip:['دسته‌جمعی حمله می‌کند','Rushes in large groups'],hp:80,speed:126,gold:6,leak:1,size:99},
  {name:['گرگ','Wolf'],tip:['سریع است، با یخ کندش کن','Fast runner • slow with frost'],hp:87,speed:213,gold:7,leak:1,size:112},
@@ -187,12 +215,12 @@ class Battle {
     m.hp=0;this.emit('leak',m.x,m.y,loss);
 
   }
-  stats(type,level=1){
+  stats(type,level=1,branch=0){
     const t=Towers[type],p=this.data.perks;
     return {
-      power:Math.round(t.hit*[1,1.83,3.18][level-1]*(1+p[0]*.22)),
-      range:t.range*(1+.075*(level-1))*(1+.18*p[1]),
-      cd:t.cd/((1+.09*(level-1))*(1+.1*p[1])),
+      power:Math.round(t.hit*[1,1.83,3.18][level-1]*(1+p[0]*.22)*(branch?1.28:1)),
+      range:t.range*(1+.075*(level-1))*(1+.18*p[1])*(branch===3&&type===0?1.4:1),
+      cd:t.cd*(branch===3&&[0,4].includes(type)?.72:1)/((1+.09*(level-1))*(1+.1*p[1])),
       price:level===3?0:Math.round(t.cost*(level===1?.9:1.38))
     };
   }
@@ -248,6 +276,7 @@ class Battle {
   damage(m,dmg,kind){
     if(m.hp<=0)return;
     const s=this.data;
+    if(m.curse>0)dmg*=1+m.fragile;
     if(kind===0 && (m.type===2||m.type===4))dmg*=.44;
     if(kind===1 && m.type===2)dmg*=1.45;
     m.hp-=dmg;
@@ -272,16 +301,78 @@ class Battle {
     }else return false;
     return true;
   }
+  evolve(slot,branch){
+    const s=this.data,t=s.towers[slot];
+    if(!t||t.level!==3||t.branch||![1,2,3].includes(branch))return false;
+    const cost=artCost(t.type);
+    if(s.gold<cost)return false;
+    s.gold-=cost;t.paid+=cost;t.branch=branch;t.cd=0;
+    this.emit('evolve',t.x,t.y,Towers[t.type].color);
+    return true;
+  }
+  strike(m,power,k,branch=0){
+    if(!m||m.hp<=0)return;
+    const s=this.data;
+    const nearby=r=>s.monsters.filter(n=>n!==m&&n.hp>0&&gap(n,m)<r*r);
+    const fire=n=>{n.burn=k===4&&branch===3?5:2.5;n.fire=Math.max(n.fire,power*(k===4&&branch===2?1.68:.84))};
+    const chill=(n,d=1.5,strength=.45)=>{n.slow=d;n.chill=strength*([4,5].includes(n.type)?.48:1)};
+    if(k===0&&branch===2&&m.hp<m.max*.6)power*=2;
+    if(k===1&&branch===2&&m.max>600)power*=1.8;
+    if(k===2&&branch===2&&m.slow>0)power*=2.6;
+    if(k===6&&branch===2)power+=Math.min(power,m.max*.075);
+    if(k===4||k===10&&branch===2){
+      fire(m);
+      if(k===4&&branch===1)nearby(138).forEach(fire);
+    }
+    if(k===5){
+      const poison=n=>{
+        n.venom=3.5;n.toxin=Math.max(n.toxin||0,power*.77+(branch===2?Math.min(power,n.max*.025):0));
+        if(branch===3)chill(n,2.4);
+      };
+      poison(m);if(branch===1)nearby(120).forEach(poison);
+    }
+    if(k===6&&branch===3&&m.type!==5){
+      m.dist=Math.max(0,m.dist-62);this.lanes[m.lane].place(m.dist,m);
+    }
+    if(k===8){
+      const curse=n=>{n.curse=branch===3?4:2.1;n.fragile=branch===2?.52:.26;if(branch===3)chill(n,3)};
+      curse(m);if(branch===1)nearby(146).forEach(curse);
+    }
+    if(k===9&&branch===3)chill(m);
+    if((k===11&&branch===3)||(k===2&&branch===1))m.frozen=Math.max(m.frozen,m.type===5?.12:.35);
+    // Opposite elements have a short window; a fusion consumes the mark.
+    let fused=false;
+    if(m.markUntil>s.clock&&m.mark!==k){
+      const mix=Fusions.findIndex(([a,b])=>(m.mark===a&&k===b)||(m.mark===b&&k===a));
+      if(mix>=0){
+        if(mix===0)m.frozen=Math.max(m.frozen,.56);
+        if(mix===1||mix===3)chill(m,2.5,.67);
+        if(mix===5){m.curse=3;m.fragile=.46}
+        if(mix===2||mix===4||mix===6){
+          for(const n of nearby(mix===6?177:124))this.damage(n,power*.58,17);
+        }
+        power*=mix===3?1.8:1.38;
+        this.emit('fusion',m.x,m.y,mix);
+        fused=true;m.markUntil=0;delete m.mark;
+      }
+    }
+    if(!fused){
+      m.mark=k;m.markUntil=s.clock+1.35;
+    }
+    this.damage(m,power,k);
+  }
   fire(t,stat,target){
-    const s=this.data,k=t.type;
+    const s=this.data,k=t.type,br=t.branch||0;
     t.cd=stat.cd;t.flash=.15;
+    const others=()=>s.monsters.filter(m=>m!==target&&m.hp>0&&gap(t,m)<=stat.range**2)
+      .sort((a,b)=>gap(target,a)-gap(target,b));
     if(k===3){
       let prev=t,unit=target;const seen=[];
-      for(let hop=0;hop<2+t.level&&unit;hop++){
+      for(let hop=0;hop<2+t.level+(br===1?3:0)&&unit;hop++){
         this.emit('arc',prev.x,prev.y,unit.x,unit.y,hop);
-        this.damage(unit,stat.power*.8**hop,3);
+        this.strike(unit,stat.power*(br===3?1:.8**hop)*(br===2&&!hop?2:1),3,br);
         seen.push(unit);prev=unit;unit=null;
-        let best=178**2;
+        let best=(br===3?265:178)**2;
         for(const m of s.monsters){
           const d=gap(prev,m);
           if(d<best&&m.hp>0&&!seen.includes(m)){best=d;unit=m}
@@ -289,23 +380,53 @@ class Battle {
       }
       return;
     }
-    const duration=.045+Math.sqrt(gap(t,target))/(k===1?895:1510);
-    s.bolts.push({type:k,power:stat.power,level:t.level,id:target.id,
-      x:t.x,y:t.y,tx:target.x,ty:target.y,age:0,duration});
     this.emit('shot',t.x,t.y,k);
+    if(k===11){
+      this.emit('impact',t.x,t.y,k,stat.range);
+      for(const m of [target,...others()]){
+        this.strike(m,stat.power*(br===2&&gap(m,t)<127**2?2:1),k,br);
+      }
+      if(br===1)s.bolts.push({type:k,power:stat.power*.72,level:t.level,id:-1,
+        x:t.x,y:t.y,tx:t.x,ty:t.y,age:0,duration:.32,radius:stat.range});
+      return;
+    }
+    if(k===7){
+      t.focus=t.lock===target.id?Math.min(br===2?5:2.3,t.focus+(br===3?.62:.24)):1;
+      t.lock=target.id;
+    }
+    const shots=k===10?(br===1?5:3):k===9?(br===1?5:3):k===0&&br===1?3:k===7&&br===1?2:1;
+    const units=shots>1?[target,...others()]:[target];
+    for(let i=0;i<shots;i++){
+      const m=k===10?units[i%units.length]:units[i];if(!m)break;
+      const duration=.045+Math.sqrt(gap(t,m))/(k===1?895:1510)+i*.052;
+      let power=stat.power;
+      if(k===7)power*=i?.75:t.focus;
+      if(k===9&&br===2&&!i)power*=3;
+      if(k===0&&i)power*=.72;
+      s.bolts.push({type:k,branch:br,power,level:t.level,id:m.id,
+        x:t.x,y:t.y,tx:m.x,ty:m.y,age:0,duration});
+    }
   }
   impact(b,target){
-    const s=this.data,k=b.type;
-    if(k===1||k===2){
-      const radius=(k===1?113:135)+9*b.level;
+    const s=this.data,k=b.type,br=b.branch||0;
+    if([1,2,10,11].includes(k)){
+      const radius=b.radius||((k===1?113:k===2?135:68)+9*b.level)*(br===3?1.51:1);
       this.emit('impact',b.tx,b.ty,k,radius);
       for(const m of s.monsters)if(gap(m,{x:b.tx,y:b.ty})<radius*radius){
-        this.damage(m,b.power,k);
-        if(k===2){m.slow=1.66;m.chill=(.40+.06*b.level)*(m.type>=4?.48:1)}
+        this.strike(m,b.power,k,br);
+        if(k===2){m.slow=br===3?3:1.66;m.chill=(.40+.06*b.level)*([4,5].includes(m.type)?.48:1)}
       }
+      if(k===1&&br===1)s.bolts.push({...b,branch:0,power:b.power*.68,id:-1,age:0,duration:.26});
     }else if(target){
-      this.damage(target,b.power,k);
-      if(k===4){target.burn=2.5;target.fire=Math.max(target.fire,b.power*.84)}
+      if(k===6){
+        const dx=b.tx-b.x,dy=b.ty-b.y,len=Math.hypot(dx,dy)||1;
+        const behind=s.monsters.filter(n=>{
+          const x=n.x-b.tx,y=n.y-b.ty;
+          return n!==target&&n.hp>0&&x*dx+y*dy>=0&&Math.abs(x*dy-y*dx)/len<55&&gap(n,target)<240**2;
+        }).sort((a,b)=>gap(a,target)-gap(b,target));
+        for(const m of behind.slice(0,br===1?6:2))this.strike(m,b.power*.72,k,br);
+      }
+      this.strike(target,b.power,k,br);
       this.emit('spark',b.tx,b.ty,Towers[k].color);
     }
   }
@@ -323,6 +444,8 @@ class Battle {
       if(m.hp<=0)continue;
       const e=Enemies[m.type];
       m.hit=Math.max(0,m.hit-dt);m.slow-=dt;m.frozen-=dt;
+      if(m.curse>0)m.curse-=dt;
+      if(m.venom>0){m.venom-=dt;this.damage(m,m.toxin*dt,16);if(m.venom<=0)m.toxin=0}
       if(m.burn>0){m.burn-=dt;this.damage(m,m.fire*dt,6);if(m.burn<=0)m.fire=0}
       if(m.hp<=0||m.frozen>0)continue;
       m.dist+=dt*e.speed*(m.slow>0?1-m.chill:1)*(m.rage?1.48:1);
@@ -341,7 +464,7 @@ class Battle {
     for(const t of s.towers)if(t){
       t.flash=Math.max(0,t.flash-dt);t.cd-=dt;
       if(t.cd>0)continue;
-      const stat=this.stats(t.type,t.level);
+      const stat=this.stats(t.type,t.level,t.branch);
       let aim=null,score=-1;
       for(const m of s.monsters){
         if(m.hp<=0||gap(t,m)>stat.range**2)continue;
@@ -370,4 +493,4 @@ class Battle {
     }
   }
 }
-if(typeof module!=='undefined')module.exports={Battle,Paths,Lanes,Chapters,Realms,Towers,Enemies,wavePlan};
+if(typeof module!=='undefined')module.exports={Battle,Paths,Lanes,Chapters,Realms,Towers,Enemies,wavePlan,Arts,Fusions,artCost};
