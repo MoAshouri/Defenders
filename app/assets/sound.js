@@ -76,6 +76,9 @@ const Sound=(()=>{
       case 'skill':tone(390,35,.44,.28,'triangle');chime([54,49,42],.12);break;
       case 'heal':chime([76,83],.04);break;
       case 'build': chime([67,74,79]);break;
+      case 'deploy':chime([69,74,81]);break;
+      case 'jam':tone(850,120,.27,.12,'noise');break;
+      case 'warn':chime([45,44],.12);break;
       case 'wave':chime([50,57,62]);break;
       case 'won': chime([60,64,67,72,76,79,84],.25);break;
       case 'gift':case 'prep':chime([69,76,81]);break;

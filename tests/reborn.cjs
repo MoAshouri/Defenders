@@ -30,3 +30,51 @@ for(const [a,b] of Fusions)for(const [k,l] of [[a,b],[b,a]]){
   assert.equal(effects.filter(e=>e==='fusion').length,1);
 }
 console.log('All 36 paths, save/reload, refunds and 7 two-way fusions passed');
+
+const {Bosses,bossOf}=require('../app/assets/world.js');
+const types=new Set();
+for(const [l,realm] of Realms.entries()){
+  for(let w=1;w<=realm.waves;w++){
+    const q=wavePlan(l,w);
+    q.forEach(k=>{assert(Enemies[k]);types.add(k)});
+    assert.equal(q.includes(5),w===realm.waves);
+  }
+  assert(wavePlan(l,realm.waves+4).includes(5));
+}
+assert.equal(types.size,Enemies.length);
+assert.equal(Enemies.length-1,40);
+assert.equal(Bosses.length,6);
+assert.equal(new Set(Bosses.map(o=>o.icon)).size,6);
+for(const [chapter,level] of [0,3,7,11,15,19].entries()){
+  const events=[];
+  const b=new Battle(level,null,kind=>events.push(kind)),s=b.data;
+  assert.equal(bossOf(level),Bosses[chapter]);
+  b.build(0,0);b.launch();
+  const m=b.spawn(5);assert.equal(m.rank,1);
+  const t=s.towers[0];m.x=t.x;m.y=t.y;
+  b.damage(m,m.max*.36,17);
+  assert.equal(m.rank,2);
+  assert(m.cast>0);
+  const before=m.hp;
+  b.skill(m);
+  assert([m.haste>0,t.stun>0,m.guard>0,t.cd>0,s.monsters.some(n=>n.type===28),m.hp>before][chapter]);
+  b.damage(m,m.max*.7,17);assert.equal(m.rank,3);assert(m.rage);
+  assert.equal(events.filter(x=>x==='rage').length,2);
+  assert(b.command(t.x,t.y));assert(!b.command(t.x,t.y));
+  const resumed=new Battle(level,JSON.parse(JSON.stringify(s)));
+  for(let i=0;i<140;i++){resumed.step(1/60);b.step(1/60)}
+  assert.deepEqual(resumed.data,s);
+  const legacy=JSON.parse(JSON.stringify(s));
+  delete legacy.hero;for(const foe of legacy.monsters){delete foe.rank;delete foe.timer;delete foe.cast}
+  const migrated=new Battle(level,legacy);
+  migrated.step(1/60);assert.equal(legacy.hero.cool,0);
+  assert.equal(legacy.monsters.find(n=>n.type===5).rank,3);
+  b.damage(m,1e9,17);assert(m.hp<=0);
+}
+for(let k=6;k<Enemies.length;k++){
+  const b=new Battle(0);b.launch();
+  const a=b.spawn(k),z=b.spawn(k),e=Enemies[k];
+  b.damage(a,10,e.weak);b.damage(z,10,e.resist);
+  assert(a.hp<z.hp,e.name[1]);
+}
+console.log('All 40 regular enemies appear in campaign. Six bosses, phases, skills, saves, hero and endless mode passed.');

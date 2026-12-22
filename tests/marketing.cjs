@@ -3,7 +3,7 @@
 module.exports=async function capture(page){
   const fs=require('node:fs');fs.mkdirSync('out/screens',{recursive:true});
   await page.setViewportSize({width:420,height:910});
-  await page.evaluate(()=>{prefs.fa=true; prefs.fx=false; prefs.music=false; overlay=''; page='home';saved=null;resize()});
+  await page.evaluate(()=>{prefs.fa=true; prefs.fx=false; prefs.music=false; overlay=''; page=scene='home';sceneTime=time-1;saved=null;resize()});
   const save=async key=>{
     const jpg=await page.evaluate(()=>{
       pixel=1080/W;canvas.width=1080;canvas.height=2340;
@@ -36,10 +36,10 @@ module.exports=async function capture(page){
         }
         if(state.phase==='gift')battle.choose(level===22?1:0);
       }
-      shake=frost=flash=0;toast='';
+      introUntil=0;sceneTime=time-1;scene=page;shake=frost=flash=0;toast='';
       if(level===3)slot=state.towers.findIndex(t=>t&&t.level<3);
     },[level,wave,seek]);
     await save(file);
   }
-  await page.evaluate(()=>{select();moveChapter(1);pageTurn=-2});await save('06-campaign');
+  await page.evaluate(()=>{select();scene=page;sceneTime=time-1;moveChapter(1);pageTurn=-2});await save('06-campaign');
 };

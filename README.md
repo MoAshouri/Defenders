@@ -5,9 +5,9 @@
   <img alt="Shattered Crown" src="docs/crown.jpg" width="182">
 </div>
 
-# Defenders 2.0 • Shattered Crown
+# Defenders 2.5.0 • Reborn
 
-[Download Defenders.apk](https://github.com/MoAshouri/Defenders/releases/latest/download/Defenders.apk) · [Releases and SHA-256 checksums](https://github.com/MoAshouri/Defenders/releases) · [Android build](https://github.com/MoAshouri/Defenders/actions/workflows/android.yml)
+[Android builds](https://github.com/MoAshouri/Defenders/actions/workflows/android.yml) · [Archived 2.0.0 release](https://github.com/MoAshouri/Defenders/releases/tag/v2.0.0)
 
 <div dir="rtl">
 
@@ -19,7 +19,14 @@
 - روی برج بزن تا بردش را ببینی، ارتقای آن را بخری، اولویت هدف را عوض کنی یا با بازگشت ۷۵ درصد هزینه‌اش آن را بفروشی.
 - دکمه‌ی برف همه‌ی مهاجمان را برای مدتی منجمد می‌کند. برای شهاب، اول دکمه‌ی نارنجی و بعد محل فرود را لمس کن.
 - از منوی توقف می‌توانی بازی را ذخیره کنی و به صفحه‌ی اصلی بروی. زبان، صدا و موسیقی هم از همان‌جا قابل تغییر هستند.
-- با رسیدن ارباب دوزخ به قلعه، نبرد تمام می‌شود. پس از پیروزی می‌توانی وارد حالت بی‌پایان شوی.
+- با رسیدن فرمانروای هر سرزمین به قلعه، نبرد تمام می‌شود. پس از پیروزی می‌توانی وارد حالت بی‌پایان شوی.
+
+
+## تغییرات نسخهٔ ۲.۵
+
+با پیکان کنار کارت‌های برج، بین دو دستهٔ شش‌تایی جابه‌جا شو. وقتی برج به سطح سوم رسید، روی «تکامل» بزن و یکی از سه مسیر را انتخاب کن. اگر دو برج سازگار در کمتر از ۱٫۳۵ ثانیه به یک هدف بزنند، حملهٔ ترکیبی رخ می‌دهد. دستورهای ترکیب در راهنمای بازی هستند.
+
+پیش از شروع موج، تصویر دشمن کنار دکمهٔ شروع را لمس کن تا تعداد و ویژگی‌های مهاجمان را ببینی. در نبرد، چهرهٔ کماندار و بعد محل استقرارش را لمس کن. کماندار ۹ ثانیه می‌جنگد و از زمان استقرار تا فرمان بعدی ۲۳ ثانیه فاصله است. ورود هر فرمانروا را می‌توان با یک لمس رد کرد.
 
 </div>
 
@@ -40,13 +47,28 @@ A single-player, offline, portrait tower defense game with Persian and English U
 
 The 23 battlefields have 287 campaign waves. Ten of the new battles have two routes and ten have three. Eleven defend two independent castles. Each route has a fixed destination. Junctions create overlapping fields of fire, and targeting prioritizes remaining distance to a gate across all routes. Clearing a battlefield unlocks endless play for that run.
 
-Tap a site and a card, or drag directly from the deck. Tap a tower to upgrade twice or cycle between first, strongest and last targets. Archers fire quickly, mortars break armor, frost spires slow groups, storm towers chain between enemies, and ember towers burn through armor. Move from 1× to 2× speed at any time.
+## Reborn changes
 
-Stop wolves, armored orcs, healing warlocks, goblins, golems and the Dreadlord. Pick a royal gift at milestones, then defend against endless waves after winning. Keep all 20 hearts for three stars, or at least 12 for two. Best waves, stars, preferences and one active battle stay on the device.
+- **2.1** adds a build wheel, scouting, map zoom and pan, damage and range comparisons, tutorial highlights and a defeat recap. Settings include three quality levels, reduced motion and a frame cap of 30, 60 or 120 FPS, subject to the device and WebView.
+- **2.2** adds changing light, rain and embers, projectile trails, hit reactions, impact fragments, build effects and visible damage at each keep.
+- **2.3** adds six original realm themes, a synchronized drum stem and a separate boss movement. The main score remains on the menu. Run `python3 tools/realms.py` from the root to render the new loops.
+- **2.4** adds Venom, Ballista, Sun, Shade, Prism, Dragon and Bell to the original five towers. Upgrade a tower to level three to buy one of three specializations. The seven elemental reactions trigger when compatible hits land on the same enemy within 1.35 seconds. The field guide lists the pairs.
+- **2.5** deploys 40 regular enemy types across the campaign, a player-directed ranger and six three-phase bosses. Tap the portrait to send the ranger into battle for nine seconds. The boss health bar warns before a special attack. Both spells and the ranger can be used during boss fights.
+
+| Realm | Boss | Ability | Weak to |
+| --- | --- | --- | --- |
+| Crownlands | Orc King | War drums hasten the horde | Ember |
+| Jade Forest | Ancient Dragon | Breath disables nearby towers | Frost |
+| Lost Empire | Giant Scorpion | Shell reduces damage | Mortar |
+| Coral Isles | Kraken | Tides delay tower attacks | Storm |
+| Nightfall | Lord of the Dead | Summons ghosts | Sun |
+| Sky Citadel | Fallen Angel | Restores health to her army | Shade |
+
+Keep all 20 hearts for three stars or at least 12 for two. Preferences, records and the active battle stay on the device. Existing saves retain their old wave queues, and later waves use the new roster.
 
 ## Android
 
-Download the APK from the latest release and open it on the phone. Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. The store release has version code 200. Uninstalling an older test APK is necessary when its certificate differs, and removes local progress. Store updates must use the same release certificate and a higher version code.
+Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Reborn has version code 250. Uninstalling an older test APK is necessary when its certificate differs, and removes local progress. Store updates must use the same release certificate and a higher version code.
 
 SHA-256 of the public certificate
 
@@ -54,7 +76,7 @@ SHA-256 of the public certificate
 52604f6e2d473c577039866209a707f4b468ac39611a314788fcd26c54152aab
 ```
 
-The signing key stays outside this repository. The build workflow prepares an unsigned, aligned APK. The device workflow checks the 2.0.0 release hash and certificate, installs the file on an Android 14 emulator, disables networking and plays both a classic and a three-route battlefield. The one-time binary patch in `release/` contains the public signing differences for the exact archived 2.0.0 build only. Download the signed APK from Releases to repeat the device test. A new build requires a new signature from the private keystore.
+The signing key stays outside this repository. The build workflow prepares an unsigned, aligned APK. The archived device workflow checks the 2.0.0 release hash and certificate, installs the file on an Android 14 emulator, disables networking and plays both a classic and a three-route battlefield. The one-time binary patch in `release/` contains the public signing differences for the exact archived 2.0.0 build only. Download the signed APK from Releases to repeat the device test. A new build requires a new signature from the private keystore.
 
 ## Build and test
 
@@ -62,6 +84,7 @@ Use Linux, JDK 17, Node.js 20+, zip, unzip and an Android SDK with platforms/and
 
 ```sh
 node tests/simulation.cjs
+node tests/reborn.cjs
 bash tools/build.sh
 ```
 
@@ -76,7 +99,7 @@ node tests/preview.cjs
 
 - `app/assets/world.js` contains road geometry, wave schedules, economy, tower targeting and fixed-step combat.
 - `app/assets/game.js` draws the canvas and handles gestures, local saves and menus.
-- `app/assets/sound.js` plays the bundled original score and synthesizes effects with Web Audio. The editable composition is in `tools/score.py`.
+- `app/assets/sound.js` plays the bundled original score and synthesizes effects with Web Audio. The editable compositions are in `tools/score.py` and `tools/realms.py`.
 - `app/MainActivity.java` serves bundled assets through a local WebView origin and handles Android lifecycle events.
 - `art/` contains the original generated title illustration, launcher icon, terrain art and transparent tower and monster atlas.
 - `app/assets/terrain.js` bakes new roads, gates and keep art directly from lane geometry. `atlas.js` renders the chapter selector.

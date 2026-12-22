@@ -163,6 +163,73 @@ const Enemies=[
  {name:['غول سنگی','Golem'],tip:['کند، جان‌سخت و مقاوم به یخ','Heavy • resists frost'],hp:690,speed:85,gold:21,leak:3,size:158},
  {name:['ارباب دوزخ','Dreadlord'],tip:['با نصف شدن جانش خشمگین می‌شود','Enrages below half health'],hp:2470,speed:82,gold:80,leak:20,size:196}
 ];
+// id 5 stays the boss slot to keep 2.x queues and saved battles compatible.
+const Bosses=[
+ {name:['شاه اورک‌ها','Orc King'],tip:['با طبل جنگ همراهان را به جلو می‌راند','Battle drums haste the horde'],skill:['طبل جنگ','War drums'],icon:44,hp:2470,speed:82,color:'#ffa040',weak:4,resist:0},
+ {name:['اژدهای باستانی','Ancient Dragon'],tip:['شعله‌اش برج‌های نزدیک را خاموش می‌کند','Flames silence nearby towers'],skill:['نفس اژدها','Dragon breath'],icon:45,hp:2680,speed:83,color:'#66efad',weak:2,resist:4},
+ {name:['عقرب عظیم','Giant Scorpion'],tip:['با پوسته زرهی آسیب را کم می‌کند','Raises a protective shell'],skill:['پوسته طلایی','Gold shell'],icon:46,hp:2540,speed:86,color:'#ffd654',weak:1,resist:5},
+ {name:['کراکن','Kraken'],tip:['موج دریا شلیک برج‌ها را کند می‌کند','Tides delay all towers'],skill:['خیزاب','High tide'],icon:22,hp:2750,speed:79,color:'#70e5ff',weak:3,resist:2},
+ {name:['فرمانروای مردگان','Lord of the Dead'],tip:['در مسیرش شبح احضار می‌کند','Raises ghosts on its lane'],skill:['رستاخیز','Soul call'],icon:47,hp:2730,speed:78,color:'#d193ff',weak:7,resist:8},
+ {name:['فرشته سقوط‌کرده','Fallen Angel'],tip:['خود و همراهانش را درمان می‌کند','Restores health to her army'],skill:['نور ممنوع','Forbidden light'],icon:24,hp:2810,speed:84,color:'#ff9bd1',weak:8,resist:7}
+];
+const bossOf=level=>Bosses[Realms[level].chapter];
+const enemyOf=(level,k)=>k===5?bossOf(level):Enemies[k];
+// Name, health, speed, bounty, breach, weak tower, resistant tower, special rule.
+const Roster=[
+ ['موش راهزن','Cutpurse',79,172,7,1,0,5,'dash'],
+ ['لجن خاردار','Spiked slime',153,93,9,1,4,0,'regen'],
+ ['گرازسوار','Boar rider',227,151,12,2,2,1,'dash'],
+ ['خفاش','Bat',92,206,7,1,3,1,'wing'],
+ ['پری جنگل','Dryad',133,148,9,1,4,5,'mend'],
+ ['کنده زنده','Stump',303,88,14,2,4,2,'regen'],
+ ['سوسک زرین','Scarab',145,141,9,1,1,3,'guard'],
+ ['مومیایی','Mummy',232,106,12,2,7,5,'regen'],
+ ['عقرب سرخ','Red scorpion',190,137,11,2,2,5,'dash'],
+ ['جن صحرا','Sand djinn',155,124,10,1,9,4,'veil'],
+ ['دزد دریایی','Reef pirate',225,132,11,2,3,4,'raid'],
+ ['خارماهی','Puffer',135,114,10,1,6,5,'guard'],
+ ['اسکلت','Skeleton',278,109,13,2,7,0,'guard'],
+ ['جادوگر عنکبوتی','Spider witch',176,119,12,2,4,8,'jam'],
+ ['شیردال','Griffin',248,169,14,2,3,1,'wing'],
+ ['اژدهای سرخ','Fire drake',205,160,12,2,2,4,'wing'],
+ ['سارق','Thief',88,194,8,1,0,1,'raid'],
+ ['خرابکار','Saboteur',152,143,10,1,6,4,'jam'],
+ ['حفار','Burrower',190,106,11,2,11,0,'veil'],
+ ['دزد زمان','Time thief',179,140,11,2,9,2,'time'],
+ ['فرمانده','Commander',325,100,16,2,5,0,'rush'],
+ ['ساحر آینه','Illusionist',164,134,11,1,8,9,'veil'],
+ ['شبح','Ghost',128,169,9,1,7,6,'veil'],
+ ['شوالیه سپردار','Shield knight',343,95,16,2,1,0,'guard'],
+ ['طبیب طاعون','Plague doctor',198,112,12,2,4,5,'mend'],
+ ['گل گوشت‌خوار','Thorn bloom',176,119,11,2,4,2,'regen'],
+ ['صندوق دندان‌دار','Mimic',212,149,18,2,1,6,'raid'],
+ ['غول یخی','Yeti',486,86,19,3,4,2,'guard'],
+ ['نگهبان بیشه','Grove warden',441,89,18,3,4,5,'mend'],
+ ['داور شن','Jackal judge',397,102,18,3,9,7,'rush'],
+ ['ملکه شب','Night queen',403,120,19,3,7,8,'time'],
+ ['قارچ سمی','Sporeling',134,136,9,1,4,5,'regen'],
+ ['خرچنگ زرهی','Reef crab',330,98,15,2,3,0,'guard'],
+ ['شبح تاریک','Wraith',172,152,11,1,7,8,'jam'],
+ ['ارباب دوزخ','Dreadlord',551,85,23,3,2,4,'rush']
+];
+const TraitNames={
+  dash:['جهش','Dash'],regen:['بازسازی','Regen'],wing:['پرواز سریع','Flight'],mend:['درمان','Heal'],
+  guard:['سپر','Shield'],veil:['استتار','Veil'],raid:['سرقت سکه','Steal'],jam:['اختلال برج','Disrupt'],
+  time:['تأخیر جادو','Spell delay'],rush:['شتاب گروهی','Haste']
+};
+Roster.forEach(([fa,en,hp,speed,gold,leak,weak,resist,trait],i)=>{
+  const icon=i<16?28+i:i<28?48+i-16:[20,21,23,25,26,27,11][i-28];
+  const tip=[0,1].map(j=>TraitNames[trait][j]+(j?' • weak to ':' - ضعف ')+Towers[weak].name[j]+(j?' • resists ':' - مقاوم ')+Towers[resist].name[j]);
+  Enemies.push({name:[fa,en],tip,hp,speed,gold,leak,weak,resist,trait,icon,size:hp>350?146:hp>190?119:103});
+});
+const factions=[
+ [6,22,7,8,23,29,26,33,40],
+ [37,10,11,31,9,34,30],
+ [12,13,14,15,24,35,32],
+ [17,16,38,32,24,26,9],
+ [28,18,19,27,30,36,39],
+ [20,21,25,29,27,36,40]
+];
 const Relics=[
  {name:['قلب اژدها','Dragonheart'],tip:['۲۲٪ قدرت بیشتر برای همه‌ی برج‌ها','All towers deal 22% more damage'],icon:4},
  {name:['چشم عقاب','Eagle Eye'],tip:['۱۸٪ برد بیشتر و ۱۰٪ شلیک سریع‌تر','18% more range and 10% faster fire'],icon:0},
@@ -183,7 +250,16 @@ function wavePlan(level,w) {
   if(w%5===0 && w<last)list+='04';
   if(w===last || (w>last && (w-last)%4===0))list=list.slice(0,5)+'5'+list.slice(5);
   if(w>last)list+='1234'.repeat(Math.min(6,Math.floor((w-last)/2)));
-  return Array.from(list,Number);
+  const queue=Array.from(list,Number),pool=factions[Realms[level].chapter];
+  // Replace regular groups, never the boss or the opening wave of the tutorial.
+  if(level!==0||w>1){
+    const n=Math.min(3,1+Math.floor(w/4));
+    for(let i=0;i<n;i++){
+      const index=[2,7,12][i];
+      if(index<queue.length&&queue[index]!==5)queue[index]=pool[(w-1+level+i*3)%pool.length];
+    }
+  }
+  return queue;
 }
 
 class Battle {
@@ -198,7 +274,11 @@ class Battle {
     this.realm=realm; this.path=Paths[level];this.lanes=Lanes[level];
     const s=this.data;
     if(!s.castles)s.castles=realm.keeps.map(()=>s.hp);
-    for(const m of s.monsters)if(m.lane===undefined)m.lane=0;
+    if(!s.hero)s.hero={life:0,cool:0};
+    for(const m of s.monsters){
+      if(m.lane===undefined)m.lane=0;
+      if(m.type===5&&!m.rank){m.rank=m.rage?3:1;m.timer=3;m.cast=0}
+    }
   }
   laneFor(index){
     const s=this.data,n=this.lanes.length;
@@ -209,6 +289,7 @@ class Battle {
   }
   leak(m){
     const s=this.data,i=this.realm.goals[m.lane],loss=Enemies[m.type].leak;
+    if(Enemies[m.type].trait==='raid')s.gold=Math.max(0,s.gold-15);
     s.castles[i]=Math.max(0,s.castles[i]-loss);
     s.hp=Math.min(...s.castles);
     if(s.castles[i]===0&&!s.breach)s.breach={keep:i,type:m.type};
@@ -267,25 +348,40 @@ class Battle {
     const distances=this.lanes[lane].length;
     const tuning=s.level<3?1+s.level*.16:(.97+.026*(s.level-3))*(.44+distances/5300)*(type===5?.78:1);
     const scale=tuning*(1+.106*(s.wave-1)+.015*(s.wave-1)**2)*1.16**Math.max(0,s.wave-this.realm.waves);
-    const hp=Math.round(e.hp*scale);
+    const hp=Math.round((type===5?bossOf(s.level).hp:e.hp)*scale);
     const m={lane,id:++s.serial,type,max:hp,hp,dist:0,dir:1,slow:0,chill:0,frozen:0,burn:0,fire:0,heal:2.2,hit:0,rage:false};
     this.lanes[lane].place(0,m);s.monsters.push(m);
-    if(type===5)this.emit('boss',m.x,m.y);
+    if(e.trait==='guard')m.guard=2.4;
+    if(['jam','rush','time'].includes(e.trait))m.timer=2.3;
+    if(type===5){
+      m.rank=1;m.cast=0;m.timer=3.6;
+      this.emit('boss',m.x,m.y,this.realm.chapter);
+    }
     return m;
   }
   damage(m,dmg,kind){
     if(m.hp<=0)return;
     const s=this.data;
+    const info=enemyOf(s.level,m.type);
+    if(kind===info.weak)dmg*=1.45;
+    if(kind===info.resist)dmg*=.62;
+    if(m.guard>0)dmg*=.59;
+    if(m.veiled&&kind!==info.weak)dmg*=.58;
     if(m.curse>0)dmg*=1+m.fragile;
     if(kind===0 && (m.type===2||m.type===4))dmg*=.44;
     if(kind===1 && m.type===2)dmg*=1.45;
     m.hp-=dmg;
-    if(kind!==6)m.hit=.09;
+    if(kind!==15&&kind!==16)m.hit=.09;
+    if(m.type===5&&m.rank<3&&m.hp<=m.max*(3-m.rank)/3){
+      m.hp=m.max*(3-m.rank)/3;
+      m.rank++;m.rage=m.rank===3;
+      m.timer=1.2;
+      if(!m.cast)m.cast=1.05;
+      this.emit('rage',m.x,m.y,m.rank);
+    }
     if(m.hp<=0){
       const e=Enemies[m.type];s.kills++;s.gold+=e.gold;
       this.emit('kill',m.x,m.y,e.gold,m.type);
-    }else if(m.type===5&&!m.rage&&m.hp<m.max*.5){
-      m.rage=true;this.emit('rage',m.x,m.y);
     }
   }
   spell(i,x,y){
@@ -296,7 +392,7 @@ class Battle {
       this.emit('blizzard',0,0);
     }else if(i===1&&Number.isFinite(x+y)){
       s.spells[1]=18;
-      for(const m of s.monsters)if(gap({x,y},m)<224**2)this.damage(m,145+30*s.wave+m.max*(m.type===5?.08:.19),5);
+      for(const m of s.monsters)if(gap({x,y},m)<224**2)this.damage(m,145+30*s.wave+m.max*(m.type===5?.08:.19),14);
       this.emit('meteor',x,y);
     }else return false;
     return true;
@@ -430,10 +526,70 @@ class Battle {
       this.emit('spark',b.tx,b.ty,Towers[k].color);
     }
   }
+  command(x,y){
+    const s=this.data;
+    if(s.phase!=='fight'||s.hero.cool>0||!Number.isFinite(x+y)||x<0||x>1024||y<0||y>1536)return false;
+    s.hero={x,y,life:9,cool:23,cd:0};
+    this.emit('deploy',x,y);return true;
+  }
+  support(dt){
+    const s=this.data,h=s.hero;
+    h.cool=Math.max(0,h.cool-dt);
+    if(h.life<=0)return;
+    h.life-=dt;h.cd-=dt;
+    if(h.cd>0)return;
+    const target=s.monsters.filter(n=>n.hp>0&&gap(n,h)<305**2)
+      .sort((a,b)=>this.lanes[a.lane].length-a.dist-(this.lanes[b.lane].length-b.dist))[0];
+    if(target){
+      h.cd=.52;
+      this.emit('shot',h.x,h.y,0);
+      s.bolts.push({type:0,level:1,power:25+s.wave*4,id:target.id,
+        x:h.x,y:h.y,tx:target.x,ty:target.y,age:0,duration:.16});
+    }
+  }
+  skill(m){
+    const s=this.data,c=this.realm.chapter,rank=m.rank;
+    m.cast=0;m.timer=9-rank;
+    this.emit('skill',m.x,m.y,c);
+    if(c===0)for(const n of s.monsters)n.haste=1.5+rank*.45;
+    if(c===1)for(const t of s.towers)if(t&&gap(m,t)<296**2)t.stun=.54+.25*rank;
+    if(c===2)m.guard=1.3+.38*rank;
+    if(c===3)for(const t of s.towers)if(t)t.cd=Math.max(0,t.cd)+.28+.17*rank;
+    if(c===4){
+      const ghost=this.spawn(28,m.lane);
+      ghost.dist=Math.max(0,m.dist-92);this.lanes[m.lane].place(ghost.dist,ghost);
+    }
+    if(c===5)for(const n of s.monsters)if(n.hp>0){
+      n.hp=Math.min(n.max,n.hp+n.max*(n===m?.015:.095));
+      this.emit('heal',n.x,n.y);
+    }
+  }
+  behavior(m,dt){
+    const s=this.data,e=Enemies[m.type];
+    if(m.guard>0)m.guard-=dt;
+    if(m.haste>0)m.haste-=dt;
+    if(m.type===5){
+      if(m.cast>0){m.cast-=dt;if(m.cast<=0)this.skill(m)}
+      else if((m.timer-=dt)<=0){m.cast=1.25;this.emit('warn',m.x,m.y,this.realm.chapter)}
+    }
+    if(e.trait==='regen')m.hp=Math.min(m.max,m.hp+m.max*.014*dt);
+    if(e.trait==='veil')m.veiled=m.dist%517>384;
+    if(e.trait==='wing'&&m.slow>0)m.slow-=dt;
+    if(e.trait==='dash'&&m.dist%630<126)m.haste=.13;
+    if(['rush','time','jam'].includes(e.trait)&&(m.timer-=dt)<=0){
+      m.timer=5.6;
+      if(e.trait==='rush')for(const n of s.monsters)if(gap(n,m)<189**2)n.haste=1.8;
+      if(e.trait==='time')s.spells=s.spells.map(v=>v>0?Math.min(25,v+1):0);
+      if(e.trait==='jam'){
+        const t=s.towers.filter(t=>t&&gap(t,m)<236**2).sort((a,b)=>gap(a,m)-gap(b,m))[0];
+        if(t){t.stun=.84;this.emit('jam',t.x,t.y)}
+      }
+    }
+  }
   step(dt){
     const s=this.data;
     if(s.phase!=='fight')return;
-    s.clock+=dt;
+    s.clock+=dt;this.support(dt);
     for(let i=0;i<2;i++)s.spells[i]=Math.max(0,s.spells[i]-dt);
     if(s.sent<s.queue.length && (s.delay-=dt)<=0){
       const k=s.queue[s.sent++];
@@ -446,14 +602,16 @@ class Battle {
       m.hit=Math.max(0,m.hit-dt);m.slow-=dt;m.frozen-=dt;
       if(m.curse>0)m.curse-=dt;
       if(m.venom>0){m.venom-=dt;this.damage(m,m.toxin*dt,16);if(m.venom<=0)m.toxin=0}
-      if(m.burn>0){m.burn-=dt;this.damage(m,m.fire*dt,6);if(m.burn<=0)m.fire=0}
+      if(m.burn>0){m.burn-=dt;this.damage(m,m.fire*dt,15);if(m.burn<=0)m.fire=0}
       if(m.hp<=0||m.frozen>0)continue;
-      m.dist+=dt*e.speed*(m.slow>0?1-m.chill:1)*(m.rage?1.48:1);
+      this.behavior(m,dt);
+      const speed=m.type===5?bossOf(s.level).speed:e.speed;
+      m.dist+=dt*speed*(m.slow>0?1-m.chill:1)*(m.rage?1.39:m.rank===2?1.15:1)*(m.haste>0?1.28:1);
       this.lanes[m.lane].place(m.dist,m);
       if(m.dist>=this.lanes[m.lane].length){
         this.leak(m);continue;
       }
-      if(m.type===3&&(m.heal-=dt)<=0){
+      if((m.type===3||e.trait==='mend')&&(m.heal-=dt)<=0){
         m.heal=3.1;
         for(const n of s.monsters)if(n!==m&&n.hp>0&&n.hp<n.max&&gap(m,n)<194**2){
           n.hp=Math.min(n.max,n.hp+n.max*(n.type===5?.012:.075));
@@ -462,7 +620,9 @@ class Battle {
       }
     }
     for(const t of s.towers)if(t){
-      t.flash=Math.max(0,t.flash-dt);t.cd-=dt;
+      t.flash=Math.max(0,t.flash-dt);
+      if(t.stun>0){t.stun-=dt;continue}
+      t.cd-=dt;
       if(t.cd>0)continue;
       const stat=this.stats(t.type,t.level,t.branch);
       let aim=null,score=-1;
@@ -493,4 +653,4 @@ class Battle {
     }
   }
 }
-if(typeof module!=='undefined')module.exports={Battle,Paths,Lanes,Chapters,Realms,Towers,Enemies,wavePlan,Arts,Fusions,artCost};
+if(typeof module!=='undefined')module.exports={Battle,Paths,Lanes,Chapters,Realms,Towers,Enemies,wavePlan,Arts,Fusions,artCost,Bosses,bossOf,enemyOf};

@@ -174,10 +174,10 @@ function forecast(){
   troops.forEach((k,i)=>{
     const h=y+87+i*step;
     rect(35,h,350,step-4,9,'#061b32bb',k===5?'#ff7850':'#355982');
-    sprite(6+k,63,h+step/2-2,50,step-5);
-    label(num(queue.filter(n=>k===n).length)+'×',359,h+step/2-2,16,gold,46);
-    label(name(Enemies[k].name),211,h+step*.26,Math.min(16,step*.42),white,236);
-    label(name(Enemies[k].tip),211,h+step*.65,Math.min(13,step*.36),aqua,236);
+    sprite(foeIcon(k),63,h+step/2-2,50,step-5);
+    label(num(queue.filter(n=>k===n).length)+(prefs.fa?'':'×'),359,h+step/2-2,16,gold,46);
+    label(name(enemyOf(state.level,k).name),211,h+step*.26,Math.min(16,step*.42),white,236);
+    label(name(enemyOf(state.level,k).tip),211,h+step*.65,Math.min(13,step*.36),aqua,236);
   });
   button('return',47,y+443,326,42,tr('بازگشت','Back'),()=>overlay='','green');
 }
@@ -256,4 +256,69 @@ function insignia(x,y,i,scale=1){
   path([[0,-10],[8,0],[0,9],[-8,0]],'#1a1130');
   path([[0,-8],[6,0],[0,7],[-6,0]],ink);
   spark(0,0,4,'#fff');ctx.restore();
+}
+
+function foeIcon(k,level=state?state.level:0){
+  return k===5?bossOf(level).icon:Enemies[k].icon??k+6;
+}
+let introUntil=0;
+function faceOff(){
+  const o=bossOf(state.level),c=o.color,left=introUntil-time;
+  const u=Math.min(1,(2.75-left)*2.1),mid=H*.48;
+  const v=prefs.calm?1:1-(1-u)**3;
+  buttons.length=0;
+  ctx.save();
+  ctx.globalAlpha=Math.min(1,Math.max(0,left*4));
+  ctx.fillStyle='#020b1ce8';ctx.fillRect(0,0,W,H);
+  glow(210,mid,227,c+'cc');
+  for(let i=0;i<20;i++){
+    const a=TAU*i/20+(prefs.calm?0:time*.08);
+    path([[210,mid],[210+310*Math.cos(a),mid+310*Math.sin(a)],[210+310*Math.cos(a+.12),mid+310*Math.sin(a+.12)]],c+'18');
+  }
+  ctx.fillStyle='#031127';ctx.fillRect(0,0,W,mid-185);ctx.fillRect(0,mid+161,W,H-mid-161);
+  for(const y of [mid-185,mid+161])path([[0,y],[420,y]],c,1.8);
+  label(name(Chapters[battle.realm.chapter]),210,mid-259,17,aqua);
+  label(tr('نبرد فرمانروایان','BOSS ENCOUNTER'),210,mid-217,25,gold);
+  if(!prefs.calm)ambient(false,34);
+  ellipse(210,mid+125,106,16,'#07102498');
+  const size=280*v+(prefs.calm?0:6*Math.sin(time*3));
+  sprite(o.icon,210+174*(1-v),mid-18,size,size);
+  label(name(o.name),210,mid+196,27,c,370);
+  label(name(o.tip),210,mid+232,16,white,366);
+  label(tr('برای رد کردن لمس کن','Tap to skip'),210,H-29,14,aqua);
+  ctx.restore();
+  hit('skip',0,0,W,H,()=>{introUntil=0});
+}
+function healthBar(m,sy){
+  const o=bossOf(state.level),c=o.color;
+  const text=m.cast>0?name(o.skill)+'   '+num(Math.ceil(m.cast)):name(o.name);
+  rect(207,sy,205,49,11,'#21152b',m.cast>0?'#ff8b67':c,1.5);
+  label(text,280,sy+15,14,m.cast>0?'#ffb997':white,133);
+  label(['I','II','III'][m.rank-1],381,sy+15,16,c,34);
+  rect(217,sy+29,185,12,5,'#4e2836');
+  const hp=Math.max(0,Math.min(1,m.hp/m.max));
+  if(hp>0)rect(217,sy+29,185*hp,12,5,grad(sy+29,sy+41,['#ffca6c','#fc5543','#d72748']));
+  for(const split of [278,340])path([[split,sy+28],[split,sy+42]],'#391a30',2);
+  if(m.cast>0)rect(217,sy+44,185*Math.min(1,m.cast/1.25),3,1,gold);
+}
+function commandButton(sy){
+  const h=state.hero;
+  tile(153,sy,46,48,h.cool>0?'dark':'green',10,aim==='hero');
+  sprite(19,176,sy+22,47,45);
+  if(h.cool>0){
+    rect(154,sy,44,47,10,'#08132fad');
+    label(num(Math.ceil(h.cool)),176,sy+24,18,h.life>0?'#82ffc5':white);
+  }
+  hit('hero',153,sy,46,50,()=>{
+    if(h.cool>0){inform(tr('کماندار آماده نیست','Ranger recovering'));return}
+    const was=aim;clearChoice();aim=was!=='hero'?'hero':false;
+  });
+}
+function ranger(){
+  const h=state.hero;
+  if(h.life<=0)return;
+  const x=X(h.x),y=Y(h.y);
+  ellipse(x,y,21,6,'#081b3688','#81f1c0',1.8);
+  sprite(19,x,y-19,51,48);
+  rect(x-18,y+6,36,4,2,'#0e293e');rect(x-18,y+6,h.life*4,4,2,'#6bfbc3');
 }

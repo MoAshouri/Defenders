@@ -52,3 +52,58 @@ jobs:
           name: Signing-CLI
           retention-days: 1
           path: out/apksigner.jar
+
+  offline-test:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Defenders 2.5.0')
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Defenders-unsigned
+          path: out
+      - name: Sign a disposable test copy of the aligned APK
+        run: |
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          if [[ ! -x "$bt/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0'
+          fi
+          keytool -genkeypair -keystore "$RUNNER_TEMP/test.p12" -storetype PKCS12 \
+            -storepass android -keypass android -alias test -keyalg RSA \
+            -keysize 3072 -validity 2 -dname "CN=Defenders CI"
+          "$bt/apksigner" sign --ks "$RUNNER_TEMP/test.p12" --ks-pass pass:android \
+            --out Defenders.apk out/aligned.apk
+          "$bt/apksigner" verify Defenders.apk
+          "$bt/zipalign" -c 4 Defenders.apk
+      - name: Configure emulator
+        run: |
+          if [ -e /dev/kvm ] && [ ! -w /dev/kvm ]; then
+            sudo chgrp "$(id -gn)" /dev/kvm
+            sudo chmod g+rw /dev/kvm
+          fi
+          bin="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image='system-images;android-34;google_apis;x86_64'
+          "$bin/sdkmanager" "$image" 'emulator' 'platform-tools' > /tmp/sdk-install.log
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          avd="$ANDROID_AVD_HOME/DefendersTest.avd"
+          echo no | "$bin/avdmanager" create avd --name DefendersTest --package "$image" --device pixel_5 --path "$avd" --force
+          test -s "$avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$avd" > "$ANDROID_AVD_HOME/DefendersTest.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
+          df -h "$HOME"
+          python3 -m venv "$RUNNER_TEMP/qa"
+          "$RUNNER_TEMP/qa/bin/pip" install Pillow
+          echo "$RUNNER_TEMP/qa/bin" >> "$GITHUB_PATH"
+      - name: Start portrait phone and play offline
+        run: timeout --kill-after=15s 320s bash device/smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Reborn-offline-test
+          path: screenshots/*.png

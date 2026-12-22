@@ -73,10 +73,28 @@ const {chromium} = require('playwright-core');
       } finally { sprite=original; }
       return result;
     });
-    assert.deepEqual(frames,[6,7,8,9,10,11]);
+    assert.equal(frames.length,41);
+    assert.deepEqual(frames.slice(0,6),[6,7,8,9,10,44]);
+    assert.equal(new Set(frames).size,41);
+    assert(frames.every(n=>n>=0&&n<60));
     await wait(()=>Sound.hasScore()&&Sound.current()==='crown');
-    await page.evaluate(()=>battle.spawn(5));await wait(()=>Sound.current()==='siege');
+    await tap('hero');await page.touchscreen.tap(198,394);
+    assert(await page.evaluate(()=>state.hero.life>0));
+    await page.evaluate(()=>{battle.spawn(5);render()});
+    await wait(()=>buttons.some(b=>b.id==='skip'));
+    await tap('skip');await wait(()=>Sound.current()==='siege');
     await page.evaluate(()=>{start(22);prefs.music=true});await wait(()=>Sound.current()==='sky');
+    await tap('bank');
+    await page.evaluate(()=>{state.gold=1500;render()});
+    await tap('card10');
+    const pad=await page.evaluate(()=>{
+      const r=canvas.getBoundingClientRect(),[x,y]=battle.realm.pads[0];
+      return [r.x+X(x)*r.width/W,r.y+Y(y)*r.height/H]
+    });
+    await page.touchscreen.tap(...pad);await wait(()=>!!state.towers[0]);
+    await page.touchscreen.tap(...pad);await wait(()=>buttons.some(b=>b.id==='upgrade'));
+    for(let i=0;i<3;i++)await tap('upgrade');
+    await tap('path1');assert(await page.evaluate(()=>state.towers[0].branch===1));
     await require('./marketing.cjs')(page);
     assert.deepEqual(errors,[]);
     console.log('Verified local score, renderer and six chapters.');
