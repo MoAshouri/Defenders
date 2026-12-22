@@ -7,7 +7,7 @@ const {chromium} = require('playwright-core');
 (async () => {
   const server = http.createServer((req,res)=>{
     const path=req.url==='/'?'/index.html':req.url;
-    if(!/^\/(index\.html|[a-z]+\.js|art\/[a-z]+\.(png|webp)|royal\.ttf|score\.ogg)$/.test(path)){
+    if(!/^\/(index\.html|[a-z]+\.js|art\/[a-z]+\.(png|webp)|royal\.ttf|[a-z]+\.ogg)$/.test(path)){
       res.writeHead(404).end();return;
     }
     const type=path.endsWith('.ogg')?'audio/ogg':path.endsWith('.ttf')?'font/ttf':path.endsWith('.webp')?'image/webp':path.endsWith('.js')?'application/javascript':path.endsWith('.png')?'image/png':'text/html';
@@ -74,7 +74,9 @@ const {chromium} = require('playwright-core');
       return result;
     });
     assert.deepEqual(frames,[6,7,8,9,10,11]);
-    await wait(()=>Sound.hasScore());
+    await wait(()=>Sound.hasScore()&&Sound.current()==='crown');
+    await page.evaluate(()=>battle.spawn(5));await wait(()=>Sound.current()==='siege');
+    await page.evaluate(()=>{start(22);prefs.music=true});await wait(()=>Sound.current()==='sky');
     await require('./marketing.cjs')(page);
     assert.deepEqual(errors,[]);
     console.log('Verified local score, renderer and six chapters.');
