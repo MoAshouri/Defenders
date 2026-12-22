@@ -43,6 +43,8 @@ function home(){
   rule(210,tag,139);
   rect(145,tag-16,130,32,14,'#07192f',gold);
   label('R E B O R N',210,tag+1,15,gold);
+  button('heroes',12,11,45,43,'',openHall,'dark');
+  heroArt(prefs.active,34,32,41,Heroes.rank(prefs.xp[prefs.active]));
   button('options',364,11,45,43,'',()=>overlay='settings','dark');
   for(let i=0;i<3;i++){
     const hy=24+i*8;path([[375,hy],[398,hy]],aqua,1.8);ellipse(380+i%2*12,hy,3,3,white);
@@ -83,6 +85,8 @@ function stageSelect(){
   star(325,35,12);label(num(completed())+' / '+num(Realms.length*3),367,35,15,gold,62);
   rect(129,16,162,36,16,'#07162cf5','#c2974d',1.2);
   label(tr('سرزمین ','REALM ')+num(chapter+1)+tr(' از ۶',' OF 6'),210,34,14,white,146);
+  heroArt(prefs.active,96,34,45,Heroes.rank(prefs.xp[prefs.active]));
+  hit('heroes',70,10,52,48,openHall);
   const nY=Math.round(head*.64);
   label(name(data),210,nY-3,27,'#fff3ca',269);rule(210,nY+27,96);
   for(const d of [-1,1]){
@@ -300,25 +304,4 @@ function healthBar(m,sy){
   if(hp>0)rect(217,sy+29,185*hp,12,5,grad(sy+29,sy+41,['#ffca6c','#fc5543','#d72748']));
   for(const split of [278,340])path([[split,sy+28],[split,sy+42]],'#391a30',2);
   if(m.cast>0)rect(217,sy+44,185*Math.min(1,m.cast/1.25),3,1,gold);
-}
-function commandButton(sy){
-  const h=state.hero;
-  tile(153,sy,46,48,h.cool>0?'dark':'green',10,aim==='hero');
-  sprite(19,176,sy+22,47,45);
-  if(h.cool>0){
-    rect(154,sy,44,47,10,'#08132fad');
-    label(num(Math.ceil(h.cool)),176,sy+24,18,h.life>0?'#82ffc5':white);
-  }
-  hit('hero',153,sy,46,50,()=>{
-    if(h.cool>0){inform(tr('کماندار آماده نیست','Ranger recovering'));return}
-    const was=aim;clearChoice();aim=was!=='hero'?'hero':false;
-  });
-}
-function ranger(){
-  const h=state.hero;
-  if(h.life<=0)return;
-  const x=X(h.x),y=Y(h.y);
-  ellipse(x,y,21,6,'#081b3688','#81f1c0',1.8);
-  sprite(19,x,y-19,51,48);
-  rect(x-18,y+6,36,4,2,'#0e293e');rect(x-18,y+6,h.life*4,4,2,'#6bfbc3');
 }

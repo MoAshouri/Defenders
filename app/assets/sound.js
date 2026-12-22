@@ -127,5 +127,18 @@ const Sound=(()=>{
     if(i%2===0||i%8===7)tone(hz(n),hz(n),.88,.052,'triangle');
     if(action&&i%2===0)tone(125,40,.2,i%4===0?.158:.08);
   }
-  return {open,play,tick,hasScore(){return !!track},current(){return track&&track.key},sleep(){if(ctx&&ctx.state==='running')ctx.suspend()}};
+  let voiceBank,spoken;
+  async function voice(i){
+    if(!ctx||!prefs.fx)return;
+    try{
+      if(!voiceBank)voiceBank=fetch('voices.ogg').then(r=>r.arrayBuffer()).then(buf=>ctx.decodeAudioData(buf));
+      const bank=await voiceBank;
+      if(!prefs.fx||ctx.state!=='running')return;
+      if(spoken)spoken.stop();
+      spoken=ctx.createBufferSource();spoken.buffer=bank;
+      const amp=ctx.createGain();amp.gain.value=1.35;spoken.connect(amp);amp.connect(master);
+      spoken.start(0,2.5*i,2.47);
+    }catch(_){voiceBank=null}
+  }
+  return {open,play,tick,voice,hasScore(){return !!track},current(){return track&&track.key},sleep(){if(ctx&&ctx.state==='running')ctx.suspend()}};
 })();

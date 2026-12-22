@@ -12,6 +12,7 @@ for(const key of ['records','stars'])while(prefs[key].length<Realms.length)prefs
 if(prefs.quality===undefined)prefs.quality=2;
 if(!prefs.fps)prefs.fps=60;
 let scene='',sceneTime=0;
+initProfile();
 let saved=read('battle',null);
 const tr=(fa,en)=>prefs.fa?fa:en, name=o=>o[prefs.fa?0:1];
 function num(n){return prefs.fa?String(n).replace(/[0-9]/g,c=>'۰۱۲۳۴۵۶۷۸۹'[+c]):String(n)}
@@ -171,7 +172,7 @@ function guideView(){
    [['ارتقا و هدف‌گیری','Improve'],['برج را لمس کن تا ارتقا بدهی یا هدف را عوض کنی.','Tap a tower to upgrade or retarget.'],1],
    [['جادوی یخ','Blizzard'],['همه‌ی دشمنان را چند ثانیه منجمد کن.','Freeze the entire road for a few seconds.'],2],
    [['بارش شهاب','Meteor'],['شهاب را انتخاب کن و روی گروه دشمن بزن.','Select the meteor, then tap a group.'],4],
-   [['کماندار سیار','Ranger'],['در نبرد روی چهره کماندار و سپس روی نقشه بزن.','In battle tap the ranger, then a point on the field.'],19],
+   [['قهرمان','Hero'],['چهره و سپس نقشه را بزن. ستاره قدرت ویژه است.','Tap portrait then map. Tap the full star to cast.'],19],
    [['تکامل','Evolve'],['برج سطح سه را لمس کن و یک مسیر تکامل بخر.','Buy a permanent specialization at level three.'],12],
    [['ترکیب عناصر','Fusion'],['دو عنصر سازگار را در ۱٫۳۵ ثانیه به یک هدف بزن.','Hit one foe with matching elements within 1.35 s.'],3],
    [['فرمانروایان','Realm bosses'],['هر باس سه فاز دارد. نگذار به قلعه برسد.','Three phases. Stop the boss before the gate.'],44]
@@ -211,7 +212,7 @@ function save(){
 }
 function start(level,data=null){
   zoom(1);acc=0;bank=0;introUntil=0;
-  battle=new Battle(level,data,eventFx);state=battle.data;
+  battle=new Battle(level,data,eventFx);state=battle.data;if(!data)equipHero(state);
   page='battle';overlay='';speed=1;fx.length=0;shake=flash=frost=0;toast='';clearChoice();
   moveChapter(battle.realm.chapter);if(!data)save();
 }
@@ -264,11 +265,16 @@ function eventFx(kind,x,y,a,b,c){
     case 'skill':
       effect('ring',x,y,.6,{r:265,color:Bosses[a].color});shake=4;
       inform(name(Bosses[a].skill),1.2);break;
-    case 'deploy':effect('ring',x,y,.42,{r:305,color:'#71ffc9'});break;
+    case 'deploy':Sound.voice(a);effect('ring',x,y,.42,{r:Heroes.stats(state).range,color:Heroes.roster[a][1]});break;
+    case 'ultimate':inform(name(Heroes.roster[a][6]));shake=5;Sound.play('evolve');
+      effect('ring',x,y,.67,{r:530,color:Heroes.roster[a][1]});break;
+    case 'heroHit':effect('ray',x,y,.21,{tx:a,ty:b,color:Heroes.roster[c][1]});burst(a,b,Heroes.roster[c][1],4);break;
+    case 'retreat':burst(x,y,Heroes.roster[a][1],15);break;
     case 'jam':effect('ring',x,y,.26,{r:90,color:'#fa6796'});break;
     case 'wave':clearChoice();inform(tr('موج ','WAVE ')+num(a),1.1);save();break;
     case 'lost':case 'won':case 'gift':case 'prep':
       clearChoice();toast='';
+      gainXP(kind);
       if(kind==='won')prefs.stars[state.level]=Math.max(prefs.stars[state.level],starsWon());
       prefs.records[state.level]=Math.max(prefs.records[state.level],state.cleared);write('options',prefs);save();break;
   }
@@ -278,7 +284,10 @@ function drawEffects(){
   for(const e of fx){
     const t=e.age/e.life,x=X(e.x),y=Y(e.y);
     ctx.save();ctx.globalAlpha=Math.min(1,(1-t)*2);
-    if(e.type==='fragments')fragments(e,t,x,y);
+    if(e.type==='ray'){
+      path([[x,y-24],[X(e.tx),Y(e.ty)-13]],e.color+'94',5);
+      path([[x,y-24],[X(e.tx),Y(e.ty)-13]],'#fff9e4',1.5);
+    }else if(e.type==='fragments')fragments(e,t,x,y);
     else if(e.type==='fall'){
       ctx.globalAlpha=(1-t)*.83;ctx.translate(x,y-15-19*Math.sin(Math.PI*t));ctx.rotate(t*1.6);
       const size=X(Enemies[e.id].size)*(1-t*.65);
@@ -427,7 +436,7 @@ function field(){
   }
   if(aim){
     ctx.fillStyle=aim==='hero'?'#004f3542':'#4c1b0f42';ctx.fillRect(0,fieldTop,W,ground);
-    if(drag&&drag.y<dock){const [x,y]=unproject(drag.x,drag.y);drawRange(x*1024/W,(y-fieldTop)*1536/ground,aim==='hero'?305:224,aim==='hero'?'#68ffce':'#ffdd6a')}
+    if(drag&&drag.y<dock){const [x,y]=unproject(drag.x,drag.y);drawRange(x*1024/W,(y-fieldTop)*1536/ground,aim==='hero'?Heroes.stats(state).range:224,aim==='hero'?'#68ffce':'#ffdd6a')}
   }
   ctx.restore();
 }
@@ -551,7 +560,7 @@ function deck(){
 }
 function hint(){
   let message='';
-  if(aim==='hero')message=tr('محل استقرار کماندار را لمس کن','Tap to post your ranger for 9 seconds');
+  if(aim==='hero')message=tr('محل استقرار یا حرکت قهرمان را لمس کن','Tap the field to deploy or move your hero');
   else if(aim)message=tr('برای شهاب، روی دشمن‌ها بزن','Tap the enemy pack to strike');
   else if(toast&&time<until)message=toast;
   else if(slot>=0&&state.towers[slot]){
@@ -726,6 +735,7 @@ window.goBack=()=>{
   else if(overlay==='settings')closeSettings();
   else if(overlay==='restart')overlay='pause';
   else if(overlay)overlay='';
+  else if(page==='hall')page=returnPage;
   else if(page==='guide')leaveGuide();
   else if(page==='select')page='home';
   else if(page==='battle'){
@@ -757,6 +767,7 @@ function render(){
   buttons.length=0;
   if(page==='home')home();
   else if(page==='select')stageSelect();
+  else if(page==='hall')hall();
   else if(page==='guide')guideView();
   else{
     ctx.fillStyle=navy;ctx.fillRect(0,0,W,H);
@@ -791,10 +802,10 @@ function frame(now){
 function loadImage(k){
   return new Promise((resolve,reject)=>{
     const img=new Image();images[k]=img;
-    img.onload=resolve;img.onerror=reject;img.src='art/'+k+(['jade','coral','night','dune','rose','banner','reborn','kings','horde'].includes(k)?'.webp':'.png');
+    img.onload=resolve;img.onerror=reject;img.src='art/'+k+(['jade','coral','night','dune','rose','banner','reborn','kings','horde','heroes'].includes(k)?'.webp':'.png');
   });
 }
 resize();
-Promise.all([document.fonts.load('bold 18px Royal'),...['cover','map','snow','lava','sprites','crest','jade','coral','night','dune','rose','banner','reborn','kings','horde'].map(loadImage)]).then(()=>{
+Promise.all([document.fonts.load('bold 18px Royal'),...['cover','map','snow','lava','sprites','crest','jade','coral','night','dune','rose','banner','reborn','kings','horde','heroes'].map(loadImage)]).then(()=>{
   ready=true;document.getElementById('loading').remove();requestAnimationFrame(frame);
 }).catch(()=>{document.getElementById('loading').textContent='Could not open game art. Please restart.'});

@@ -1,4 +1,5 @@
 'use strict';
+const Heroes=typeof module==='undefined'?Champions:require('./heroes.js');
 // Coordinates use the native 1024 x 1536 painted map, including the entry and exit.
 const Realms = [
   {
@@ -274,7 +275,7 @@ class Battle {
     this.realm=realm; this.path=Paths[level];this.lanes=Lanes[level];
     const s=this.data;
     if(!s.castles)s.castles=realm.keeps.map(()=>s.hp);
-    if(!s.hero)s.hero={life:0,cool:0};
+    Heroes.init(s);
     for(const m of s.monsters){
       if(m.lane===undefined)m.lane=0;
       if(m.type===5&&!m.rank){m.rank=m.rage?3:1;m.timer=3;m.cast=0}
@@ -380,7 +381,7 @@ class Battle {
       this.emit('rage',m.x,m.y,m.rank);
     }
     if(m.hp<=0){
-      const e=Enemies[m.type];s.kills++;s.gold+=e.gold;
+      const e=Enemies[m.type];s.kills++;s.gold+=e.gold;s.hero.energy=Math.min(100,s.hero.energy+2);
       this.emit('kill',m.x,m.y,e.gold,m.type);
     }
   }
@@ -526,27 +527,9 @@ class Battle {
       this.emit('spark',b.tx,b.ty,Towers[k].color);
     }
   }
-  command(x,y){
-    const s=this.data;
-    if(s.phase!=='fight'||s.hero.cool>0||!Number.isFinite(x+y)||x<0||x>1024||y<0||y>1536)return false;
-    s.hero={x,y,life:9,cool:23,cd:0};
-    this.emit('deploy',x,y);return true;
-  }
-  support(dt){
-    const s=this.data,h=s.hero;
-    h.cool=Math.max(0,h.cool-dt);
-    if(h.life<=0)return;
-    h.life-=dt;h.cd-=dt;
-    if(h.cd>0)return;
-    const target=s.monsters.filter(n=>n.hp>0&&gap(n,h)<305**2)
-      .sort((a,b)=>this.lanes[a.lane].length-a.dist-(this.lanes[b.lane].length-b.dist))[0];
-    if(target){
-      h.cd=.52;
-      this.emit('shot',h.x,h.y,0);
-      s.bolts.push({type:0,level:1,power:25+s.wave*4,id:target.id,
-        x:h.x,y:h.y,tx:target.x,ty:target.y,age:0,duration:.16});
-    }
-  }
+  command(x,y){return Heroes.command(this,x,y)}
+  ultimate(){return Heroes.ultimate(this)}
+  support(dt){Heroes.tick(this,dt)}
   skill(m){
     const s=this.data,c=this.realm.chapter,rank=m.rank;
     m.cast=0;m.timer=9-rank;

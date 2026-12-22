@@ -1,0 +1,106 @@
+'use strict';
+let heroTab=0,returnPage='home';
+function initProfile(){
+  prefs.active??=0;
+  prefs.xp??=Array(8).fill(0);
+}
+function equipHero(s){
+  const h=s.hero;
+  h.id=prefs.active;h.xp=prefs.xp[h.id];
+}
+function gainXP(outcome){
+  if(outcome==='lost')return;
+  const h=state.hero;
+  const value=outcome==='won'?65:13;
+  prefs.xp[h.id]=Math.min(2900,prefs.xp[h.id]+value);h.xp=prefs.xp[h.id];
+}
+function openHall(){
+  heroTab=prefs.active;returnPage=page;page='hall';overlay='';
+}
+function heroArt(i,x,y,size,lv=1){
+  const cell=i+(lv>=20?8:0),r=cell>>2,c=cell%4;
+  const rows=[0,310,609,919,1254],cols=[[0,306,618,938,1254],[0,301,616,904,1254],[0,292,609,932,1254],[0,291,619,900,1254]][r];
+  const hue=Heroes.roster[i][1];
+  if(lv>=10){
+    glow(x,y,size*.72,hue+'b5');
+    ellipse(x,y,size*.47,size*.46,'',lv===30?gold:hue,Math.max(1,size*.012));
+  }
+  ctx.drawImage(images.heroes,cols[c]+1,rows[r]+1,cols[c+1]-cols[c]-2,rows[r+1]-rows[r]-2,x-size/2,y-size/2,size,size);
+  if(lv===30)insignia(x,y-size*.41,2,size/74);
+}
+function hall(){
+  sceneBase(tr('تالار قهرمانان','HEROES'),()=>page=returnPage);
+  const i=heroTab,[n,hue,r,delay,p,skills,ultimate]=Heroes.roster[i],xp=prefs.xp[i],lv=Heroes.rank(xp);
+  const base=H-303,mid=(base+70)/2,sz=Math.min(210,base-251);
+  const top=Math.min(mid-45,base-164-sz*.5);
+  ctx.save();rounded(16,87,388,base-97,23);ctx.clip();
+  ctx.drawImage(images.banner,16,87,388,base-97);
+  ctx.fillStyle=grad(87,base-10,['#0312279a','#13274b85','#031329','#031329']);ctx.fillRect(16,87,388,base-97);
+  glow(210,top,160,hue+'99');
+  for(let j=0;j<14;j++){
+    const t=j*TAU/14+(prefs.calm?0:time*.13);
+    path([[210,top],[210+219*Math.cos(t),top+219*Math.sin(t)],[210+219*Math.cos(t+.1),top+219*Math.sin(t+.1)]],hue+'19');
+  }
+  ctx.restore();rect(16,87,388,base-97,23,'',hue,1.5);
+  ellipse(210,top+sz*.45,sz*.49,sz*.09,'#04142994',hue,1.4);
+  heroArt(i,210,top+(prefs.calm?0:Math.sin(time*2)*3),sz,lv);
+  rect(29,102,84,31,13,'#0a1c32',gold);
+  label(tr('سطح ','Lv. ')+num(lv),71,118,15,gold,72);
+  if(i===prefs.active)label(tr('فعال','Active'),356,119,15,'#b3ff93',75);
+  const y=base-137;
+  label(name(n),210,y,24,gold,295);
+  label(name(skills),210,y+30,14,white,354);
+  label(tr('قدرت ویژه  ','Ultimate  ')+name(ultimate),210,y+56,16,hue,332);
+  rect(59,y+80,302,9,4,'#102e46','#567493');
+  rect(59,y+80,Math.max(1,302*(lv===30?1:xp%100/100)),9,4,hue);
+  label(lv===30?tr('سطح نهایی','MAX'):tr('تجربه  ','XP  ')+num(xp%100)+' / '+num(100),210,y+106,13,aqua);
+  for(let k=0;k<8;k++){
+    const x=19+k%4*97,yy=base+Math.floor(k/4)*83,col=Heroes.roster[k][1];
+    rect(x,yy,90,77,13,grad(yy,yy+78,[col+(i===k?'ae':'4b'),'#071932']),i===k?gold:'#42708e',i===k?2.8:1);
+    heroArt(k,x+45,yy+32,58,Heroes.rank(prefs.xp[k]));
+    label(name(Heroes.roster[k][0]),x+45,yy+65,12,white,81);
+    hit('pick'+k,x,yy,90,77,()=>{heroTab=k;Sound.voice(k)});
+  }
+  label(tr('انتخاب برای نبرد تازه','Applies to new battles'),210,H-108,14,aqua);
+  button('choose',38,H-81,344,55,tr('انتخاب قهرمان','Select hero'),()=>{
+    prefs.active=i;write('options',prefs);page=returnPage;Sound.voice(i)
+  },'green',19);
+}
+function commandButton(sy){
+  const h=state.hero,active=h.life>0;
+  tile(153,sy,46,48,!active&&h.cool>0?'dark':'green',10,aim==='hero');
+  heroArt(h.id,176,sy+22,43,Heroes.rank(h.xp));
+  if(!active&&h.cool>0){
+    rect(154,sy,44,47,10,'#08132fad');label(num(Math.ceil(h.cool)),176,sy+24,18);
+  }
+  hit('hero',153,sy,46,50,()=>{
+    if(!active&&h.cool>0){inform(tr('قهرمان در حال بازیابی است','Hero recovering'));return}
+    const was=aim;clearChoice();aim=was!=='hero'?'hero':false;
+  });
+  const col=Heroes.roster[h.id][1];
+  if(active){
+    const y=fieldTop+6;
+    rect(6,y,48,42,12,'#051932eb',h.energy>=100?gold:col,1.6);
+    star(30,y+14,11,h.energy>=100);label(num(Math.floor(h.energy))+'%',30,y+32,12,gold,41);
+    hit('ultimate',6,y,48,42,()=>{
+      if(battle.ultimate())save();
+      else inform(name(Heroes.roster[h.id][6])+'  '+num(Math.floor(h.energy))+'%');
+    });
+  }
+}
+function ranger(){
+  const h=state.hero;
+  if(h.life<=0&&!h.fallen)return;
+  const x=X(h.x),y=Y(h.y),col=Heroes.roster[h.id][1];
+  const t=prefs.calm?0:state.clock,walking=Math.hypot((h.tx??h.x)-h.x,(h.ty??h.y)-h.y)>3;
+  const strike=prefs.calm?0:Math.sin(Math.max(0,h.flash)/.22*Math.PI);
+  ellipse(x,y,21,6,'#081b3688',col,1.8);
+  ctx.save();ctx.translate(x,y);
+  if(h.fallen>0){ctx.globalAlpha=h.fallen/.78;ctx.rotate((1-ctx.globalAlpha)*1.3)}
+  ctx.rotate(strike*.22);heroArt(h.id,strike*5,-24-(walking?Math.abs(Math.sin(t*13))*5:0),53,Heroes.rank(h.xp));
+  ctx.restore();
+  if(h.life<=0)return;
+  for(let i=0;i<h.bones;i++)sprite(40,x+32*Math.cos(t+i*TAU/h.bones),y-6+12*Math.sin(t+i*TAU/h.bones),25,25);
+  rect(x-18,y+6,36,7,3,'#0e293e');rect(x-18,y+6,36*h.health/h.max,3,1,'#6bfbc3');
+  rect(x-18,y+10,36*Math.min(1,h.life/18),3,1,gold);
+}
