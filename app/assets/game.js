@@ -252,9 +252,9 @@ function burst(x,y,color,count=7,velocity=120){
 function eventFx(kind,x,y,a,b,c){
   if(kind!=='warn'&&(kind!=='arc'||!c))Sound.play(kind,a);
   if(!prefs.calm&&prefs.quality){
-    if(kind==='impact'||kind==='meteor'){
+    if((kind==='impact'&&a!==11)||kind==='meteor'){
       effect('fragments',x,y,.47,{r:b||224,ice:a===2,spin:Math.random()*TAU});
-      if(a!==2)effect('scorch',x,y,1.7);
+      if(a!==2&&a!==11)effect('scorch',x,y,1.7);
     }
     if(kind==='kill')effect('fall',x,y,b===5?.78:.38,{id:b,dir:c});
     if(kind==='build')effect('raise',x,y,.38);
@@ -265,9 +265,14 @@ function eventFx(kind,x,y,a,b,c){
     case 'trap':effect('ring',x,y,.45,{r:Tactics.radius(a),color:a?aqua:gold});burst(x,y,a?aqua:gold,15);break;
     case 'fusion':
       effect('ring',x,y,.42,{r:133,color:'#e6b5ff'});
-      effect('float',x,y-63,.77,{text:name(Fusions[a][2]),color:'#fff1ad'});break;
+      inform(name(Fusions[a][2]),.95);break;
     case 'evolve':shake=3;effect('ring',x,y,.64,{r:146,color:gold});burst(x,y-60,a,24,235);break;
     case 'build':burst(x,y-60,a,16,190);effect('ring',x,y,.5,{r:80,color:a});break;
+    case 'shot':
+      if(a===1&&!prefs.calm&&prefs.quality)effect('smoke',x,y,.39,{dir:b||1,level:c||1});
+      break;
+    case 'pierce':
+      if(!prefs.calm)effect('pierce',x,y,.17,{tx:a,ty:b});break;
     case 'arc':effect('arc',x,y,.21,{tx:a,ty:b,first:!c,jitter:Array.from({length:8},()=>Math.random()*18-9)});break;
     case 'impact':effect('ring',x,y,.28,{r:b,color:Towers[a].color});burst(x,y-18,Towers[a].color,7,176);break;
     case 'spark':burst(x,y-39,a,4);break;
@@ -316,6 +321,12 @@ function drawEffects(){
     if(e.type==='ray'){
       path([[x,y-24],[X(e.tx),Y(e.ty)-13]],e.color+'94',5);
       path([[x,y-24],[X(e.tx),Y(e.ty)-13]],'#fff9e4',1.5);
+    }else if(e.type==='smoke'){
+      const ox=x+e.dir*(14+t*8),oy=y-28-4*(e.level-1)-t*18;
+      ctx.globalAlpha=(1-t)*.65;
+      for(let j=0;j<3;j++)ellipse(ox+5*Math.sin(2*j+t*4),oy-4*j,3+t*7,3+t*5,'#f3dfb9');
+    }else if(e.type==='pierce'){
+      ctx.globalAlpha=1-t;path([[x,y-15],[X(e.tx),Y(e.ty)-15]],'#fffbc0',1.9);
     }else if(e.type==='fragments')fragments(e,t,x,y);
     else if(e.type==='fall'){
       Motion.collapse(e,x,y,t);
@@ -338,10 +349,10 @@ function drawEffects(){
       for(let j=1;j<8;j++)p.push([x+(tx-x)*j/8+e.jitter[j],sy+(ty-sy)*j/8+e.jitter[7-j]]);
       p.push([tx,ty]);path(p,'#761bffa0',7);path(p,'#df9cff',3.7);path(p,'#ffffff',1.5);
     }else if(e.type==='comet'){
-      const off=0;ctx.globalAlpha=(1-t)**2;
-      path([[x+off*.6,y-off],[x+off*.6+67,y-off-123]],'#ff792f95',19);
-      path([[x+off*.6,y-off],[x+off*.6+47,y-off-85]],'#fff38a',6);
-      glow(x+off*.6,y-off,57,'#ffda41ef');
+      ctx.globalAlpha=(1-t)**2;
+      path([[x,y],[x+67,y-123]],'#ff792f95',19);
+      path([[x,y],[x+47,y-85]],'#fff38a',6);
+      glow(x,y,57,'#ffda41ef');
     }
     ctx.restore();
   }
@@ -363,28 +374,7 @@ function pad(i){
   path([[x-a,y],[x+a,y]],'#653611',5);path([[x,y-a],[x,y+a]],'#653611',5);
   path([[x-a,y-1],[x+a,y-1]],'#fffce0',3.6);path([[x,y-a-1],[x,y+a-1]],'#fffce0',3.6);
 }
-function tower(t,i){
-  const x=X(t.x),y=Y(t.y),w=51+4*t.level,h=61+4*t.level;
-  footprint(x,y,24);
-  if(i===slot)ellipse(x,y,28,11,'#fcce4352','#fff494',2.5);
-  const rise=fx.find(e=>e.type==='raise'&&e.x===t.x&&e.y===t.y);
-  if(rise){
-    const u=rise.age/rise.life;
-    ctx.save();ctx.translate(x,y);ctx.scale(1+.14*Math.sin(Math.PI*u),1-(1-u)**3+.16*Math.sin(Math.PI*u));ctx.translate(-x,-y);
-  }
-  const pulse=!prefs.calm&&t.flash>0?Math.sin(t.flash/.15*Math.PI):0;
-  sprite(towerIcon(t.type),x,y-h/2+6+2*pulse,w+pulse*3,h-pulse*3);
-  if(rise)ctx.restore();
-  if(t.stun>0){ellipse(x,y-26,23,24,'#381439b8');label('×',x,y-26,28,'#ff9687')}
-  if(t.branch)insignia(x,y-h+11,t.branch);
-  if(t.type>=2){
-    const cy=y-h*.65;
-    glow(x,cy,16+Math.sin(time*5+i)*3+pulse*7,Towers[t.type].color+'91');
-    spark(x+Math.cos(time*3+i)*6,cy-6+Math.sin(time*3+i)*4,2.7,'#fffbcb');
-  }
-  rect(x-t.level*5.6-2,y+2,t.level*11.2+4,11,5,'#122135db','#e7bd6f',.85);
-  for(let j=0;j<t.level;j++)star(x+(j-(t.level-1)/2)*10.4,y+7.5,5.1);
-}
+function tower(t,i){Bastion.draw(t,i)}
 // Read the boss clock in real seconds, without changing simulation or saved timing.
 const warned=new WeakSet();
 function castCue(m){
@@ -448,10 +438,23 @@ function monster(m){
 }
 function projectile(b){
   const t=b.age/b.duration,k=b.type,j=k===1;
-  const x=X(b.x+(b.tx-b.x)*t),y=Y(b.y+(b.ty-b.y)*t)-42+27*t-(j?37:5)*Math.sin(Math.PI*t);
+  if(k===11)return;
+  const [x,y]=Bastion.point(b,t);
   wake(b,t);
-  if(k===0){
-    const a=Math.atan2((b.ty-b.y)*ground/1536+27,X(b.tx-b.x));
+  if(k===0||k===6||k===10){
+    const [u,v]=Bastion.point(b,t-.015),a=Math.atan2(y-v,x-u);
+    if(k!==0){
+      ctx.save();ctx.translate(x,y);ctx.rotate(a);
+      if(k===6){
+        path([[-19,0],[0,0]],'#482717',4);path([[-18,-.5],[0,-.5]],'#ffd675',1.6);
+        path([[6,0],[-3,-3],[-1,0],[-3,3]],'#fff1cf');
+        path([[-14,0],[-19,-3],[-19,3]],'#fe6941');
+      }else{
+        path([[-6,0],[-14,-3],[-18,0],[-14,3]],'#ff9e26');
+        rect(-8,-3,10,6,1,'#563c3b','#ffce65');path([[7,0],[0,-4],[0,4]],'#ff4526');
+      }
+      ctx.restore();return;
+    }
     const dx=Math.cos(a),dy=Math.sin(a);
     path([[x-14*dx,y-14*dy],[x,y]],'#592f10',3.1);path([[x-13*dx,y-13*dy],[x,y]],'#ffd277',1.7);
     path([[x+4*dx,y+4*dy],[x-3*dx+3*dy,y-3*dy-3*dx],[x-3*dx-3*dy,y-3*dy+3*dx]],'#f6feff');
@@ -549,16 +552,22 @@ function deck(){
   if(t){
     const st=battle.stats(t.type,t.level,t.branch),next=t.level<3?battle.stats(t.type,t.level+1):null;
     const value=k=>num(Math.round(st[k]))+(next?' › '+num(Math.round(next[k])):'');
-    tile(9,y,61,75,'dark',9);sprite(towerIcon(t.type),39,y+35,51,62);
+    tile(9,y,61,75,'dark',9);
+    Bastion.preview(t.type,t.level,t.branch,39,y+33,51);
+    for(let j=0;j<t.level;j++)star(39+(j-(t.level-1)*.5)*11,y+65,5);
     label(name(Towers[t.type].name)+'  '+num(t.level),125,y+16,16,gold,94);
     label(tr('قدرت ','ATK ')+value('power'),125,y+40,13,white,91);
     label(tr('برد ','RNG ')+value('range'),125,y+62,13,aqua,91);
     const max=t.level===3;
-    button('upgrade',180,y,135,38,max?(t.branch?name(artFor(t.type,t.branch)[0]):tr('تکامل','EVOLVE')):tr('ارتقا  ','Upgrade  ')+num(st.price),()=>{
+    button('upgrade',180,y,135,38,max?(t.branch?name(artFor(t.type,t.branch)[0]):tr('تکامل','EVOLVE')):'',()=>{
       if(max){if(!t.branch)overlay='evolve';else inform(name(artFor(t.type,t.branch)[1]));return}
-      if(!max){if(!battle.upgrade(slot))noGold();else save()}
+      if(!battle.upgrade(slot))noGold();else save()
     },max?(t.branch?'dark':'purple'):s.gold<st.price?'dark':'green',16);
-    if(!max)coin(301,y+19,7);
+    if(!max){
+      Bastion.preview(t.type,t.level+1,0,200,y+19,34);
+      label(tr('ارتقا','Upgrade'),243,y+19,14,white,47);
+      coin(274,y+19,6);label(num(st.price),296,y+19,14,s.gold>=st.price?gold:'#ffa597',30);
+    }
     button('priority',180,y+45,135,30,[tr('هدف • اول','Target • First'),tr('هدف • قوی','Target • Strong'),tr('هدف • آخر','Target • Last')][t.target],()=>{
       t.target=(t.target+1)%3;save()
     },'blue',13);
@@ -728,7 +737,7 @@ function closest(x,y){
   battle.realm.pads.forEach(([mx,my],i)=>{
     const tower=state.towers[i],dx=x-X(mx),dy=y-Y(my);
     // Include the vertical body of each tower in its touch area.
-    const delta=tower && dy<0 ? Math.min(0,dy+38) : dy;
+    const delta=tower && dy<0 ? Math.min(0,dy+33+tower.level*4) : dy;
     const d=dx*dx+delta*delta;
     if(d<best){best=d;idx=i}
   });
@@ -855,8 +864,8 @@ function render(){
       if(slot!==-1&&!state.towers[slot])buildWheel();
       if(!aim)coach();
     }
-    if(drag&&card>=0&&drag.moved&&drag.y<dock&&interactive()){
-      ctx.globalAlpha=.82;sprite(towerIcon(card),drag.x,drag.y-33,59,72);ctx.globalAlpha=1;
+    if(drag&&card>=0&&drag.moved&&drag.y>=fieldTop&&drag.y<dock&&interactive()){
+      ctx.globalAlpha=.82;sprite(towerIcon(card),drag.x,Math.max(fieldTop+34,drag.y-33),59,68);ctx.globalAlpha=1;
     }
   }
   if(page==='battle'&&!overlay&&time<introUntil)faceOff();
@@ -875,10 +884,10 @@ function frame(now){
 function loadImage(k){
   return new Promise((resolve,reject)=>{
     const img=new Image();images[k]=img;
-    img.onload=resolve;img.onerror=reject;img.src='art/'+k+(['jade','coral','night','dune','rose','banner','reborn','kings','horde','heroes','relics','gates','worldmap'].includes(k)?'.webp':'.png');
+    img.onload=resolve;img.onerror=reject;img.src='art/'+k+(['jade','coral','night','dune','rose','banner','reborn','kings','horde','heroes','relics','gates','forts','worldmap'].includes(k)?'.webp':'.png');
   });
 }
 resize();
-Promise.all([document.fonts.load('bold 18px Royal'),...['cover','map','snow','lava','sprites','crest','jade','coral','night','dune','rose','banner','reborn','kings','horde','heroes','relics','gates','worldmap'].map(loadImage)]).then(()=>{
+Promise.all([document.fonts.load('bold 18px Royal'),...['cover','map','snow','lava','sprites','crest','jade','coral','night','dune','rose','banner','reborn','kings','horde','heroes','relics','gates','forts','worldmap'].map(loadImage)]).then(()=>{
   ready=true;render();document.getElementById('loading').remove();requestAnimationFrame(frame);
 }).catch(()=>{document.getElementById('loading').textContent='Could not open game art. Please restart.'});

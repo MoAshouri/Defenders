@@ -485,7 +485,7 @@ class Battle {
   }
   fire(t,stat,target){
     const s=this.data,k=t.type,br=t.branch||0;
-    t.cd=stat.cd;t.flash=.15;
+    t.cd=stat.cd;t.flash=.15;t.face=target.x<t.x?-1:1;
     const others=()=>s.monsters.filter(m=>m!==target&&m.hp>0&&gap(t,m)<=stat.range**2)
       .sort((a,b)=>gap(target,a)-gap(target,b));
     if(k===3){
@@ -502,7 +502,7 @@ class Battle {
       }
       return;
     }
-    this.emit('shot',t.x,t.y,k);
+    this.emit('shot',t.x,t.y,k,t.face,t.level);
     if(k===11){
       this.emit('impact',t.x,t.y,k,stat.range);
       for(const m of [target,...others()]){
@@ -525,7 +525,7 @@ class Battle {
       if(k===7)power*=i?.75:t.focus;
       if(k===9&&br===2&&!i)power*=3;
       if(k===0&&i)power*=.72;
-      s.bolts.push({type:k,branch:br,power,level:t.level,id:m.id,
+      s.bolts.push({type:k,branch:br,power,level:t.level,id:m.id,face:t.face,
         x:t.x,y:t.y,tx:m.x,ty:m.y,age:0,duration});
     }
   }
@@ -546,7 +546,11 @@ class Battle {
           const x=n.x-b.tx,y=n.y-b.ty;
           return n!==target&&n.hp>0&&x*dx+y*dy>=0&&Math.abs(x*dy-y*dx)/len<55&&gap(n,target)<240**2;
         }).sort((a,b)=>gap(a,target)-gap(b,target));
-        for(const m of behind.slice(0,br===1?6:2))this.strike(m,b.power*.72,k,br);
+        let last=target;
+        for(const m of behind.slice(0,br===1?6:2)){
+          this.strike(m,b.power*.72,k,br);last=m;
+        }
+        if(last!==target)this.emit('pierce',b.tx,b.ty,last.x,last.y);
       }
       this.strike(target,b.power,k,br);
       this.emit('spark',b.tx,b.ty,Towers[k].color);

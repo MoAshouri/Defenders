@@ -5,13 +5,15 @@
   <img alt="Shattered Crown" src="docs/crown.jpg" width="182">
 </div>
 
-# Defenders 2.9.3 • Legends
+# Defenders 2.9.4 • Legends
+
+2.9.4 — Three silhouettes for every tower, branch heraldry, live upgrade previews, anchored assembly and weapon animation.
 
 2.9.3 — Articulated movement, casting, attacks and reactions for the full roster with reduced motion support.
 
-2.9.3 — Terrain detailing, biome gates and keeps, light, bridges and grounded silhouettes across 23 maps.
+2.9.2 — Terrain detailing, biome gates and keeps, light, bridges and grounded silhouettes across 23 maps.
 
-2.9.3 — Battle controls, accurate placement and keep health, unified campaign results and rewards.
+2.9.1 — Battle controls, accurate placement and keep health, unified campaign results and rewards.
 
 [Android builds](https://github.com/MoAshouri/Defenders/actions/workflows/android.yml) · [Archived 2.0.0 release](https://github.com/MoAshouri/Defenders/releases/tag/v2.0.0)
 
@@ -80,11 +82,11 @@ The 23 battlefields have 287 campaign waves. Ten of the new battles have two rou
 | Nightfall | Lord of the Dead | Summons ghosts | Sun |
 | Sky Citadel | Fallen Angel | Restores health to her army | Shade |
 
-Keep all 20 hearts for three stars or at least 12 for two. Preferences, records and the active battle stay on the device. Existing saves retain their old wave queues, and later waves use the new roster.
+Keep full health at every keep for three stars or at least 60% for two. Sand Tomb starts with 12 hearts per keep, other missions with 20. Preferences, records and the active battle stay on the device. Existing saves retain their old wave queues, and later waves use the new roster.
 
 ## Android
 
-Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Legends has version code 293. Uninstalling an older test APK is necessary when its certificate differs, and removes local progress. Store updates must use the same release certificate and a higher version code.
+Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Legends has version code 294. Uninstalling an older test APK is necessary when its certificate differs, and removes local progress. Store updates must use the same release certificate and a higher version code.
 
 SHA-256 of the public certificate
 

@@ -269,12 +269,18 @@ function wake(b,t){
   const pts=[];
   for(let i=4;i>=0;i--){
     const q=Math.max(0,t-i*.058);
-    pts.push([X(b.x+(b.tx-b.x)*q),Y(b.y+(b.ty-b.y)*q)-42+27*q-(b.type===1?37:5)*Math.sin(Math.PI*q)]);
+    pts.push(Bastion.point(b,q));
   }
-  path(pts,Towers[b.type].color+'66',6);path(pts,'#fffada99',1.25);
+  path(pts,Towers[b.type].color+'66',b.type===6?2.5:6);path(pts,'#fffada99',1.25);
 }
 function fragments(e,t,x,y){
   const n=e.ice?8:11;
+  if(e.ice)for(let i=0;i<6;i++){
+    const a=TAU*i/6+e.spin,r=X(e.r)*Math.min(1,t*5);
+    ctx.save();ctx.translate(x,y);ctx.rotate(a);
+    path([[0,0],[r*.41,1],[r*.56,-3],[r*.79,1],[r,0]],'#c4fcff',1.35);
+    path([[r*.56,-3],[r*.68,-9]],'#b2f6ff',1.1);ctx.restore();
+  }
   for(let i=0;i<n;i++){
     const a=TAU*i/n+e.spin,r=(.5+(i%4)*.17)*X(e.r)*Math.sqrt(t);
     const u=x+r*Math.cos(a),v=y+.75*r*Math.sin(a)-Math.sin(Math.PI*t)*17;

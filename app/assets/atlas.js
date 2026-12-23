@@ -239,8 +239,7 @@ function evolution(){
     const [title,tip]=artFor(t.type,i),py=y+99+(i-1)*102;
     const affordable=state.gold>=cost;
     tile(35,py,350,88,affordable?['purple','orange','blue'][i-1]:'dark',13);
-    sprite(towerIcon(t.type),79,py+43,63,69);
-    insignia(79,py+20,i,1.3);
+    Bastion.preview(t.type,t.level,i,78,py+43,64);
     label(name(title),208,py+25,19,white,164);
     label(name(tip),242,py+59,14,white,254);
     coin(320,py+25,8);label(num(cost),350,py+25,15,affordable?gold:'#ff9481',40);
