@@ -33,14 +33,14 @@ const Champions=(()=>{
     }
     if(h.cool>0)return false;
     const st=stats(s);
-    Object.assign(h,{x,y,tx:x,ty:y,life:18,cool:24,health:st.hp,max:st.hp,cd:0,move:.55,shots:0,fallen:0});
+    Object.assign(h,{x,y,tx:x,ty:y,life:18,cool:24,health:st.hp,max:st.hp,cd:0,move:.55,shots:0,fallen:0,stride:0,facing:1,hurt:0,ultimatePose:0,preparing:false,flash:0});
     b.emit('deploy',x,y,h.id);return true;
   }
   function burn(m,p){m.fire=Math.max(m.fire,p*.56);m.burn=2.4}
   function stun(m,d){m.frozen=Math.max(m.frozen,m.type===5?d*.35:d)}
   function attack(b,h,targets,st){
     const m=targets[0],k=h.id,p=st.power;
-    h.shots++;h.flash=.22;h.cd=st.delay;
+    h.shots++;h.facing=m.x<h.x?-1:1;h.flash=.22;h.cd=st.delay;
     const hit=(n,f=1)=>{b.emit('heroHit',h.x,h.y,n.x,n.y,k);b.damage(n,p*f,18)};
     const near=targets.slice(1).filter(n=>dist(n,m)<145);
     if(k===0){
@@ -71,7 +71,7 @@ const Champions=(()=>{
     const s=b.data,h=s.hero,k=h.id,st=stats(s),p=st.power*st.ult;
     const foes=s.monsters.filter(n=>n.hp>0).sort((a,b)=>b.hp-a.hp);
     if(s.phase!=='fight'||h.energy<100||h.life<=0||!foes.length)return false;
-    h.energy=0;
+    h.energy=0;h.ultimatePose=.42;h.facing=foes[0].x<h.x?-1:1;
     if(k===1){s.castles=s.castles.map(v=>Math.min(b.keepLimit(),v+3));s.hp=Math.min(...s.castles);h.health=h.max}
     if(k===4)h.bones=5;
     for(const [i,n] of foes.entries()){
@@ -90,15 +90,20 @@ const Champions=(()=>{
     h.cool=Math.max(0,h.cool-dt);h.fallen=Math.max(0,h.fallen-dt);
     if(h.life<=0)return;
     const st=stats(s);
+    h.ultimatePose=Math.max(0,(h.ultimatePose||0)-dt);h.hurt=Math.max(0,(h.hurt||0)-dt);
     h.move-=dt;h.life-=dt;h.flash-=dt;h.cd-=dt;
     h.energy=Math.min(100,h.energy+dt*7.5*st.recharge);
     if(Number.isFinite(h.tx)){
       const d=Math.hypot(h.tx-h.x,h.ty-h.y),r=Math.min(1,st.speed*dt/(d||1));
+      h.stride=(h.stride||0)+d*r;
+      if(Math.abs(h.tx-h.x)>3)h.facing=h.tx>h.x?1:-1;
       h.x+=(h.tx-h.x)*r;h.y+=(h.ty-h.y)*r;
     }
-    const units=[];
+    h.preparing=false;const units=[];
     for(const m of s.monsters)if(m.hp>0){
       const d=dist(h,m);if(d>st.range)continue;
+      if(d<80&&h.hurt<=0)h.hurt=.48;
+      if(h.cd<.16)h.preparing=true;
       if(d<80)h.health-=dt*(m.type===5?30:8)*(h.id===1?.44:h.id===5?.5:1);
       if(h.cd<=0)units.push(m);
     }

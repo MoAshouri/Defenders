@@ -401,7 +401,7 @@ class Battle {
     }
     if(m.hp<=0){
       const e=Enemies[m.type];s.kills++;s.gold+=e.gold;s.hero.energy=Math.min(100,s.hero.energy+2);
-      this.emit('kill',m.x,m.y,e.gold,m.type);
+      this.emit('kill',m.x,m.y,e.gold,m.type,m.dir);
     }
   }
   spell(i,x,y){
@@ -557,7 +557,7 @@ class Battle {
   support(dt){Heroes.tick(this,dt)}
   skill(m){
     const s=this.data,c=this.realm.chapter,rank=m.rank;
-    m.cast=0;m.timer=9-rank;
+    m.cast=0;m.timer=9-rank;m.action=.32;
     this.emit('skill',m.x,m.y,c);
     if(c===0)for(const n of s.monsters)n.haste=1.5+rank*.45;
     if(c===1)for(const t of s.towers)if(t&&gap(m,t)<296**2)t.stun=.54+.25*rank;
@@ -574,6 +574,7 @@ class Battle {
   }
   behavior(m,dt){
     const s=this.data,e=Enemies[m.type];
+    if(m.action>0)m.action=Math.max(0,m.action-dt);
     if(m.guard>0)m.guard-=dt;
     if(m.haste>0)m.haste-=dt;
     if(m.type===5){
@@ -585,7 +586,7 @@ class Battle {
     if(e.trait==='wing'&&m.slow>0)m.slow-=dt;
     if(e.trait==='dash'&&m.dist%630<126)m.haste=.13;
     if(['rush','time','jam'].includes(e.trait)&&(m.timer-=dt)<=0){
-      m.timer=5.6;
+      m.timer=5.6;m.action=.32;
       if(e.trait==='rush')for(const n of s.monsters)if(gap(n,m)<189**2)n.haste=1.8;
       if(e.trait==='time')s.spells=s.spells.map(v=>v>0?Math.min(25,v+1):0);
       if(e.trait==='jam'){
@@ -627,7 +628,7 @@ class Battle {
         this.leak(m);continue;
       }
       if((m.type===3||e.trait==='mend')&&(m.heal-=dt)<=0){
-        m.heal=3.1;
+        m.heal=3.1;m.action=.32;
         for(const n of s.monsters)if(n!==m&&n.hp>0&&n.hp<n.max&&gap(m,n)<194**2){
           n.hp=Math.min(n.max,n.hp+n.max*(n.type===5?.012:.075));
           this.emit('heal',n.x,n.y);

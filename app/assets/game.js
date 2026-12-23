@@ -78,7 +78,7 @@ function heart(x,y,r=12){
   ctx.fillStyle=grad(-10,10,['#ff9d94','#fc354b','#bf102d']);ctx.fill();ctx.lineWidth=1.4;
   ctx.strokeStyle='#ffd2ad';ctx.stroke();ellipse(-5,-5,2.6,1.7,'#ffdfcc');ctx.restore();
 }
-function sprite(id,x,y,w,h=w,flip=false){
+function sprite(id,x,y,w,h=w,flip=false,pose=null){
   let source=images.sprites,box=crops[id];
   if(id>=28){
     source=id>=44?images.kings:images.horde;
@@ -95,6 +95,7 @@ function sprite(id,x,y,w,h=w,flip=false){
     box=[cols[r][c],rows[r],cols[r][c+1]-cols[r][c],rows[r+1]-rows[r]];
   }
   const [sx,sy,sw,sh]=box,k=Math.min(w/sw,h/sh),dw=sw*k,dh=sh*k;
+  if(pose&&Motion.types.has(id))return Motion.draw(id,source,box,x,y,dw,dh,flip,pose);
   if(flip){ctx.save();ctx.translate(x,y);ctx.scale(-1,1);ctx.drawImage(source,sx,sy,sw,sh,-dw/2,-dh/2,dw,dh);ctx.restore()}
   else ctx.drawImage(source,sx,sy,sw,sh,x-dw/2,y-dh/2,dw,dh);
 }
@@ -255,7 +256,7 @@ function eventFx(kind,x,y,a,b,c){
       effect('fragments',x,y,.47,{r:b||224,ice:a===2,spin:Math.random()*TAU});
       if(a!==2)effect('scorch',x,y,1.7);
     }
-    if(kind==='kill')effect('fall',x,y,.28,{id:b});
+    if(kind==='kill')effect('fall',x,y,b===5?.78:.38,{id:b,dir:c});
     if(kind==='build')effect('raise',x,y,.38);
   }
   switch(kind){
@@ -317,9 +318,7 @@ function drawEffects(){
       path([[x,y-24],[X(e.tx),Y(e.ty)-13]],'#fff9e4',1.5);
     }else if(e.type==='fragments')fragments(e,t,x,y);
     else if(e.type==='fall'){
-      ctx.globalAlpha=(1-t)*.83;ctx.translate(x,y-15-19*Math.sin(Math.PI*t));ctx.rotate(t*1.6);
-      const size=X(Enemies[e.id].size)*(1-t*.65);
-      sprite(foeIcon(e.id),0,0,size,size);
+      Motion.collapse(e,x,y,t);
     }else if(e.type==='scorch'){
       ellipse(x,y,19,10,'#30172145');glow(x,y,24,'#ff411ed0');
     }else if(e.type==='raise'){
@@ -394,9 +393,10 @@ function castCue(m){
 }
 function monster(m){
   const x=X(m.x),y=Y(m.y),e=Enemies[m.type],w=Math.min(X(e.size)*(m.type===5?1.14:1),Math.max(33,(y-fieldTop)*1.12));
-  const t=m.dist/(m.type===1?12:16)+m.id;
-  const lift=prefs.calm||m.frozen>0?0:Math.abs(Math.sin(t))*3;
-  const cy=Math.max(fieldTop+9+w*.5,y-w*.4-lift-(e.trait==='wing'?7:0));
+  const moving=!prefs.calm&&m.frozen<=0;
+  const pose=moving?Motion.foe(m):null;
+  const flying=Motion.types.get(foeIcon(m.type))==='fly';
+  const cy=Math.max(fieldTop+11+w*.5,y-w*.401-(flying?7:0));
   if(m.type===5){
     const c=bossOf(state.level).color;
     glow(x,cy,w*.8,c+'a0');
@@ -408,14 +408,28 @@ function monster(m){
       ellipse(x,y,43+18*size,18+9*size,'#ff453633','#ffed95',2);
     }else warned.delete(m);
   }
-  footprint(x,y+1,w*.34,e.trait==='wing'?.65:1);
+  footprint(x,y+1,w*.34,flying?.65:1);
   if(m.rage||m.burn>0)glow(x,cy,w*.78,'#ff5917d7');
   if(m.frozen>0||m.slow>0)ellipse(x,y,w*.45,6,'#8af8ff9f','#bbfbff',1.4);
   if(m.hit>0)glow(x,cy,w*.65,'#fffcccdb');
   ctx.save();
-  ctx.translate(x,cy);if(!prefs.calm&&m.frozen<=0)ctx.rotate(.07*Math.sin(t)+(m.hit>0?-.11*m.dir:0));
+  ctx.translate(x,cy);
   if(m.veiled)ctx.globalAlpha=.46;
-  sprite(foeIcon(m.type),0,0,w,w,m.dir<0);ctx.restore();
+  sprite(foeIcon(m.type),0,0,w,w,m.dir<0,pose);ctx.restore();
+  if(pose&&prefs.quality&&m.type===5&&pose.wind>0){
+    const c=bossOf(state.level).color;
+    for(let i=0;i<3;i++){
+      const a=i*TAU/3+state.clock*4;
+      spark(x+Math.cos(a)*w*.45,cy+Math.sin(a)*w*.39,pose.wind*6,c);
+    }
+  }
+  if(pose&&prefs.quality===2&&!flying&&m.dist>40&&['heavy','run','gallop'].includes(Motion.types.get(foeIcon(m.type)))){
+    const dust=(pose.phase/Math.PI)%1;
+    if(dust<.44){
+      ctx.save();ctx.globalAlpha=(.44-dust)*1.25;
+      ellipse(x-m.dir*w*(.23+.46*dust),y-6*dust,1+9*dust,1+5*dust,'#fff2bf');ctx.restore();
+    }
+  }
   if(m.guard>0)ellipse(x,cy,w*.49,w*.49,'#ffd56a33',gold,1.5);
   if(m.haste>0)spark(x-w*.4,y-8,6,'#ffbc52');
   if(m.venom>0)ellipse(x-9,cy-9,4,5,'#91df20','#efffac');
@@ -465,8 +479,12 @@ function field(){
   s.towers.forEach((t,i)=>{if(!t)pad(i);else order.push({t,i,y:t.y})});
   for(const m of s.monsters)if(m.hp>0)order.push({m,y:m.y});
   order.sort((a,b)=>a.y-b.y);
-  for(const item of order)item.t?tower(item.t,item.i):monster(item.m);
-  ranger();for(const b of s.bolts)projectile(b);
+  if(s.hero.life>0||s.hero.fallen>0){
+    const index=order.findIndex(item=>item.y>s.hero.y);
+    order.splice(index<0?order.length:index,0,{hero:true});
+  }
+  for(const item of order)item.hero?ranger():item.t?tower(item.t,item.i):monster(item.m);
+  for(const b of s.bolts)projectile(b);
   drawEffects();
   if(prefs.quality&&!prefs.calm){ambient(s.level===1,s.level===0?13:25);weather(r.chapter);storm()}
   if(flash>0||frost>0){

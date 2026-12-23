@@ -23,3 +23,11 @@ for(const [i,r] of Realms.entries()){
 }
 assert.deepEqual([T.radius(0),T.radius(1)],[108,145]);
 console.log('All field limits, placement previews, trap snapping and resumed waves passed');
+const {Enemies,Bosses}=require('../app/assets/world.js');
+const vm=require('node:vm'),fs=require('node:fs');
+const types=vm.runInNewContext(fs.readFileSync('app/assets/motion.js','utf8')+'; Motion.types');
+for(const [k,e] of Enemies.entries())if(k!==5)assert(types.has(e.icon??k+6));
+for(const boss of Bosses)assert(types.has(boss.icon));
+for(let cell=0;cell<16;cell++)assert(types.has(cell+60));
+assert.equal(types.size,62);
+console.log('Motion profiles verified for 40 enemies, 6 bosses and 16 hero costumes');
