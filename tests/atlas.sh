@@ -5,6 +5,6 @@ set -euo pipefail
 script="$(mktemp)"
 trap 'rm -f "$script"' EXIT
 # Keep legacy device gestures aligned with the dedicated battle info strip.
-sed -e 's/^tap 154 445$/tap 154 428/' -e 's/^tap 175 550$/tap 206 1232\ntap 460 1154/' \
+sed -e '/^snap home$/r tests/wait-home.sh' -e 's/^tap 154 445$/tap 154 428/' -e 's/^tap 175 550$/tap 206 1232\ntap 460 1154/' \
     -e 's/^tap 530 1112$/tap 153 302\ntap 460 1154/' device/smoke.sh > "$script"
 bash "$script"
