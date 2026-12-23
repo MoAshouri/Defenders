@@ -332,7 +332,7 @@ class Battle {
     const price=this.stats(t.type,t.level).price;
     if(s.gold<price)return false;
     s.gold-=price;t.paid+=price;t.level++;t.cd=0;
-    this.emit('build',t.x,t.y,'#ffd661');
+    this.emit('upgrade',t.x,t.y,'#ffd661');
     return true;
   }
   sell(slot){

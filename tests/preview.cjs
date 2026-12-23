@@ -91,6 +91,7 @@ const {chromium} = require('playwright-core');
     assert.deepEqual(frames.slice(0,6),[6,7,8,9,10,44]);
     assert.equal(new Set(frames).size,41);
     assert(frames.every(n=>n>=0&&n<60));
+    await wait(()=>Sound.hasFoley());
     await wait(()=>Sound.hasScore()&&Sound.current()==='crown');
     await tap('hero');await page.touchscreen.tap(198,394);await wait(()=>state.hero.life>0);
     assert(await page.evaluate(()=>state.hero.life>0));

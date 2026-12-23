@@ -5,7 +5,9 @@
   <img alt="Shattered Crown" src="docs/crown.jpg" width="182">
 </div>
 
-# Defenders 2.9.6 • Legends
+# Defenders 2.9.7 • Legends
+
+2.9.7 — Mix 24 local sound cuts with positional battle audio. Limit overlapping hits, prioritize warnings and speech, and separate music from the effects bus.
 
 2.9.6 — Refine the bilingual menus, campaign, hero portraits and reward screens. Tie skill availability to the real training rule and keep the controls still.
 
@@ -90,7 +92,7 @@ Keep full health at every keep for three stars or at least 60% for two. Sand Tom
 
 ## Android
 
-Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Legends has version code 296. Uninstalling an older test APK is necessary when its certificate differs, and removes local progress. Store updates must use the same release certificate and a higher version code.
+Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Legends has version code 297. Uninstalling an older test APK is necessary when its certificate differs, and removes local progress. Store updates must use the same release certificate and a higher version code.
 
 SHA-256 of the public certificate
 

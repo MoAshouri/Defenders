@@ -279,14 +279,14 @@ function burst(x,y,color,count=7,velocity=120){
   }
 }
 function eventFx(kind,x,y,a,b,c){
-  if(kind!=='warn'&&(kind!=='arc'||!c))Sound.play(kind,a);
+  if(kind!=='warn'&&(kind!=='arc'||!c))Sound.play(kind,a,(x-512)/1024);
   if(!prefs.calm&&prefs.quality){
     if((kind==='impact'&&(a===1||a===2))||kind==='meteor'){
       effect('fragments',x,y,.47,{r:b||224,ice:a===2,spin:Math.random()*TAU});
       if(a!==2&&a!==11)effect('scorch',x,y,1.7);
     }
     if(kind==='kill')effect('fall',x,y,b===5?.78:.38,{id:b,dir:c});
-    if(kind==='build')effect('raise',x,y,.38);
+    if(kind==='build'||kind==='upgrade')effect('raise',x,y,.38);
   }
   switch(kind){
     case 'ambush':inform(tr('کمین در مسیر ','Ambush in lane ')+num(a+1));Sound.play('deny');break;
@@ -296,7 +296,7 @@ function eventFx(kind,x,y,a,b,c){
       effect('ring',x,y,.42,{r:133,mix:a,color:'#e6b5ff'});
       inform(name(Fusions[a][2]),.95);break;
     case 'evolve':shake=3;effect('ring',x,y,.64,{r:146,color:gold});burst(x,y-60,a,24,235);break;
-    case 'build':burst(x,y-60,a,16,190);effect('ring',x,y,.5,{r:80,color:a});break;
+    case 'upgrade':case 'build':burst(x,y-60,a,16,190);effect('ring',x,y,.5,{r:80,color:a});break;
     case 'shot':
       if(a===1&&!prefs.calm&&prefs.quality)effect('smoke',x,y,.39,{dir:b||1,level:c||1});
       break;
@@ -848,7 +848,7 @@ canvas.addEventListener('pointerup',e=>{
       const i=closest(...unproject(x,y));if(i>=0&&!state.towers[i])tryBuild(i,+d.button.slice(4));else{clearChoice();inform(tr('یک جای خالی برای برج انتخاب کن','Pick an empty tower site'))}
       return;
     }
-    if(b&&b.id===d.button){Sound.play('tap');b.action()}
+    if(b&&b.id===d.button){Sound.play('tap');b.action();Sound.options()}
     return;
   }
   if(interactive()&&y>=fieldTop&&y<=dock&&d.y0>=fieldTop&&d.y0<=dock)onMap(...unproject(x,y));

@@ -55,7 +55,7 @@ function lootPage(p,v,y,h){
   button('chest',65,y+h-116,290,50,tr('باز کردن صندوق  ','Open chest  ')+num(p.boxes),()=>{
     if(t<1)return;
     const loot=Treasury.open(p);if(!loot)return Sound.play('deny');
-    v.loot=loot;v.at=time;v.item=loot[0];v.grade=loot[1];keep(true);
+    v.loot=loot;v.at=time;v.item=loot[0];v.grade=loot[1];write('options',prefs);Sound.play('chest');
   },p.boxes?'orange':'dark',18);
   label(tr('قوی‌ترین وسیلهٔ تازه خودکار تجهیز می‌شود','Stronger loot equips automatically'),210,y+h-32,14,aqua,340);
 }
