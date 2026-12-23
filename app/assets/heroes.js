@@ -72,7 +72,7 @@ const Champions=(()=>{
     const foes=s.monsters.filter(n=>n.hp>0).sort((a,b)=>b.hp-a.hp);
     if(s.phase!=='fight'||h.energy<100||h.life<=0||!foes.length)return false;
     h.energy=0;
-    if(k===1){s.castles=s.castles.map(v=>Math.min(s.secret&&b.realm.chapter===2?12:20,v+3));s.hp=Math.min(...s.castles);h.health=h.max}
+    if(k===1){s.castles=s.castles.map(v=>Math.min(b.keepLimit(),v+3));s.hp=Math.min(...s.castles);h.health=h.max}
     if(k===4)h.bones=5;
     for(const [i,n] of foes.entries()){
       if(k===2)burn(n,p*3);

@@ -52,7 +52,8 @@ const Fieldcraft=(()=>{
     for(const t of s.traps)if(t.lane===0&&t.d>k.a&&t.d<k.z)Object.assign(t,position(b.path,k.a),{d:k.a});
     b.emit('collapse',k.x,k.y);return true;
   }
-  function place(b,x,y,kind){
+  const radius=kind=>kind?145:108;
+  function site(b,x,y,kind){
     const s=b.data,cost=kind===0?32:44;
     if(!['prep','fight'].includes(s.phase)||s.gold<cost||s.traps.length>=6||![0,1].includes(kind))return false;
     let best,near=88;
@@ -63,7 +64,12 @@ const Fieldcraft=(()=>{
       }
     });
     if(!best||s.traps.some(t=>Math.hypot(t.x-best.x,t.y-best.y)<70))return false;
-    s.gold-=cost;s.traps.push(best);return true;
+    return best;
+  }
+  function place(b,x,y,kind){
+    const best=site(b,x,y,kind);
+    if(!best)return false;
+    b.data.gold-=kind?44:32;b.data.traps.push(best);return true;
   }
   function trigger(b){
     const s=b.data;
@@ -71,7 +77,7 @@ const Fieldcraft=(()=>{
       const t=s.traps[i],around=m=>Math.hypot(m.x-t.x,m.y-t.y);
       if(!s.monsters.some(m=>m.hp>0&&around(m)<42))continue;
       s.traps.splice(i,1);
-      for(const m of s.monsters)if(m.hp>0&&around(m)<(t.kind?145:108)){
+      for(const m of s.monsters)if(m.hp>0&&around(m)<radius(t.kind)){
         if(t.kind)m.frozen=Math.max(m.frozen,m.type===5?.9:3.75);
         b.damage(m,(t.kind?30:155)+s.wave*(t.kind?7:29),17);
       }
@@ -84,6 +90,6 @@ const Fieldcraft=(()=>{
     return s.phase==='fight'&&s.sent===s.queue.length&&s.monsters.length>0&&
       s.wave<b.realm.waves&&!gift(s)&&!s.monsters.some(m=>m.type===5);
   }
-  return {bridge,sky,collapse,place,trigger,canRush,gift};
+  return {bridge,sky,collapse,site,radius,place,trigger,canRush,gift};
 })();
 if(typeof module!=='undefined')module.exports=Fieldcraft;

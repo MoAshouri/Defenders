@@ -5,7 +5,9 @@
   <img alt="Shattered Crown" src="docs/crown.jpg" width="182">
 </div>
 
-# Defenders 2.9.0 • Legends
+# Defenders 2.9.1 • Legends
+
+2.9.1 — Battle controls, accurate placement and keep health, unified campaign results and rewards.
 
 [Android builds](https://github.com/MoAshouri/Defenders/actions/workflows/android.yml) · [Archived 2.0.0 release](https://github.com/MoAshouri/Defenders/releases/tag/v2.0.0)
 
@@ -78,7 +80,7 @@ Keep all 20 hearts for three stars or at least 12 for two. Preferences, records 
 
 ## Android
 
-Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Legends has version code 290. Uninstalling an older test APK is necessary when its certificate differs, and removes local progress. Store updates must use the same release certificate and a higher version code.
+Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Legends has version code 291. Uninstalling an older test APK is necessary when its certificate differs, and removes local progress. Store updates must use the same release certificate and a higher version code.
 
 SHA-256 of the public certificate
 

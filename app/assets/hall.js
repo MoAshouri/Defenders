@@ -13,9 +13,11 @@ function gainXP(outcome){
   const h=state.hero;
   const n=Math.max(1,state.cleared-(state.rewardWave??state.cleared-1));
   state.rewardWave=state.cleared;
+  const old=prefs.xp[h.id],p=prefs.profile,before=[p.boxes,p.dust,p.xp];
   Treasury.award(prefs.profile,outcome==='won',n,state.rewardBonus||0);
   const value=13*(n-1)+(outcome==='won'?65:13);
   prefs.xp[h.id]=Math.min(2900,prefs.xp[h.id]+value);h.xp=prefs.xp[h.id];
+  if(outcome==='won')return {boxes:p.boxes-before[0],dust:p.dust-before[1],xp:p.xp-before[2],hero:h.xp-old};
 }
 function openHall(){
   heroTab=prefs.active;returnPage=page;page='hall';overlay='';
@@ -37,7 +39,8 @@ function hall(){
   const base=H-303,mid=(base+70)/2,sz=Math.min(210,base-251);
   const top=Math.min(mid-45,base-164-sz*.5);
   ctx.save();rounded(16,87,388,base-97,23);ctx.clip();
-  ctx.drawImage(images.banner,16,87,388,base-97);
+  const img=images.banner,scale=Math.max(388/img.width,(base-97)/img.height);
+  ctx.drawImage(img,210-img.width*scale/2,87+(base-97-img.height*scale)*.5,img.width*scale,img.height*scale);
   ctx.fillStyle=grad(87,base-10,['#0312279a','#13274b85','#031329','#031329']);ctx.fillRect(16,87,388,base-97);
   glow(210,top,160,hue+'99');
   for(let j=0;j<14;j++){
@@ -82,10 +85,10 @@ function commandButton(sy){
   });
   const col=Heroes.roster[h.id][1];
   if(active){
-    const y=fieldTop+6;
-    rect(6,y,48,42,12,'#051932eb',h.energy>=100?gold:col,1.6);
-    star(30,y+14,11,h.energy>=100);label(num(Math.floor(h.energy))+tr('٪','%'),30,y+32,12,gold,41);
-    hit('ultimate',6,y,48,42,()=>{
+    const y=sy+2;
+    rect(205,y,46,44,12,'#051932eb',h.energy>=100?gold:col,1.6);
+    star(228,y+14,11,h.energy>=100);label(num(Math.floor(h.energy))+tr('٪','%'),228,y+32,12,gold,41);
+    hit('ultimate',205,y,46,46,()=>{
       if(battle.ultimate())save();
       else inform(name(Heroes.roster[h.id][6])+'  '+num(Math.floor(h.energy))+tr('٪','%'));
     });

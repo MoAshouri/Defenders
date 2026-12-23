@@ -12,6 +12,7 @@ node tests/legends.cjs
 node tests/rewards.cjs
 node tests/tactics.cjs
 node tests/chronicle.cjs
+node tests/polish.cjs
 node --check app/assets/game.js
 node --check app/assets/sound.js
 mkdir -p out/{assets,classes,dex,res/drawable-nodpi}
@@ -20,7 +21,7 @@ cp -r art out/assets/
 cp art/crest.png out/res/drawable-nodpi/crest.png
 "$bt/aapt2" compile --dir out/res -o out/res.zip
 "$bt/aapt2" link --manifest app/AndroidManifest.xml -I "$android" -A out/assets \
-    --min-sdk-version 26 --target-sdk-version 35 --version-code "${VERSION_CODE:-290}" \
+    --min-sdk-version 26 --target-sdk-version 35 --version-code "${VERSION_CODE:-291}" \
     -o out/package.apk out/res.zip
 javac -encoding UTF-8 --release 8 -classpath "$android" -d out/classes app/MainActivity.java
 jar cf out/classes.jar -C out/classes .

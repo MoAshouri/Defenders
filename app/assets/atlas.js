@@ -116,7 +116,7 @@ function cardSelect(){
     ellipse(x+22,y+22,16,16,'#0a1a31',gold,1.6);label(num(i+1),x+22,y+22,15,white);
     rect(x+w-82,y+8,74,25,11,'#08172ae6','#ffffff69');
     for(let k=0;k<3;k++)star(x+w-66+k*21,y+21,9.3,power>k);
-    label(name(r.name),x+77,y+h-50,17,white,133);
+    label(name(r.name),x+77,y+h-50,17,white,w-44);
     ellipse(x+w-25,y+h-40,18,18,'#4b290f','#ecc26a',2);
     ellipse(x+w-25,y+h-42,16,16,grad(y+h-57,y+h-26,['#ffe16a','#f4831f']));
     path([[x+w-30,y+h-50],[x+w-18,y+h-42],[x+w-30,y+h-34]],white);
@@ -234,7 +234,7 @@ function evolution(){
   const t=state.towers[slot],cost=artCost(t.type),y=H/2-241;
   panel(17,y,386,482);
   label(name(Towers[t.type].name)+'   |   '+tr('تکامل','Evolution'),210,y+39,22,gold);
-  label(tr('یک مسیر دائمی برای این برج','Choose one permanent path'),210,y+72,15,aqua);
+  label(state.gold<cost?tr('برای تکامل سکهٔ بیشتری لازم داری','Earn more gold to evolve'):tr('یک مسیر دائمی برای این برج','Choose one permanent path'),210,y+72,15,state.gold<cost?'#ffac91':aqua);
   for(let i=1;i<=3;i++){
     const [title,tip]=artFor(t.type,i),py=y+99+(i-1)*102;
     const affordable=state.gold>=cost;
@@ -245,8 +245,7 @@ function evolution(){
     label(name(tip),242,py+59,14,white,254);
     coin(320,py+25,8);label(num(cost),350,py+25,15,affordable?gold:'#ff9481',40);
     hit('path'+i,35,py,350,90,()=>{
-      overlay='';
-      if(battle.evolve(slot,i))save();else noGold()
+      if(battle.evolve(slot,i)){overlay='';save()}else noGold()
     });
   }
   button('cancel',65,y+412,290,45,tr('بازگشت','Back'),()=>overlay='','dark');
@@ -296,15 +295,15 @@ function faceOff(){
   ctx.restore();
   hit('skip',0,0,W,H,()=>{introUntil=0});
 }
-function healthBar(m,sy){
+function healthBar(m,sy,x=207,w=205){
   const o=bossOf(state.level),c=o.color;
-  const text=m.cast>0?name(o.skill)+'   '+num(Math.ceil(m.cast)):name(o.name);
-  rect(207,sy,205,49,11,'#21152b',m.cast>0?'#ff8b67':c,1.5);
-  label(text,280,sy+15,14,m.cast>0?'#ffb997':white,133);
-  label(['I','II','III'][m.rank-1],381,sy+15,16,c,34);
-  rect(217,sy+29,185,12,5,'#4e2836');
+  const cue=castCue(m),text=cue?name(o.skill)+'   '+num(Math.ceil(cue)):name(o.name);
+  rect(x,sy,w,49,11,'#21152b',cue?'#ff8b67':c,1.5);
+  label(text,x+(w-31)/2,sy+15,14,cue?'#ffb997':white,w-44);
+  label(['I','II','III'][m.rank-1],x+w-19,sy+15,16,c,34);
+  rect(x+10,sy+29,(w-20),12,5,'#4e2836');
   const hp=Math.max(0,Math.min(1,m.hp/m.max));
-  if(hp>0)rect(217,sy+29,185*hp,12,5,grad(sy+29,sy+41,['#ffca6c','#fc5543','#d72748']));
-  for(const split of [278,340])path([[split,sy+28],[split,sy+42]],'#391a30',2);
-  if(m.cast>0)rect(217,sy+44,185*Math.min(1,m.cast/1.25),3,1,gold);
+  if(hp>0)rect(x+10,sy+29,(w-20)*hp,12,5,grad(sy+29,sy+41,['#ffca6c','#fc5543','#d72748']));
+  for(const split of [x+10+(w-20)/3,x+10+2*(w-20)/3])path([[split,sy+28],[split,sy+42]],'#391a30',2);
+  if(cue)rect(x+10,sy+44,(w-20)*Math.min(1,cue/1.25),3,1,gold);
 }

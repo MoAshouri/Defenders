@@ -305,6 +305,8 @@ class Battle {
     m.hp=0;this.emit('leak',m.x,m.y,loss);
 
   }
+  keepLimit(){return Story.keepLimit(this.data,this.realm.chapter)}
+  remaining(){const s=this.data;return s.monsters.length+s.queue.length-s.sent+(s.ambush?2:0)}
   stats(type,level=1,branch=0){
     const t=Towers[type],p=this.data.perks,sky=Tactics.sky(this.data,this.realm.chapter);
     const boost=type===3&&sky.rain?1.32:(type===8&&sky.night||type===7&&!sky.night)?1.25:1;
@@ -351,6 +353,7 @@ class Battle {
     s.phase='fight';s.wave++;s.sent=0;s.delay=.14;
     s.queue=Story.waves(s,this.realm.chapter,wavePlan(s.level,s.wave));
     s.ambush=(s.secret&&this.realm.chapter===3||s.wave>2&&s.wave!==this.realm.waves&&(s.wave+s.level)%4===0)?Math.floor(s.queue.length*.56):0;
+    s.waveTotal=this.remaining();
     this.emit('wave',0,0,s.wave);
     return true;
   }
@@ -358,7 +361,7 @@ class Battle {
     const s=this.data;
     if(s.phase!=='gift'||!Relics[i])return;
     s.perks[i]++;s.phase='prep';
-    if(i===2){s.gold+=220;s.castles=s.castles.map(h=>Math.min(s.secret&&this.realm.chapter===2?12:20,h+4));s.hp=Math.min(...s.castles)}
+    if(i===2){s.gold+=220;s.castles=s.castles.map(h=>Math.min(this.keepLimit(),h+4));s.hp=Math.min(...s.castles)}
   }
   spawn(type,lane=this.laneFor(Math.max(0,this.data.sent-1))){
     const s=this.data,e=Enemies[type];

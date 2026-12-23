@@ -36,10 +36,11 @@ const Chronicle=(()=>{
     p.portals??=modes.map(()=>zones.map(()=>0));
     p.discovered??=p.stars.map(n=>n>0);
   }
+  const keepLimit=(s,chapter)=>s.secret&&chapter===2?12:20;
   function apply(b,difficulty,secret){
     const s=b.data;
     s.difficulty=difficulty;s.secret=secret;s.rewardBonus=difficulty+Number(secret);
-    if(secret&&b.realm.chapter===2){s.castles.fill(12);s.hp=12}
+    if(secret&&b.realm.chapter===2){s.hp=keepLimit(s,b.realm.chapter);s.castles.fill(s.hp)}
   }
   function victory(p,s,chapter,stars){
     if(s.secret){
@@ -56,6 +57,6 @@ const Chronicle=(()=>{
     if(s.secret&&chapter===0)plan.unshift(1,1);
     return plan;
   }
-  return {text,zones,modes,init,apply,victory,health,pace,waves};
+  return {keepLimit,text,zones,modes,init,apply,victory,health,pace,waves};
 })();
 if(typeof module!=='undefined')module.exports=Chronicle;

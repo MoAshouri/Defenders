@@ -116,7 +116,7 @@ function roadSigns(){
     const x=X(px),y=Y(py+83),hp=s.castles[i];
     rect(x-34,y-8,68,16,8,'#0d162a','#ffd683',1.25);
     heart(x-23,y,5.5);rect(x-13,y-3,41,6,3,'#462433');
-    if(hp>0)rect(x-13,y-3,41*hp/20,6,3,hp>8?'#62e589':'#ff7162');
+    if(hp>0)rect(x-13,y-3,41*hp/battle.keepLimit(),6,3,hp>battle.keepLimit()*.4?'#62e589':'#ff7162');
   });
 }
 function weather(zone){
@@ -187,8 +187,9 @@ function storm(){
 function siege(){
   battle.realm.keeps.forEach(([px,py],i)=>{
     const x=X(px),y=Y(py),hp=state.castles[i],clock=prefs.calm?0:time;
-    if(hp===20)return;
-    const damage=hp<=6?3:hp<=13?2:1;
+    const ratio=hp/battle.keepLimit();
+    if(ratio>=1)return;
+    const damage=ratio<=.3?3:ratio<=.65?2:1;
     for(let j=0;j<damage;j++){
       const u=x+[-19,20,0][j],v=y-[14,20,35][j];
       path([[u-5,v-12],[u+2,v-5],[u-3,v-2],[u+4,v+5]],'#291527',2.5);
@@ -262,7 +263,7 @@ function tacticsMenu(){
     relicArt([12,9,13][i],82,yy+35,55);
     label(title,212,yy+20,17,white,183);
     label([tr('آسیب گروهی روی مسیر','Blast a pack'),tr('توقف گروهی روی مسیر','Freeze a group'),tr('مسیر اول طولانی‌تر می‌شود','Detour on the first lane')][i],217,yy+49,13,white,187);
-    if(!used){coin(325,yy+34,8);label(num(cost),351,yy+34,15,gold,32)}
+    if(!used){coin(325,yy+34,8);label(num(cost),351,yy+34,15,s.gold<cost?'#ff9383':gold,32)}
     else label(i===2?tr('خراب','Gone'):tr('پر','Full'),339,yy+35,15,aqua,54);
     hit('tool'+i,40,yy,340,77,()=>{
       if(used||s.gold<cost)return Sound.play('deny');

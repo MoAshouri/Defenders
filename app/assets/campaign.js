@@ -163,6 +163,7 @@ function launchBrief(){start(chart.stage,null,prefs.difficulty,chart.secret)}
 function storyPanel(ending){
   buttons.length=0;ctx.fillStyle='#020b20cf';ctx.fillRect(0,0,W,H);
   const i=ending?state.level:chart.stage,r=Realms[i],c=r.chapter,y=H/2-270;
+  const age=prefs.calm?2:time-victoryAt;
   const secret=ending?state.secret:chart.secret,d=ending?state.difficulty:prefs.difficulty;
   const locked=secret&&tally(c)<3;
   const resume=saved&&saved.level===i&&!!saved.secret===secret&&(saved.difficulty||0)===d;
@@ -180,20 +181,41 @@ function storyPanel(ending){
   if(ending){
     glow(210,top+87,144,'#ffb33fc4');
     heroArt(id,210,top+86+bob,161,Heroes.rank(prefs.xp[id]));
-    for(let n=0;n<3;n++)star(210+43*(n-1),top+166-(n===1?10:0),20,n<starsWon());
+    for(let n=0;n<3;n++){
+      const t=Math.min(1,Math.max(0,(age-.12-.19*n)*4.8)),on=n<starsWon()&&t>0;
+      const x=210+49*(n-1),y=top+164-(n===1?9:0);
+      if(on)glow(x,y,33,'#ffbe41a0');
+      star(x,y,21+(on?7*Math.sin(t*Math.PI):0),on);
+    }
   }else if(secret)relicArt(15,210,top+86+bob,148);
   else{
     heroArt(id,104,top+103+bob,124,Heroes.rank(prefs.xp[id]));
     sprite(bossOf(i).icon,302,top+94-bob,151,154,true);
   }
   ctx.restore();rect(35,top,350,193,15,'',Chapters[c][3],1.6);
-  label(ending?name(Heroes.roster[id][0]):secret?tr('قانون این چالش','Challenge rule'):name(bossOf(i).name),210,y+315,17,secret?'#e6afff':gold,343);
-  label(name(ending?Chronicle.text[c][2]:secret?Chronicle.zones[c][1]:Chronicle.text[c][0]),210,y+346,16,white,344);
   if(ending){
-    label(tr('صندوق پیروزی  ','Chests  ')+num(1+state.rewardBonus)+'   •   '+name(Chronicle.modes[d]),210,y+393,17,aqua);
-    button('results',59,y+444,302,60,tr('نتیجهٔ نبرد','Battle results'),()=>overlay='','green',19);
+    const next=!secret&&i+1<Realms.length;
+    const line=secret?name(Chronicle.zones[c][1]):!next||Realms[i+1].chapter!==c?name(Chronicle.text[c][2]):
+      tr('مقصد بعدی   •   ','Next stop   •   ')+name(Realms[i+1].name);
+    label(line,210,y+307,15,white,348);
+    label(name(Heroes.roster[id][0])+'   •   '+tr('موج ','Waves ')+num(state.cleared)+'    •    '+tr('شکار ','Kills ')+num(state.kills),210,y+334,14,aqua,332);
+    if(age<.82){
+      label(tr('برای نمایش پاداش لمس کن','Tap for rewards'),210,y+438,17,gold);
+      hit('reveal',0,0,W,H,()=>victoryAt=time-2);return;
+    }
+    const a=payout;
+    if(a){
+      label(num(a.boxes)+tr(' صندوق',' chests')+'   •   '+num(a.dust)+tr(' تکه',' shards')+'   •   '+num(a.hero)+tr(' تجربهٔ قهرمان',' hero XP'),210,y+361,15,gold,340);
+      label(name(Chronicle.modes[d])+'   •   '+num(a.xp)+tr(' تجربهٔ بازیکن',' player XP'),210,y+384,13,aqua,340);
+    }
+    if(next)button('advance',45,y+404,330,52,tr('مرحلهٔ بعد','Next battlefield'),()=>start(i+1,null,d),'green',20);
+    else button('stages',45,y+404,330,52,tr('انتخاب مرحله','Campaign'),select,'green',19);
+    button('next',45,y+469,175,45,tr('ادامهٔ بی‌پایان','Endless mode'),()=>{state.endless=true;state.phase='prep';save()},'blue',16);
+    button('home',230,y+469,145,45,tr('منوی اصلی','Main menu'),mainMenu,'dark',16);
     return;
   }
+  label(secret?tr('قانون این چالش','Challenge rule'):name(bossOf(i).name),210,y+315,17,secret?'#e6afff':gold,343);
+  label(name(secret?Chronicle.zones[c][1]:Chronicle.text[c][0]),210,y+346,16,white,344);
   if(locked){
     label(tr('سه ستاره در این سرزمین جمع کن','Earn three stars in this realm'),210,y+388,16,gold);
     button('closeBrief',61,y+444,298,58,tr('بازگشت','Back'),()=>overlay='','blue',18);
