@@ -116,7 +116,12 @@ const paints={
 function tile(x,y,w,h,style,r=12,hot=false){
   const a=paints[style];rect(x,y+3,w,h,r,a[3],'#030e25',2.5);
   rect(x,y,w,h-1,r,grad(y,y+h,a.slice(0,3)),hot?'#fffbb8':a[4],hot?3:1.6);
-  rect(x+4,y+3,w-8,Math.min(14,h*.38),r-3,grad(y,y+17,['#ffffff42','#ffffff00']));
+  if(w>75&&h>=36){
+    rect(x+3,y+3,w-6,h-7,r-2,'',grad(y,y+h,['#fffef394','#ffffff0a','#01081b59']),1);
+    path([[x+r,y+h-4],[x+w-r,y+h-4]],'#0a112329',1.8);
+  }
+  rect(x+4,y+3,w-8,Math.min(14,h*.38),Math.max(1,r-3),grad(y,y+17,['#ffffff3b','#ffffff00']));
+  if(hot)rect(x+1,y+1,w-2,h-3,r,'#17081635');
 }
 function hit(id,x,y,w,h,action){
   buttons.push({id,x,y,w,h,action});
@@ -124,7 +129,10 @@ function hit(id,x,y,w,h,action){
 function button(id,x,y,w,h,txt,action,style='blue',size=18){
   const down=pressed===id;const yy=y+(down?2:0);
   tile(x,yy,w,h-(down?2:0),style,Math.min(14,h*.26),down);
-  label(txt,x+w/2,yy+h/2,size,white,w-14);
+  if(txt==='‹'||txt==='›'){
+    const d=txt==='‹'?-1:1,c=x+w/2,m=yy+h/2;
+    path([[c-d*4,m-8],[c+d*4,m],[c-d*4,m+8]],white,3);
+  }else if(txt)label(txt,x+w/2,yy+h/2,size,white,w-14);
   hit(id,x,y,w,h+4,action);
 }
 function glow(x,y,r,col){
@@ -135,6 +143,7 @@ function spark(x,y,r,c){
   path([[x,y-r],[x+r*.19,y-r*.17],[x+r*.7,y],[x+r*.17,y+r*.16],[x,y+r],[x-r*.16,y+r*.17],[x-r*.7,y],[x-r*.17,y-r*.17]],c);
 }
 function ambient(snow=false,count=28){
+  if(prefs.calm||!prefs.quality)return;
   ctx.save();
   for(let i=0;i<count;i++){
     const u=i*37.84+time*(.48+i%3*.19);
@@ -155,10 +164,21 @@ function speaker(x,y){
 }
 
 function guide(backTo){guideReturn=backTo;guidePage=guideSheet=0;page='guide';overlay=''}
+function backdrop(img,x,y,w,h,focus=.5){
+  const k=Math.max(w/img.width,h/img.height),sw=w/k,sh=h/k;
+  ctx.drawImage(img,(img.width-sw)/2,(img.height-sh)*focus,sw,sh,x,y,w,h);
+}
+function filigree(cx,cy,width,col='#dbb364'){
+  for(const d of [-1,1]){
+    path([[cx+9*d,cy],[cx+d*(width-5),cy]],col+'89',1);
+    path([[cx+d*9,cy],[cx+d*24,cy-1.6],[cx+d*42,cy],[cx+d*24,cy+1.6]],col);
+  }
+  path([[cx-5,cy],[cx,cy-4],[cx+5,cy],[cx,cy+4]],col);
+}
 function sceneBase(title,back){
-  ctx.drawImage(images.cover,0,0,W,H);
-  ctx.fillStyle='#03162acb';ctx.fillRect(0,0,W,H);
-  ambient();label(title,210,55,27,gold,260);
+  backdrop(images.cover,0,0,W,H,.95);
+  ctx.fillStyle=grad(0,H,['#031027f9','#091d38c7','#020e20ed']);ctx.fillRect(0,0,W,H);
+  ambient(false,17);label(title,210,45,26,gold,258);filigree(210,73,125);
   button('back',16,31,48,43,'',back,'dark');
   path([[45,43],[35,53],[45,63]],white,3.8);
 }
@@ -201,12 +221,14 @@ function guideView(){
   list.forEach(([n,desc,id,pair],i)=>{
     const y=166+i*step;
     rect(16,y,388,step-7,13,'#09203eea','#487199',1.5);
+    const size=Math.min(step-14,70);
+    ellipse(60,y+step/2-4,38,Math.min(36,step*.41),'#04122592','#53799688');
     if(pair!==undefined){
-      sprite(id,41,y+step/2-5,44,step-14);
-      sprite(pair,80,y+step/2-5,44,step-14);
-    }else sprite(id,60,y+step/2-5,70,step-14);
+      sprite(id,41,y+step/2-5,44,Math.min(48,size));
+      sprite(pair,80,y+step/2-5,44,Math.min(48,size));
+    }else sprite(id,60,y+step/2-5,size,size);
     const x=prefs.fa?384:106,a=prefs.fa?'right':'left';
-    label(name(n),x,y+step*.29,18,gold,272,a);
+    label(name(n),x,y+step*.255,18,gold,272,a);
     const info=name(desc);
     ctx.font='600 14px Royal, sans-serif';
     if(ctx.measureText(info).width>272){
@@ -712,7 +734,7 @@ function modal(){
   }else if(mode==='pause'){
     const y=H/2-239;
     panel(34,y,352,478);
-    label(tr('توقف نبرد','PAUSED'),210,y+48,27,gold);
+    label(tr('توقف نبرد','PAUSED'),210,y+42,27,gold);filigree(210,y+64,115);
     label(name(battle.realm.name)+'   •   '+name(Chronicle.modes[state.difficulty]),210,y+82,16,aqua,310);
     button('unpause',64,y+114,292,55,tr('ادامه','RESUME'),()=>overlay='','green',21);
     button('options',64,y+187,292,43,tr('تنظیمات','Settings'),()=>overlay='settings','purple');
@@ -736,7 +758,9 @@ function modal(){
   }else{
     const y=H/2-225,cause=state.breach;
     panel(32,y,356,450);
-    sprite(foeIcon(cause?.type??5),210,y+43,109,110);
+    glow(210,y+66,89,'#ff553c8c');
+    sprite(foeIcon(cause?.type??5),210,y+58,94,94);
+    filigree(210,y+147,112,'#ffae79');
     label(tr('سقوط قلعه','DEFEAT'),210,y+126,30,'#ff9874');
     label(name(state.secret?Chronicle.zones[battle.realm.chapter][0]:battle.realm.name),210,y+166,18,aqua);
     label(tr('موج کامل ','Waves ')+num(state.cleared)+'    •    '+tr('شکار ','Kills ')+num(state.kills),210,y+201,16);

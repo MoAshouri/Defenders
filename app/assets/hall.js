@@ -54,8 +54,10 @@ function hall(){
   heroArt(i,210,top,sz,lv,{phase:time*2,gait:0,t:time});
   rect(29,102,84,31,13,'#0a1c32',gold);
   label(tr('سطح ','Lv. ')+num(lv),71,118,15,gold,72);
+  if(i===prefs.active)rect(317,102,77,31,13,'#0e3525','#84e4a4');
   if(i===prefs.active)label(tr('فعال','Active'),356,119,15,'#b3ff93',75);
   const y=base-137;
+  rect(23,y-21,374,143,15,grad(y-21,y+110,['#0411238a','#06152af5']));
   label(name(n),210,y,24,gold,295);
   label(name(skills),210,y+30,14,white,354);
   label(tr('قدرت ویژه  ','Ultimate  ')+name(ultimate),210,y+56,16,hue,332);
@@ -66,7 +68,9 @@ function hall(){
     const x=19+k%4*97,yy=base+Math.floor(k/4)*83,col=Heroes.roster[k][1];
     rect(x,yy,90,77,13,grad(yy,yy+78,[col+(i===k?'ae':'4b'),'#071932']),i===k?gold:'#42708e',i===k?2.8:1);
     heroArt(k,x+45,yy+32,58,Heroes.rank(prefs.xp[k]));
-    label(name(Heroes.roster[k][0]),x+45,yy+65,12,white,81);
+    rect(x+3,yy+54,84,20,8,'#031229ce');
+    label(name(Heroes.roster[k][0]),x+45,yy+64,12,white,81);
+    if(k===prefs.active)star(x+11,yy+12,7);
     hit('pick'+k,x,yy,90,77,()=>{heroTab=k;Sound.voice(k)});
   }
   label(tr('انتخاب برای نبرد تازه','Applies to new battles'),210,H-108,14,aqua);

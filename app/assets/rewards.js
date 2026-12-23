@@ -55,16 +55,19 @@ const Treasury=(()=>{
     p.worn[k]=r;return true;
   }
   const points=(p,id,lv)=>lv-p.skills[id].reduce((a,b)=>a+b,0);
-  function train(p,id,k,lv){
+  function canTrain(p,id,k,lv){
     const row=p.skills[id];
-    if(!(row[k]<10)||points(p,id,lv)<1||k&&row[0]<Math.ceil((row[k]+1)/2))return false;
-    row[k]++;return true;
+    return row[k]<10&&points(p,id,lv)>0&&(!k||row[0]>=Math.ceil((row[k]+1)/2));
+  }
+  function train(p,id,k,lv){
+    if(!canTrain(p,id,k,lv))return false;
+    p.skills[id][k]++;return true;
   }
   function bonus(p,id){
     const [a,b,c]=p.skills[id],v=p.worn.map((r,i)=>r>=0&&p.gear[i][r]?(r+1)*.04:0);
     return {power:1+v[0]+a*.03,hp:1+v[1]*2+b*.06,range:1+v[2],speed:1+v[3]*2,
       recharge:1+v[4]*2+c*.035,ult:1+v[5]*2+c*.04};
   }
-  return {init,refresh,goals,prizes,claim,award,open,craft,merge,equip,points,train,bonus};
+  return {init,refresh,goals,prizes,claim,award,open,craft,merge,equip,points,canTrain,train,bonus};
 })();
 if(typeof module!=='undefined')module.exports=Treasury;

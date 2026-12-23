@@ -70,6 +70,15 @@ function marker(i,x,y){
   const tick=prefs.calm?0:time,dy=Math.sin(tick*2+i);
   const radius=active?22:17,ink=stars?gold:active?aqua:'#a2acbc';
   if(!prefs.discovered[i]&&i&&!prefs.stars[i-1])mist(x+dy*6,y,.71,active?.34:.53);
+  if(active&&!stars&&chapterIndex(c).find(n=>!prefs.ratings[prefs.difficulty][n])===i){
+    const pulse=prefs.calm?0:dy;
+    ellipse(x,y,radius+5+pulse*2,radius+5+pulse*2,'#7c401f44','#ffdc78',1.8);
+    if(!last){
+      const py=y-radius-14+pulse*2;
+      path([[x-8,py-5],[x,py+3],[x+8,py-5]],'#68300f',6);
+      path([[x-8,py-6],[x,py+2],[x+8,py-6]],gold,3.8);
+    }
+  }
   if(last){
     glow(x,y-8,43,Chapters[c][3]+'b5');
     relicArt(14,x,y-19+dy*1.6,64);
@@ -174,11 +183,17 @@ function storyPanel(ending){
   const top=y+93;
   ctx.save();rounded(35,top,350,193,15);ctx.clip();
   const img=terrain(i,true);
-  ctx.drawImage(img,0,img.height*.23,img.width,img.height*.45,35,top,350,193);
+  backdrop(img,35,top,350,193,.43);
   ctx.fillStyle=grad(top,top+193,['#06112e19','#04153126','#081326de']);ctx.fillRect(35,top,350,193);
   const id=ending?state.hero.id:resume?saved.hero?.id||0:prefs.active;
   const bob=prefs.calm?0:Math.sin(time*2.7)*3;
   if(ending){
+    if(prefs.quality&&!prefs.calm&&age<1.6){
+      for(let j=0;j<20;j++){
+        const a=TAU*j/20,r=32+age*(85+j%4*17);
+        spark(210+Math.cos(a)*r,top+90+Math.sin(a)*r*.67+age*age*22,5*(1-age/1.6),j%2?gold:white);
+      }
+    }
     glow(210,top+87,144,'#ffb33fc4');
     heroArt(id,210,top+86+bob,161,Heroes.rank(prefs.xp[id]));
     for(let n=0;n<3;n++){
@@ -205,6 +220,7 @@ function storyPanel(ending){
     }
     const a=payout;
     if(a){
+      rect(35,y+348,350,47,10,'#041831bd','#b993534d');
       label(num(a.boxes)+tr(' صندوق',' chests')+'   •   '+num(a.dust)+tr(' تکه',' shards')+'   •   '+num(a.hero)+tr(' تجربهٔ قهرمان',' hero XP'),210,y+361,15,gold,340);
       label(name(Chronicle.modes[d])+'   •   '+num(a.xp)+tr(' تجربهٔ بازیکن',' player XP'),210,y+384,13,aqua,340);
     }

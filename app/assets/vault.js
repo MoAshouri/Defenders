@@ -41,8 +41,15 @@ function lootPage(p,v,y,h){
   }
   relicArt(earned?7:6,210+(t<.35?Math.sin(t*46)*8:0),cy+(earned?size*.18:0),size*(earned?.77:1));
   if(earned){
+    const reveal=(t-.35)/.65;
+    if(!prefs.calm&&prefs.quality&&t<1){
+      for(let j=0;j<14;j++){
+        const a=j*TAU/14,r=size*(.18+reveal*.52);
+        spark(210+Math.cos(a)*r,cy-size*.14+Math.sin(a)*r*.8,(1-reveal)*8,col);
+      }
+    }
     const [i,r]=v.loot;
-    relicArt(i,210,cy-size*(.08+t*.25),size*.54);
+    relicArt(i,210,cy-size*(.08+t*.25),size*(.54+.08*Math.sin(Math.PI*reveal)));
     label(name(itemNames[i])+'   '+name(qualityNames[r])+tr('   و ۵ تکه','   + 5 shards'),210,y+h*.645,17,col,343);
   }else label(tr('هر پیروزی یک صندوق به تو می‌دهد','Win a battle to earn a chest'),210,y+h*.645,16,aqua,338);
   button('chest',65,y+h-116,290,50,tr('باز کردن صندوق  ','Open chest  ')+num(p.boxes),()=>{
@@ -70,7 +77,15 @@ function gearPage(p,v,y,h){
     hit('grade'+i,x-32,row-29,64,59,()=>v.grade=i);
   });
   const boost=[tr('قدرت','Attack'),tr('سلامت','Health'),tr('برد','Range'),tr('سرعت حرکت','Move speed'),tr('انرژی','Charge rate'),tr('قدرت ویژه','Ultimate')][k];
-  label(name(itemNames[k])+'  '+name(qualityNames[r])+'    •    '+boost+'  '+num((r+1)*[4,8,4,8,8,8][k])+tr('٪','%'),210,row+61,17,qualityColors[r],352);
+  const room=y+h-162-(row+34),mid=row+34+room/2,col=qualityColors[r];
+  if(room>115){
+    const size=Math.min(134,room-48);
+    glow(210,mid-15,size*.85,col+'74');
+    ellipse(210,mid-15,size*.51,size*.51,'#03122c89',col+'85',1.3);
+    ellipse(210,mid-15,size*.45,size*.45,'',col+'49',1);
+    relicArt(k,210,mid-15+(prefs.calm?0:Math.sin(time*2)*2),size*.86);
+  }
+  label(name(itemNames[k])+'  '+name(qualityNames[r])+'    •    '+boost+'  '+num((r+1)*[4,8,4,8,8,8][k])+tr('٪','%'),210,mid+(room>115?Math.min(134,room-48)*.5+5:0),17,col,352);
   button('wear',56,y+h-157,308,41,r===equipped?tr('تجهیز شده','Equipped'):tr('تجهیز','Equip'),()=>keep(Treasury.equip(p,k,r)),g[r]?'green':'dark',16);
   button('forge',37,y+h-103,166,43,tr('ساخت عادی  ۸ تکه','Craft basic · 8'),()=>{const ok=Treasury.craft(p,k);if(ok)v.grade=0;keep(ok)},p.dust>=8?'purple':'dark',14);
   button('merge',217,y+h-103,166,43,tr('ادغام ۳ عدد','Merge 3'),()=>{const ok=Treasury.merge(p,k,r);if(ok)v.grade++;keep(ok)},g[r]>=3&&r<4?'blue':'dark',15);
@@ -85,7 +100,9 @@ function talentPage(p,v,y,h){
   for(const n of [-1,1])path([[210,mid-30],[210,mid+4],[210+n*88,mid+4],[210+n*88,mid+41]],gold,3);
   [tr('حمله','Attack'),tr('سلامت','Vitality'),tr('انرژی و ویژه','Energy & ult')].forEach((str,k)=>{
     const x=[210,122,298][k],z=mid+(k?65:-52);
-    button('skill'+k,x-78,z-29,156,58,'',()=>keep(Treasury.train(p,id,k,lv)),['orange','green','purple'][k]);
+    const active=Treasury.canTrain(p,id,k,lv);
+    button('skill'+k,x-78,z-29,156,58,'',()=>keep(Treasury.train(p,id,k,lv)),active?['orange','green','purple'][k]:'dark');
+    for(let i=0;i<10;i++)rect(x-59+12*i,z+23,10,3,1,i<row[k]?gold:'#01132a66');
     label(str,x,z-11,15,white,140);label(num(row[k])+' / '+num(10),x,z+12,14);
   });
   label(tr('هر سطح یک امتیاز می‌دهد','Earn a point at each level'),210,y+h-69,15,gold,330);
@@ -101,6 +118,8 @@ function questPage(p,v,y,h){
     relicArt([11,10,6,9,0][i],58,z,41);
     label([tr('موج','Waves'),tr('پیروزی','Wins'),tr('صندوق','Chests'),tr('ادغام','Merges'),tr('ساخت','Crafts')][i],149,z-11,15,gold,128);
     label(num(Math.min(n,c))+' / '+num(n),149,z+11,13,aqua);
+    rect(94,z+1,110,3,1.5,'#030f23');
+    if(c>0)rect(94,z+1,110*Math.min(1,c/n),3,1.5,ready?'#97e569':'#4cbffc');
     button('claim'+i,228,z-19,148,37,done?tr('گرفته شد','Claimed'):num(Treasury.prizes[t][i])+tr(' تکه',' shards'),()=>keep(Treasury.claim(p,t,i)),ready&&!done?'green':'dark',14);
   });
 }
