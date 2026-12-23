@@ -100,6 +100,7 @@ function ranger(){
   const x=X(h.x),y=Y(h.y),col=Heroes.roster[h.id][1];
   const t=prefs.calm?0:state.clock,walking=Math.hypot((h.tx??h.x)-h.x,(h.ty??h.y)-h.y)>3;
   const strike=prefs.calm?0:Math.sin(Math.max(0,h.flash)/.22*Math.PI);
+  footprint(x,y,19);
   ellipse(x,y,21,6,'#081b3688',col,1.8);
   ctx.save();ctx.translate(x,y);
   if(h.fallen>0){ctx.globalAlpha=h.fallen/.78;ctx.rotate((1-ctx.globalAlpha)*1.3)}

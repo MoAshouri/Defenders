@@ -366,7 +366,7 @@ function pad(i){
 }
 function tower(t,i){
   const x=X(t.x),y=Y(t.y),w=51+4*t.level,h=61+4*t.level;
-  ellipse(x,y,24,8,'#171c2580');
+  footprint(x,y,24);
   if(i===slot)ellipse(x,y,28,11,'#fcce4352','#fff494',2.5);
   const rise=fx.find(e=>e.type==='raise'&&e.x===t.x&&e.y===t.y);
   if(rise){
@@ -408,7 +408,7 @@ function monster(m){
       ellipse(x,y,43+18*size,18+9*size,'#ff453633','#ffed95',2);
     }else warned.delete(m);
   }
-  ellipse(x,y+1,w*.35,w*.106,'#21131d61');
+  footprint(x,y+1,w*.34,e.trait==='wing'?.65:1);
   if(m.rage||m.burn>0)glow(x,cy,w*.78,'#ff5917d7');
   if(m.frozen>0||m.slow>0)ellipse(x,y,w*.45,6,'#8af8ff9f','#bbfbff',1.4);
   if(m.hit>0)glow(x,cy,w*.65,'#fffcccdb');
@@ -452,7 +452,7 @@ function field(){
   ctx.translate(210+camera.x,mid+camera.y);ctx.scale(camera.z,camera.z);ctx.translate(-210,-mid);
   if(!prefs.calm&&shake>.1)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   ctx.drawImage(terrain(s.level),0,fieldTop,W,ground);
-  daylight(r);defenses();siege();roadSigns();
+  daylight(r);localLight(r);defenses();siege();roadSigns();
   if(slot>=0){
     const t=s.towers[slot],k=t?t.type:card;
     if(k!==-1)drawRange(...r.pads[slot],battle.stats(k,t?t.level:1,t&&t.branch).range,Towers[k].color);
@@ -857,10 +857,10 @@ function frame(now){
 function loadImage(k){
   return new Promise((resolve,reject)=>{
     const img=new Image();images[k]=img;
-    img.onload=resolve;img.onerror=reject;img.src='art/'+k+(['jade','coral','night','dune','rose','banner','reborn','kings','horde','heroes','relics','worldmap'].includes(k)?'.webp':'.png');
+    img.onload=resolve;img.onerror=reject;img.src='art/'+k+(['jade','coral','night','dune','rose','banner','reborn','kings','horde','heroes','relics','gates','worldmap'].includes(k)?'.webp':'.png');
   });
 }
 resize();
-Promise.all([document.fonts.load('bold 18px Royal'),...['cover','map','snow','lava','sprites','crest','jade','coral','night','dune','rose','banner','reborn','kings','horde','heroes','relics','worldmap'].map(loadImage)]).then(()=>{
+Promise.all([document.fonts.load('bold 18px Royal'),...['cover','map','snow','lava','sprites','crest','jade','coral','night','dune','rose','banner','reborn','kings','horde','heroes','relics','gates','worldmap'].map(loadImage)]).then(()=>{
   ready=true;render();document.getElementById('loading').remove();requestAnimationFrame(frame);
 }).catch(()=>{document.getElementById('loading').textContent='Could not open game art. Please restart.'});
