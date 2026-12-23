@@ -5,7 +5,9 @@
   <img alt="Shattered Crown" src="docs/crown.jpg" width="182">
 </div>
 
-# Defenders 2.9.4 • Legends
+# Defenders 2.9.5 • Legends
+
+2.9.5 — Distinct projectile silhouettes, hero strikes, fusion and boss pulses. Impact rings stay below combatants and nearby coin rewards group together.
 
 2.9.4 — Three silhouettes for every tower, branch heraldry, live upgrade previews, anchored assembly and weapon animation.
 
@@ -86,7 +88,7 @@ Keep full health at every keep for three stars or at least 60% for two. Sand Tom
 
 ## Android
 
-Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Legends has version code 294. Uninstalling an older test APK is necessary when its certificate differs, and removes local progress. Store updates must use the same release certificate and a higher version code.
+Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Legends has version code 295. Uninstalling an older test APK is necessary when its certificate differs, and removes local progress. Store updates must use the same release certificate and a higher version code.
 
 SHA-256 of the public certificate
 

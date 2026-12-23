@@ -239,7 +239,14 @@ function resumeGame(){if(saved)start(saved.level,JSON.parse(JSON.stringify(saved
 function clearChoice(){slot=card=-1;aim=false}
 function inform(s,duration=1.8){toast=s;until=time+duration}
 function effect(type,x,y,life,extra={}){
-  if(fx.length<[65,160,270][prefs.quality])fx.push({type,x,y,life,age:0,...extra});
+  const cap=[65,160,250][prefs.quality];
+  if(type==='dust'&&fx.length>=cap*.69)return;
+  if(fx.length>=cap){
+    const i=fx.findIndex(e=>e.type==='dust'||e.type==='scorch');
+    if(i<0)return;
+    fx.splice(i,1);
+  }
+  fx.push({type,x,y,life,age:0,...extra});
 }
 function burst(x,y,color,count=7,velocity=120){
   if(prefs.calm)return;
@@ -252,7 +259,7 @@ function burst(x,y,color,count=7,velocity=120){
 function eventFx(kind,x,y,a,b,c){
   if(kind!=='warn'&&(kind!=='arc'||!c))Sound.play(kind,a);
   if(!prefs.calm&&prefs.quality){
-    if((kind==='impact'&&a!==11)||kind==='meteor'){
+    if((kind==='impact'&&(a===1||a===2))||kind==='meteor'){
       effect('fragments',x,y,.47,{r:b||224,ice:a===2,spin:Math.random()*TAU});
       if(a!==2&&a!==11)effect('scorch',x,y,1.7);
     }
@@ -264,7 +271,7 @@ function eventFx(kind,x,y,a,b,c){
     case 'collapse':shake=5;burst(x,y,'#eda965',21);break;
     case 'trap':effect('ring',x,y,.45,{r:Tactics.radius(a),color:a?aqua:gold});burst(x,y,a?aqua:gold,15);break;
     case 'fusion':
-      effect('ring',x,y,.42,{r:133,color:'#e6b5ff'});
+      effect('ring',x,y,.42,{r:133,mix:a,color:'#e6b5ff'});
       inform(name(Fusions[a][2]),.95);break;
     case 'evolve':shake=3;effect('ring',x,y,.64,{r:146,color:gold});burst(x,y-60,a,24,235);break;
     case 'build':burst(x,y-60,a,16,190);effect('ring',x,y,.5,{r:80,color:a});break;
@@ -274,10 +281,16 @@ function eventFx(kind,x,y,a,b,c){
     case 'pierce':
       if(!prefs.calm)effect('pierce',x,y,.17,{tx:a,ty:b});break;
     case 'arc':effect('arc',x,y,.21,{tx:a,ty:b,first:!c,jitter:Array.from({length:8},()=>Math.random()*18-9)});break;
-    case 'impact':effect('ring',x,y,.28,{r:b,color:Towers[a].color});burst(x,y-18,Towers[a].color,7,176);break;
-    case 'spark':burst(x,y-39,a,4);break;
+    case 'impact':effect('ring',x,y,.28,{r:b,pulse:a===11,color:Towers[a].color});burst(x,y-18,Towers[a].color,a===11?0:a===10?3:6,176);break;
+    case 'spark':
+      if(!prefs.calm)effect('strike',x,y,.18,{id:b,color:a,spin:Math.random()*TAU});
+      burst(x,y-39,a,2);break;
     case 'kill':burst(x,y-36,b===5?'#ff5b25':'#f9ce5b',b===5?26:8,190);
-      effect('float',x,y-57,.69,{text:prefs.fa?num(a):'+'+num(a),color:gold,coin:true});break;
+      {
+        const near=fx.find(e=>e.amount&&e.age<.18&&Math.abs(e.x-x)<102&&Math.abs(e.y-y+57)<70);
+        if(near){near.amount+=a;near.text=(prefs.fa?'':'+')+num(near.amount);near.age=0}
+        else effect('float',x,y-57,.69,{amount:a,text:(prefs.fa?'':'+')+num(a),color:gold,coin:true});
+      }break;
     case 'heal':effect('float',x,y-66,.56,{text:'+',color:'#9cff60'});break;
     case 'gold':effect('float',x,y-35,.78,{text:prefs.fa?num(a):'+'+num(a),color:gold,coin:true});break;
     case 'leak':flash=.38;shake=5;effect('float',x,y-80,.86,{text:'−'+num(a),color:'#ff7777'});break;
@@ -290,12 +303,12 @@ function eventFx(kind,x,y,a,b,c){
       shake=4;effect('ring',x,y,.6,{r:200,color:bossOf(state.level).color});
       inform(name(bossOf(state.level).name)+'   '+tr('فاز ','Phase ')+num(a),1.25);break;
     case 'skill':
-      effect('ring',x,y,.6,{r:265,color:Bosses[a].color});shake=4;
+      effect('ring',x,y,.6,{r:265,boss:a,color:Bosses[a].color});shake=4;
       inform(name(Bosses[a].skill),1.2);break;
     case 'deploy':Sound.voice(a);effect('ring',x,y,.42,{r:Heroes.stats(state).range,color:Heroes.roster[a][1]});break;
     case 'ultimate':inform(name(Heroes.roster[a][6]));shake=5;Sound.play('evolve');
       effect('ring',x,y,.67,{r:530,color:Heroes.roster[a][1]});break;
-    case 'heroHit':effect('ray',x,y,.21,{tx:a,ty:b,color:Heroes.roster[c][1]});burst(a,b,Heroes.roster[c][1],4);break;
+    case 'heroHit':effect('ray',x,y,.21,{tx:a,ty:b,id:c,color:Heroes.roster[c][1]});burst(a,b,Heroes.roster[c][1],4);break;
     case 'retreat':burst(x,y,Heroes.roster[a][1],15);break;
     case 'jam':effect('ring',x,y,.26,{r:90,color:'#fa6796'});break;
     case 'wave':clearChoice();inform(tr('موج ','WAVE ')+num(a),1.1);save();break;
@@ -314,14 +327,14 @@ function starsWon(){
   const max=battle.keepLimit();
   return state.hp>=max?3:state.hp>=max*.6?2:1;
 }
-function drawEffects(){
+function drawEffects(under=false){
   for(const e of fx){
+    if(under!==(e.type==='ring'||e.type==='scorch'))continue;
     const t=e.age/e.life,x=X(e.x),y=Y(e.y);
     ctx.save();ctx.globalAlpha=Math.min(1,(1-t)*2);
-    if(e.type==='ray'){
-      path([[x,y-24],[X(e.tx),Y(e.ty)-13]],e.color+'94',5);
-      path([[x,y-24],[X(e.tx),Y(e.ty)-13]],'#fff9e4',1.5);
-    }else if(e.type==='smoke'){
+    if(e.type==='ray')Vfx.hero(e,t,x,y);
+    else if(e.type==='strike')Vfx.strike(e,t,x,y);
+    else if(e.type==='smoke'){
       const ox=x+e.dir*(14+t*8),oy=y-28-4*(e.level-1)-t*18;
       ctx.globalAlpha=(1-t)*.65;
       for(let j=0;j<3;j++)ellipse(ox+5*Math.sin(2*j+t*4),oy-4*j,3+t*7,3+t*5,'#f3dfb9');
@@ -338,12 +351,11 @@ function drawEffects(){
       const px=x+X(e.vx*e.age),py=y+X(e.vy*e.age+195*e.age**2);
       ellipse(px,py,e.size*(1-t),e.size*(1-t),e.color);
     }else if(e.type==='float'){
-      const yy=y-t*30;
+      const yy=y-(prefs.calm?8:t*30);
       if(e.coin)coin(x-16,yy,5.8);
       label(e.text,x+3,yy,14,e.color);
     }else if(e.type==='ring'){
-      const r=e.r*(1-(1-t)**3);
-      ellipse(x,y,X(r),r*ground/1536,e.color+'36',e.color,2.1);
+      Vfx.halo(e,t,x,y);
     }else if(e.type==='arc'){
       const tx=X(e.tx),ty=Y(e.ty)-15,sy=y-(e.first?47:17),p=[[x,sy]];
       for(let j=1;j<8;j++)p.push([x+(tx-x)*j/8+e.jitter[j],sy+(ty-sy)*j/8+e.jitter[7-j]]);
@@ -440,6 +452,7 @@ function projectile(b){
   const t=b.age/b.duration,k=b.type,j=k===1;
   if(k===11)return;
   const [x,y]=Bastion.point(b,t);
+  if(k===7||k===9){Vfx.bolt(b,x,y,t);return}
   wake(b,t);
   if(k===0||k===6||k===10){
     const [u,v]=Bastion.point(b,t-.015),a=Math.atan2(y-v,x-u);
@@ -459,7 +472,8 @@ function projectile(b){
     path([[x-14*dx,y-14*dy],[x,y]],'#592f10',3.1);path([[x-13*dx,y-13*dy],[x,y]],'#ffd277',1.7);
     path([[x+4*dx,y+4*dy],[x-3*dx+3*dy,y-3*dy-3*dx],[x-3*dx-3*dy,y-3*dy+3*dx]],'#f6feff');
   }else{
-    glow(x,y,14,Towers[k].color+'e5');ellipse(x,y,j?5:3,j?5:3,j?'#28364b':'#fff8b4',Towers[k].color,1.4);
+    if(j){glow(x,y,14,'#ffc66ce5');ellipse(x,y,5,5,'#28364b','#ffc66c',1.4)}
+    else Vfx.bolt(b,x,y,t);
   }
 }
 function field(){
@@ -478,6 +492,7 @@ function field(){
     const idx=closest(...unproject(drag.x,drag.y));
     if(idx!==-1&&!s.towers[idx])drawRange(...r.pads[idx],battle.stats(card).range,Towers[card].color);
   }
+  drawEffects(true);
   const order=[];
   s.towers.forEach((t,i)=>{if(!t)pad(i);else order.push({t,i,y:t.y})});
   for(const m of s.monsters)if(m.hp>0)order.push({m,y:m.y});
@@ -491,7 +506,7 @@ function field(){
   drawEffects();
   if(prefs.quality&&!prefs.calm){ambient(s.level===1,s.level===0?13:25);weather(r.chapter);storm()}
   if(flash>0||frost>0){
-    ctx.globalAlpha=Math.max(flash,frost)*(prefs.calm?.21:.58);ctx.fillStyle=flash>0?'#fc391e':'#81edff';
+    ctx.globalAlpha=Math.max(flash,frost)*(prefs.calm?.13:.39);ctx.fillStyle=flash>0?'#fc391e':'#81edff';
     ctx.fillRect(0,fieldTop,W,ground);ctx.globalAlpha=1;
   }
   if(aim){

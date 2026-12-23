@@ -553,7 +553,7 @@ class Battle {
         if(last!==target)this.emit('pierce',b.tx,b.ty,last.x,last.y);
       }
       this.strike(target,b.power,k,br);
-      this.emit('spark',b.tx,b.ty,Towers[k].color);
+      this.emit('spark',b.tx,b.ty,Towers[k].color,k);
     }
   }
   command(x,y){return Heroes.command(this,x,y)}
