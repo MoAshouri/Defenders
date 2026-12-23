@@ -58,5 +58,19 @@ module.exports=async function presentation(tab){
     buttons.find(b=>b.id==='advance').action();
     if(state.level!==1)throw Error('Next stage');
   });
+  await tab.evaluate(()=>{
+    start(0);prefs.quality=2;prefs.fps=60;pacing.reset();resize();render();
+    const scale=pixel,css=canvas.style.width,clock=state.clock;
+    for(let i=0;i<24;i++)pacing.sample(90);
+    if(detail()!==0||pixel>scale||canvas.style.width!==css||prefs.quality!==2)throw Error('Adaptive resolution');
+    pause();
+    scene=page;sceneTime=time-1;
+    if(!pacing.paint()||pacing.paint())throw Error('Idle pause repaint');
+    cancelTouch();if(!pacing.paint())throw Error('Missing input redraw');
+    overlay='';
+    for(let i=0;i<520;i++)pacing.sample(16.7);
+    if(pixel!==scale||detail()!==2||state.clock!==clock)throw Error('Recovery changed gameplay');
+  });
+  console.log('Verified load response, idle pause, input redraw and quality recovery');
   console.log('Checked all entries on 3 viewports, Sand Tomb, placement, dual-language upgrades and victory.');
 };

@@ -76,7 +76,7 @@ const Bastion=(()=>{
   function draw(t,i){
     const x=X(t.x),y=Y(t.y),k=t.type,lv=t.level,b=t.branch||0;
     const w=Math.min(size(lv),Math.max(41,y-fieldTop+2));
-    const clock=prefs.calm||!prefs.quality?0:time+.73*i;
+    const clock=prefs.calm||!detail()?0:time+.73*i;
     const pulse=prefs.calm||!t.flash?0:Math.sin(Math.PI*Math.min(1,t.flash/.15));
     const flip=t.face<0&&[0,1,6,10].includes(k);
     footprint(x,y,w*.395);

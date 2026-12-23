@@ -174,7 +174,7 @@ function detailSettings(){
     const top=y+149+i*93;
     label(title,210,top,15,aqua);
     labels.forEach((v,j)=>button(key+j,44+j*113,top+19,106,42,v,()=>{
-      prefs[key]=values[j];write('options',prefs);resize()
+      prefs[key]=values[j];write('options',prefs);pacing.reset();resize()
     },prefs[key]===values[j]?'orange':'dark',16));
   });
   button('motion',44,y+326,331,40,tr('حرکت کمتر','Reduced motion')+'  '+(prefs.calm?tr('روشن','ON'):tr('خاموش','OFF')),()=>{

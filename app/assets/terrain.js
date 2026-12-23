@@ -149,7 +149,7 @@ function roadSigns(){
     const [px,py]=lane[0],x=X(px),y=Y(py)-(r.chapter?8:0);
     glow(x,y,26+4*Math.sin(clock*3.7),r.portal+'83');
     if(r.chapter){
-      if(prefs.quality&&!prefs.calm)for(let k=0;k<4;k++){
+      if(detail()&&!prefs.calm)for(let k=0;k<4;k++){
         const phase=(clock*.62+i*.41+k*.25)%1;
         spark(x+Math.sin(k*17+phase*3)*12,y-23*phase,1.9*Math.sin(phase*Math.PI),'#ffdf78');
       }
@@ -198,13 +198,13 @@ function weather(zone){
 
 // Shading is world-space. Fast play advances the sky with the combat clock.
 function daylight(r){
-  if(!prefs.quality||prefs.calm)return;
+  if(!detail()||prefs.calm)return;
   const sun=Tactics.sky(state,r.chapter).dark;
   ctx.save();
   ctx.globalAlpha=.13+.33*sun;
   ctx.fillStyle=grad(fieldTop,dock,[r.chapter===4?'#0c0937':'#101449',sun>.55?'#273664':'#ea8e42','#0a2448']);
   ctx.fillRect(0,fieldTop,W,ground);
-  if(prefs.quality===2){
+  if(detail()===2){
     for(let i=0;i<4;i++){
       const left=(time*8+i*164)%700-150;
       ctx.globalAlpha=.08;
@@ -219,7 +219,7 @@ function daylight(r){
   ctx.restore();
 }
 function storm(){
-  if(!prefs.quality||prefs.calm)return;
+  if(!detail()||prefs.calm)return;
   const ch=battle.realm.chapter;
   const climate=Tactics.sky(state,ch);
   if(climate.sand){
@@ -231,7 +231,7 @@ function storm(){
   }
   if(!climate.rain&&state.level!==2)return;
   const lava=state.level===2;
-  for(let i=0;i<26*prefs.quality;i++){
+  for(let i=0;i<26*detail();i++){
     const x=(W+i*147.32+time*(lava?11:53))%W;
     const y=fieldTop+(ground+(i*43.3+time*(lava?-41:344))%ground)%ground;
     if(lava)glow(x,y,3+i%4,'#ffb341cc');
@@ -253,7 +253,7 @@ function siege(){
       path([[u-5,v-12],[u+2,v-5],[u-3,v-2],[u+4,v+5]],'#291527',2.5);
       if(damage<2)continue;
       glow(u,v,25,'#fe5711bb');
-      if(prefs.quality)for(let k=0;k<6;k++){
+      if(detail())for(let k=0;k<6;k++){
         const t=(clock*.64+k/6+j*.4)%1;
         ctx.save();ctx.globalAlpha=.52*(1-t);
         ellipse(u+12*t+Math.sin(t*7)*4,v-9-53*t,4+10*t,6+8*t,'#201e2b');ctx.restore();
@@ -265,7 +265,7 @@ function siege(){
   });
 }
 function wake(b,t){
-  if(!prefs.quality||prefs.calm||!b.type)return;
+  if(!detail()||prefs.calm||!b.type)return;
   const pts=[];
   for(let i=4;i>=0;i--){
     const q=Math.max(0,t-i*.058);
@@ -347,7 +347,7 @@ function tacticsMenu(){
 
 // A soft directional penumbra, then a short contact shadow at the footprint.
 function footprint(x,y,r,depth=1){
-  if(prefs.quality){
+  if(detail()){
     ctx.save();ctx.translate(x,y);ctx.rotate(.41);
     ellipse(r*.56,r*.04,1.19*r,.44*r*depth,'#27172e26');
     ellipse(r*.41,r*.02,1.07*r,.33*r*depth,'#160d232e');ctx.restore();
@@ -356,7 +356,7 @@ function footprint(x,y,r,depth=1){
   ellipse(x,y,r*.79,.21*r*depth,'#0d081b77');
 }
 function localLight(r){
-  if(!prefs.quality||prefs.calm)return;
+  if(!detail()||prefs.calm)return;
   const phase=time*.62;
   if(state.level===2){
     for(let j=0;j<6;j++)glow(j%2?415:4,fieldTop+ground*(j+.5)/6,65+8*Math.sin(time*3+j),'#ff5b184c');

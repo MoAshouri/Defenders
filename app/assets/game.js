@@ -24,9 +24,42 @@ const crops=[
  [23,756,318,282],[366,751,353,281],[734,726,352,313],
  [0,1051,337,378],[337,1080,343,344],[686,1051,400,377]
 ];
+// Respond only to sustained missed frames, with a much longer recovery
+// window. Never persist a temporary reduction or change the 60 Hz simulation.
+const pacing={
+  pressure:0,late:0,recovery:0,dirty:true,still:'',
+  reset(){
+    this.pressure=this.late=this.recovery=0;
+    this.dirty=true;
+  },
+  sample(ms){
+    if(ms<=0||ms>400||document.hidden||drag||overlay)return;
+    const goal=1000/Math.min(60,prefs.fps);
+    if(ms>Math.max(28,goal*1.35)){
+      this.late++;this.recovery=0;
+    }else{
+      this.late=Math.max(0,this.late-2);
+      this.recovery=ms<goal*1.16?this.recovery+ms:0;
+    }
+    const step=this.late>=12&&this.pressure<2?1:this.pressure>0&&this.recovery>=4000?-1:0;
+    if(!step)return;
+    this.pressure+=step;this.late=this.recovery=0;resize();
+  },
+  paint(){
+    // Modal backgrounds do not advance. Keep input hit regions while idle.
+    const still=overlay&&overlay!=='brief'?overlay:
+      page==='battle'&&(state.phase==='lost'||state.phase==='gift')?state.phase:'';
+    const changed=this.dirty||!still||this.still!==still||scene!==page||time-sceneTime<.28;
+    this.dirty=false;this.still=still;
+    return changed;
+  }
+};
+function detail(){return Math.max(0,prefs.quality-pacing.pressure)}
 function resize(){
   const w=Math.min(innerWidth,innerHeight/1.61),h=Math.min(innerHeight,w*2.4);
   H=Math.round(W*h/w);pixel=Math.min([1,1.7,3][prefs.quality],(devicePixelRatio||1)*w/W);
+  pacing.dirty=true;
+  if(pacing.pressure&&pixel>1)pixel=Math.max(1,pixel*(pacing.pressure===1?.79:.6));
   canvas.width=Math.round(W*pixel);canvas.height=Math.round(H*pixel);
   canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(pixel,0,0,pixel,0,0);
   fieldTop=65;dock=H-181;ground=dock-fieldTop;pan(0,0);
@@ -143,7 +176,7 @@ function spark(x,y,r,c){
   path([[x,y-r],[x+r*.19,y-r*.17],[x+r*.7,y],[x+r*.17,y+r*.16],[x,y+r],[x-r*.16,y+r*.17],[x-r*.7,y],[x-r*.17,y-r*.17]],c);
 }
 function ambient(snow=false,count=28){
-  if(prefs.calm||!prefs.quality)return;
+  if(prefs.calm||!detail())return;
   ctx.save();
   for(let i=0;i<count;i++){
     const u=i*37.84+time*(.48+i%3*.19);
@@ -261,7 +294,7 @@ function resumeGame(){if(saved)start(saved.level,JSON.parse(JSON.stringify(saved
 function clearChoice(){slot=card=-1;aim=false}
 function inform(s,duration=1.8){toast=s;until=time+duration}
 function effect(type,x,y,life,extra={}){
-  const cap=[65,160,250][prefs.quality];
+  const cap=[65,160,250][detail()];
   if(type==='dust'&&fx.length>=cap*.69)return;
   if(fx.length>=cap){
     const i=fx.findIndex(e=>e.type==='dust'||e.type==='scorch');
@@ -272,7 +305,7 @@ function effect(type,x,y,life,extra={}){
 }
 function burst(x,y,color,count=7,velocity=120){
   if(prefs.calm)return;
-  count=Math.ceil(count*[.25,.6,1][prefs.quality]);
+  count=Math.ceil(count*[.25,.6,1][detail()]);
   for(let i=0;i<count;i++){
     const a=Math.random()*TAU,v=(.2+Math.random())*velocity;
     effect('dust',x,y,.28+Math.random()*.35,{color,vx:Math.cos(a)*v,vy:Math.sin(a)*v-48,size:1.3+Math.random()*2.7});
@@ -280,7 +313,7 @@ function burst(x,y,color,count=7,velocity=120){
 }
 function eventFx(kind,x,y,a,b,c){
   if(kind!=='warn'&&(kind!=='arc'||!c))Sound.play(kind,a,(x-512)/1024);
-  if(!prefs.calm&&prefs.quality){
+  if(!prefs.calm&&detail()){
     if((kind==='impact'&&(a===1||a===2))||kind==='meteor'){
       effect('fragments',x,y,.47,{r:b||224,ice:a===2,spin:Math.random()*TAU});
       if(a!==2&&a!==11)effect('scorch',x,y,1.7);
@@ -298,7 +331,7 @@ function eventFx(kind,x,y,a,b,c){
     case 'evolve':shake=3;effect('ring',x,y,.64,{r:146,color:gold});burst(x,y-60,a,24,235);break;
     case 'upgrade':case 'build':burst(x,y-60,a,16,190);effect('ring',x,y,.5,{r:80,color:a});break;
     case 'shot':
-      if(a===1&&!prefs.calm&&prefs.quality)effect('smoke',x,y,.39,{dir:b||1,level:c||1});
+      if(a===1&&!prefs.calm&&detail())effect('smoke',x,y,.39,{dir:b||1,level:c||1});
       break;
     case 'pierce':
       if(!prefs.calm)effect('pierce',x,y,.17,{tx:a,ty:b});break;
@@ -440,14 +473,14 @@ function monster(m){
   ctx.translate(x,cy);
   if(m.veiled)ctx.globalAlpha=.46;
   sprite(foeIcon(m.type),0,0,w,w,m.dir<0,pose);ctx.restore();
-  if(pose&&prefs.quality&&m.type===5&&pose.wind>0){
+  if(pose&&detail()&&m.type===5&&pose.wind>0){
     const c=bossOf(state.level).color;
     for(let i=0;i<3;i++){
       const a=i*TAU/3+state.clock*4;
       spark(x+Math.cos(a)*w*.45,cy+Math.sin(a)*w*.39,pose.wind*6,c);
     }
   }
-  if(pose&&prefs.quality===2&&!flying&&m.dist>40&&['heavy','run','gallop'].includes(Motion.types.get(foeIcon(m.type)))){
+  if(pose&&detail()===2&&!flying&&m.dist>40&&['heavy','run','gallop'].includes(Motion.types.get(foeIcon(m.type)))){
     const dust=(pose.phase/Math.PI)%1;
     if(dust<.44){
       ctx.save();ctx.globalAlpha=(.44-dust)*1.25;
@@ -536,7 +569,7 @@ function field(){
   }
   for(const b of s.bolts)projectile(b);
   drawEffects();
-  if(prefs.quality&&!prefs.calm){ambient(s.level===1,s.level===0?13:25);weather(r.chapter);storm()}
+  if(detail()&&!prefs.calm){ambient(s.level===1,s.level===0?13:25);weather(r.chapter);storm()}
   if(flash>0||frost>0){
     ctx.globalAlpha=Math.max(flash,frost)*(prefs.calm?.13:.39);ctx.fillStyle=flash>0?'#fc391e':'#81edff';
     ctx.fillRect(0,fieldTop,W,ground);ctx.globalAlpha=1;
@@ -820,7 +853,7 @@ function interactive(){
 canvas.addEventListener('pointerdown',e=>{
   if(!ready){FrameArt.retry();return}
   if(drag||!e.isPrimary)return;
-  Sound.open();
+  pacing.dirty=true;Sound.open();
   const {x,y}=coords(e),b=buttonAt(x,y);
   pressed=b?b.id:'';
   drag={id:e.pointerId,x,y,x0:x,y0:y,button:pressed,moved:false,scene:page,modal:overlay};
@@ -844,7 +877,7 @@ canvas.addEventListener('pointermove',e=>{
     clearChoice();if(state.gold>=Towers[k].cost)card=k;else inform(tr('سکه کافی نیست','Not enough gold'))
   }
 });
-function cancelTouch(){pressed='';drag=null}
+function cancelTouch(){pacing.dirty=true;pressed='';drag=null}
 canvas.addEventListener('pointercancel',cancelTouch);
 canvas.addEventListener('pointerup',e=>{
   if(!drag||drag.id!==e.pointerId)return;
@@ -887,7 +920,7 @@ window.backgroundGame=()=>{
   if(page==='battle'){pause();save()}
   Sound.sleep();
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden)window.backgroundGame();else last=0});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)window.backgroundGame();else{last=0;pacing.dirty=true}});
 window.addEventListener('resize',resize);
 function update(dt){
   if(interactive()){
@@ -929,8 +962,10 @@ function frame(now){
   if(document.hidden){last=0;requestAnimationFrame(frame);return}
   if(!FrameArt.enter()){FrameArt.splash();last=0;requestAnimationFrame(frame);return}
   if(last&&now-last<1000/prefs.fps-1){requestAnimationFrame(frame);return}
+  if(last)pacing.sample(now-last);
   const dt=last?Math.min(.09,(now-last)/1000):0;last=now;time+=dt;
-  update(dt);Sound.tick(page==='battle'&&!overlay&&state.phase==='fight');render();
+  update(dt);Sound.tick(page==='battle'&&!overlay&&state.phase==='fight');
+  if(pacing.paint())render();
   requestAnimationFrame(frame);
 }
 // The menu needs four textures. Atlas and battle textures may arrive after

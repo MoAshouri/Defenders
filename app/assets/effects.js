@@ -5,7 +5,7 @@ const Vfx=(()=>{
     const k=b.type,c=Towers[k].color;
     const [u,v]=Bastion.point(b,k===7||k===9?0:t-.02);
     ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(y-v,x-u));
-    if(prefs.quality)glow(0,0,12,c+'b0');
+    if(detail())glow(0,0,12,c+'b0');
     if(k===2){
       path([[-9,0],[-2,-5],[9,0],[-2,5]],'#1685c6');
       path([[-9,0],[-2,-4],[8,0]],'#f6ffff');path([[-2,-4],[8,0],[-2,4]],'#86fcff');
@@ -77,7 +77,7 @@ const Vfx=(()=>{
   function halo(e,t,x,y){
     const r=e.r*(prefs.calm?1:1-(1-t)**3),rx=X(r),ry=r*ground/1536;
     ellipse(x,y,rx,ry,e.color+'1e',e.color,1.8);
-    if(!prefs.quality||prefs.calm)return;
+    if(!detail()||prefs.calm)return;
     if(e.pulse){
       for(let j=1;j<=2;j++)ellipse(x,y,rx*(1-j*.19),ry*(1-j*.19),'#0000',e.color+'af',1.4);
     }else if(e.mix!==undefined||e.boss!==undefined){
