@@ -44,3 +44,15 @@ for(const branch of [0,1,2,3]){
   assert.deepEqual(hits,Array.from({length:branch===1?6:2},(_,i)=>[i+1,24]));
 }
 console.log('Verified Ballista primary and aligned secondary impacts across all evolutions.');
+for(const i of [0,3,7,10,14,18,22]){
+  const b=new Battle(i),s=b.data;
+  for(const time of [0,9,29,39,68,122,135]){
+    s.clock=time;s.perks[0]=time%3;s.perks[1]=time%2;s.secret=time===29;
+    const restored=new Battle(i,JSON.parse(JSON.stringify(s)));
+    for(let k=0;k<12;k++)for(let level=1;level<=3;level++){
+      const branch=level<3?0:k%4;
+      assert.deepEqual(b.stats(k,level,branch),restored.stats(k,level,branch));
+    }
+  }
+}
+console.log('Live and reloaded weather, boons and challenge modifiers agree');

@@ -12,7 +12,7 @@ with Image.open('screenshots/home.png') as frame:
     raise SystemExit(0 if ready else 1)
 PY
   then
-    echo "Home ready on sample $attempt"
+    echo "Home ready on sample $attempt, observed after $(( $(date +%s%3N) - started )) ms including launch and sampling"
     break
   fi
   if [ "$attempt" -eq 32 ]; then echo "Timed out waiting for the campaign button"; exit 1; fi

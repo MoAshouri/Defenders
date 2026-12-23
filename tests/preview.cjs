@@ -31,6 +31,9 @@ const {chromium} = require('playwright-core');
     }
     await page.goto('http://127.0.0.1:'+server.address().port+'/');
     await wait(()=>window.goBack && document.getElementById('loading')===null && buttons.some(b=>b.id==='select'));
+    const startup=await page.evaluate(()=>Object.keys(images));
+    assert(!startup.some(k=>['map','snow','lava','dune','jade','rose','coral','night'].includes(k)));
+    console.log('Home available before any battlefield art',startup);
     async function tap(id){
       await page.waitForFunction(id=>buttons.some(b=>b.id===id),id,{timeout:5000});
       const [x,y]=await page.evaluate(id=>{
@@ -66,7 +69,7 @@ const {chromium} = require('playwright-core');
     await tap('go');await wait(()=>state.monsters.length>0);
     await tap('pause');await tap('menu');
     await page.reload();await wait(()=>typeof buttons!=='undefined'&&buttons.some(b=>b.id==='resume'));
-    await tap('resume');
+    await tap('resume');await wait(()=>ready&&page==='battle'&&buttons.some(b=>b.id==='pause'));
     assert(await page.evaluate(()=>state.towers[2].type===0&&state.wave===1&&state.hero.id===5&&prefs.profile.boxes===0));
     console.log('Verified touchscreen placement, wave start, pause, reload and resume.');
     for (const [width,height] of [[360,640],[412,892],[393,873]]) {

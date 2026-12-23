@@ -139,7 +139,7 @@ function terrain(level,mini=false){
   const shade=g.createRadialGradient(512,738,415,512,738,970);
   shade.addColorStop(0,'#1d103600');shade.addColorStop(.8,'#180a3222');shade.addColorStop(1,'#13062365');
   g.fillStyle=shade;g.fillRect(0,0,1024,1536);
-  if(mini){smallMaps.set(level,c);if(smallMaps.size>8)smallMaps.delete(smallMaps.keys().next().value)}
+  if(mini){smallMaps.set(level,c);if(smallMaps.size>5)smallMaps.delete(smallMaps.keys().next().value)}
   else boardCache={redirected,id:level,img:c};
   return c;
 }

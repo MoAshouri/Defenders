@@ -15,7 +15,8 @@ module.exports=async function capture(page){
   };
   await save('07-cover');
   for(const [level,wave,file,seek] of [[17,12,'01-moon',5.9],[6,9,'02-jade',4.9],[9,9,'03-oasis',6],[14,11,'04-coral',5],[22,16,'05-crown',5],[3,4,'08-upgrade',3]]){
-    await page.evaluate(([level,wave,seek])=>{
+    await page.evaluate(async ([level,wave,seek])=>{
+      await FrameArt.requireAll([Realms[level].art]);
       start(level);
       const plan=[3,1,2,4,0];
       for(let w=1;w<=wave;w++){

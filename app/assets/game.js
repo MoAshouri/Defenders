@@ -498,6 +498,11 @@ function projectile(b){
     else Vfx.bolt(b,x,y,t);
   }
 }
+const depthItems=[],depthPool=[];
+function depthItem(y,unit,slot){
+  const n=depthItems.length,entry=depthPool[n]??={};
+  entry.y=y;entry.unit=unit;entry.slot=slot;depthItems.push(entry);
+}
 function field(){
   const s=state,r=battle.realm;ctx.save();
   ctx.beginPath();ctx.rect(0,fieldTop,W,ground);ctx.clip();
@@ -515,15 +520,20 @@ function field(){
     if(idx!==-1&&!s.towers[idx])drawRange(...r.pads[idx],battle.stats(card).range,Towers[card].color);
   }
   drawEffects(true);
-  const order=[];
-  s.towers.forEach((t,i)=>{if(!t)pad(i);else order.push({t,i,y:t.y})});
-  for(const m of s.monsters)if(m.hp>0)order.push({m,y:m.y});
-  order.sort((a,b)=>a.y-b.y);
-  if(s.hero.life>0||s.hero.fallen>0){
-    const index=order.findIndex(item=>item.y>s.hero.y);
-    order.splice(index<0?order.length:index,0,{hero:true});
+  depthItems.length=0;
+  for(let i=0;i<s.towers.length;i++){
+    const t=s.towers[i];
+    if(!t)pad(i);else depthItem(t.y,t,i);
   }
-  for(const item of order)item.hero?ranger():item.t?tower(item.t,item.i):monster(item.m);
+  for(const m of s.monsters)if(m.hp>0)depthItem(m.y,m,-1);
+  if(s.hero.life>0||s.hero.fallen>0)depthItem(s.hero.y,s.hero,-2);
+  depthItems.sort((a,b)=>a.y-b.y);
+  for(const item of depthItems){
+    if(item.slot===-2)ranger();
+    else if(item.slot===-1)monster(item.unit);
+    else tower(item.unit,item.slot);
+    item.unit=null;
+  }
   for(const b of s.bolts)projectile(b);
   drawEffects();
   if(prefs.quality&&!prefs.calm){ambient(s.level===1,s.level===0?13:25);weather(r.chapter);storm()}
@@ -808,7 +818,8 @@ function interactive(){
   return page==='battle'&&time>=introUntil&&!overlay&&(state.phase==='prep'||state.phase==='fight');
 }
 canvas.addEventListener('pointerdown',e=>{
-  if(!ready||drag||!e.isPrimary)return;
+  if(!ready){FrameArt.retry();return}
+  if(drag||!e.isPrimary)return;
   Sound.open();
   const {x,y}=coords(e),b=buttonAt(x,y);
   pressed=b?b.id:'';
@@ -883,9 +894,9 @@ function update(dt){
     acc+=dt*speed;
     while(acc>=1/60){battle.step(1/60);acc-=1/60;if(time<introUntil){acc=0;break}}
     if(time-checkpoint>4&&state.phase==='fight')save();
-    for(let i=fx.length-1;i>=0;i--){
-      if((fx[i].age+=dt)>=fx[i].life)fx.splice(i,1);
-    }
+    let kept=0;
+    for(const e of fx)if((e.age+=dt)<e.life)fx[kept++]=e;
+    fx.length=kept;
     flash=Math.max(0,flash-dt);frost=Math.max(0,frost-dt);shake*=Math.exp(-10*dt);
   }
 }
@@ -915,18 +926,96 @@ function render(){
   }
 }
 function frame(now){
+  if(document.hidden){last=0;requestAnimationFrame(frame);return}
+  if(!FrameArt.enter()){FrameArt.splash();last=0;requestAnimationFrame(frame);return}
   if(last&&now-last<1000/prefs.fps-1){requestAnimationFrame(frame);return}
   const dt=last?Math.min(.09,(now-last)/1000):0;last=now;time+=dt;
   update(dt);Sound.tick(page==='battle'&&!overlay&&state.phase==='fight');render();
   requestAnimationFrame(frame);
 }
+// The menu needs four textures. Atlas and battle textures may arrive after
+// first paint. Publish an image only when decoding has actually completed.
+const FrameArt=(()=>{
+  const menu=['cover','crest','heroes','relics'];
+  const units=['sprites','reborn','kings','horde','forts'];
+  const combat=[...units,'gates'];
+  const maps=new Set(Realms.map(r=>r.art));
+  const pending=new Map(),lru=new Set();
+  let stamp='',waiting='',failed=false;
+  const get=k=>{
+    if(images[k])return Promise.resolve(images[k]);
+    if(!pending.has(k)){
+      pending.set(k,loadImage(k).then(img=>images[k]=img).finally(()=>pending.delete(k)));
+    }
+    return pending.get(k);
+  };
+  const requireAll=keys=>Promise.all([...new Set(keys)].map(get));
+  function needed(){
+    if(page==='battle')return [...combat,Realms[state.level].art];
+    if(page==='hall')return [heroLand[heroTab]];
+    if(page==='guide')return units;
+    if(page!=='select')return [];
+    const keys=['worldmap'];
+    if(chart.list)keys.push('banner','gates',...chapterIndex(chapter).map(i=>Realms[i].art));
+    if(overlay==='brief'||overlay==='new')keys.push(...combat,Realms[chart.stage].art);
+    return keys;
+  }
+  function screen(){
+    if(page==='battle')return 'battle'+state.level;
+    if(page==='hall')return 'hall'+heroTab;
+    if(page==='select')return 'select'+chapter+chart.list+overlay+chart.stage;
+    return page;
+  }
+  function enter(){
+    const id=screen();
+    if(stamp===id&&ready)return true;
+    if(waiting!==id){
+      const keys=needed();
+      failed=false;waiting='';
+      if(keys.every(k=>images[k])){
+        for(const k of keys)if(maps.has(k)){lru.delete(k);lru.add(k)}
+        while(lru.size>3){
+          const k=lru.values().next().value;lru.delete(k);delete images[k];
+        }
+        if(page==='select'&&!overlay)requireAll(combat).catch(()=>{});
+        if(page!=='battle'&&page!=='guide')boardCache=null;
+        if(!ready){last=0;cancelTouch()}
+        stamp=id;ready=true;return true;
+      }
+      waiting=id;ready=false;buttons.length=0;cancelTouch();
+      requireAll(keys).then(()=>{if(waiting===id)waiting=''}).catch(()=>{if(waiting===id)failed=true});
+    }
+    return false;
+  }
+  function splash(){
+    const y=H*.49;
+    ctx.fillStyle=navy;ctx.fillRect(0,0,W,H);
+    profileBadge(210,y-34,44);
+    filigree(210,y+25,118);
+    label(failed?tr('برای تلاش دوباره لمس کن','Tap to retry'):tr('در حال آماده‌سازی…','Loading…'),210,y+57,17,gold,346);
+  }
+  return {enter,splash,requireAll,menu,retry(){if(failed)waiting=''}};
+})();
 function loadImage(k){
   return new Promise((resolve,reject)=>{
-    const img=new Image();images[k]=img;
-    img.onload=resolve;img.onerror=reject;img.src='art/'+k+(['jade','coral','night','dune','rose','banner','reborn','kings','horde','heroes','relics','gates','forts','worldmap'].includes(k)?'.webp':'.png');
+    const img=new Image();
+    img.onload=()=>resolve(img);img.onerror=()=>reject(Error(k));
+    img.src='art/'+k+(['cover','crest','map','snow','lava','sprites'].includes(k)?'.png':'.webp');
   });
 }
 resize();
-Promise.all([document.fonts.load('bold 18px Royal'),...['cover','map','snow','lava','sprites','crest','jade','coral','night','dune','rose','banner','reborn','kings','horde','heroes','relics','gates','forts','worldmap'].map(loadImage)]).then(()=>{
-  ready=true;render();document.getElementById('loading').remove();requestAnimationFrame(frame);
-}).catch(()=>{document.getElementById('loading').textContent='Could not open game art. Please restart.'});
+async function boot(){
+  const splash=document.getElementById('loading');
+  try{
+    await Promise.all([document.fonts.load('bold 18px Royal').catch(()=>{}),FrameArt.requireAll(FrameArt.menu)]);
+  }catch(_){
+    splash.textContent=tr('برای تلاش دوباره لمس کن','Tap to retry');
+    splash.addEventListener('pointerup',boot,{once:true});return;
+  }
+  FrameArt.enter();render();splash.remove();
+  requestAnimationFrame(frame);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    FrameArt.requireAll(['worldmap']).catch(()=>{});
+  }));
+}
+boot();

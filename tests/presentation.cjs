@@ -3,7 +3,8 @@
 module.exports=async function presentation(tab){
   for(const [width,height] of [[360,640],[393,873],[412,892]]){
     await tab.setViewportSize({width,height});
-    await tab.evaluate(()=>{
+    await tab.evaluate(async ()=>{
+      await FrameArt.requireAll(['map','dune','rose']);
       resize();
       for(const [i,r] of Realms.entries()){
         start(i,null,0,i===10);
@@ -23,7 +24,8 @@ module.exports=async function presentation(tab){
       }
     });
   }
-  await tab.evaluate(()=>{
+  await tab.evaluate(async ()=>{
+    await FrameArt.requireAll(['map','jade','dune']);
     start(10,null,0,true);
     if(battle.keepLimit()!==12||starsWon()!==3)throw Error('Secret keep');
     const original=drawRange,captured=[];

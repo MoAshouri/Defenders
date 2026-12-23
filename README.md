@@ -5,7 +5,9 @@
   <img alt="Shattered Crown" src="docs/crown.jpg" width="182">
 </div>
 
-# Defenders 2.9.8 • Legends
+# Defenders 2.9.9 • Legends
+
+2.9.9 — Stream terrain, bound texture caches and reuse combat calculations. Add cold launch and background checks, cached stat parity tests and deferred art verification.
 
 2.9.8 — Rebalance Ballista piercing and tune Venom, Bell, Dragon and Prism. Run node tests/balance.cjs to reproduce the 23-stage comparison.
 
@@ -94,7 +96,7 @@ Keep full health at every keep for three stars or at least 60% for two. Sand Tom
 
 ## Android
 
-Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Legends has version code 298. Uninstalling an older test APK is necessary when its certificate differs, and removes local progress. Store updates must use the same release certificate and a higher version code.
+Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Legends has version code 299. Uninstalling an older test APK is necessary when its certificate differs, and removes local progress. Store updates must use the same release certificate and a higher version code.
 
 SHA-256 of the public certificate
 

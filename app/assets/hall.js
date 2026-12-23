@@ -35,13 +35,14 @@ function heroArt(i,x,y,size,lv=1,pose=null){
   else ctx.drawImage(images.heroes,...box,x-size/2,y-size/2,size,size);
   if(lv===30)insignia(x,y-size*.41,2,size/74);
 }
+const heroLand=['jade','rose','lava','snow','night','lava','dune','coral'];
 function hall(){
   sceneBase(tr('تالار قهرمانان','HEROES'),()=>page=returnPage);
   const i=heroTab,[n,hue,r,delay,p,skills,ultimate]=Heroes.roster[i],xp=prefs.xp[i],lv=Heroes.rank(xp);
   const base=H-303,mid=(base+70)/2,sz=Math.min(210,base-251);
   const top=Math.min(mid-45,base-164-sz*.5);
   ctx.save();rounded(16,87,388,base-97,23);ctx.clip();
-  const img=images[['jade','rose','lava','snow','night','lava','dune','coral'][i]],scale=Math.max(388/img.width,(base-97)/img.height);
+  const img=images[heroLand[i]],scale=Math.max(388/img.width,(base-97)/img.height);
   ctx.drawImage(img,210-img.width*scale/2,87+(base-97-img.height*scale)*.5,img.width*scale,img.height*scale);
   ctx.fillStyle=grad(87,base-10,['#0312276a','#13274b44','#031329ed','#031329']);ctx.fillRect(16,87,388,base-97);
   glow(210,top,160,hue+'99');

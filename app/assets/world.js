@@ -271,6 +271,8 @@ function wavePlan(level,w) {
 class Battle {
   constructor(level,save=null,emit=()=>{}) {
     this.emit=emit;
+    // Derived data stays outside the save. Weather is shared by all towers.
+    this.statCache=[];this.targets=new Map();
     const realm=Realms[level];
     this.data=save||{
       level,hp:20,gold:realm.gold,wave:0,cleared:0,kills:0,clock:0,
@@ -308,14 +310,26 @@ class Battle {
   keepLimit(){return Story.keepLimit(this.data,this.realm.chapter)}
   remaining(){const s=this.data;return s.monsters.length+s.queue.length-s.sent+(s.ambush?2:0)}
   stats(type,level=1,branch=0){
-    const t=Towers[type],p=this.data.perks,sky=Tactics.sky(this.data,this.realm.chapter);
+    const s=this.data,t=Towers[type],p=s.perks;
+    if(this.skyClock!==s.clock){
+      this.sky=Tactics.sky(s,this.realm.chapter);this.skyClock=s.clock;
+    }
+    const sky=this.sky;
+    if(this.bonusPower!==p[0]||this.bonusRange!==p[1]||this.secret!==s.secret||
+        this.sand!==sky.sand||this.night!==sky.night||this.rain!==sky.rain){
+      this.statCache.length=0;
+      this.bonusPower=p[0];this.bonusRange=p[1];this.secret=s.secret;
+      this.sand=sky.sand;this.night=sky.night;this.rain=sky.rain;
+    }
+    const index=type*12+(level-1)*4+(branch||0);
+    if(this.statCache[index])return this.statCache[index];
     const boost=type===3&&sky.rain?1.32:(type===8&&sky.night||type===7&&!sky.night)?1.25:1;
-    return {
+    return this.statCache[index]=Object.freeze({
       power:Math.round(t.hit*boost*[1,1.83,3.18][level-1]*(1+p[0]*.22)*(branch?1.28:1)),
       range:t.range*(this.data.secret&&this.realm.chapter===1?.88:1)*(sky.sand?.9:1)*(1+.075*(level-1))*(1+.18*p[1])*(branch===3&&type===0?1.4:1),
       cd:t.cd*(branch===3&&[0,4].includes(type)?.72:1)/((1+.09*(level-1))*(1+.1*p[1])),
       price:level===3?0:Math.round(t.cost*(level===1?.9:1.38))
-    };
+    });
   }
   build(slot,type){
     const s=this.data,t=Towers[type];
@@ -616,6 +630,7 @@ class Battle {
       this.spawn(k);
       s.delay=(k===5?1.85:k===1?.57:k===4?1.18:.83)*Math.max(.61,1-s.wave*.019);
     }
+    const pace=Story.pace(s,this.realm.chapter);
     for(const m of s.monsters){
       if(m.hp<=0)continue;
       const e=Enemies[m.type];
@@ -626,7 +641,7 @@ class Battle {
       if(m.hp<=0||m.frozen>0)continue;
       this.behavior(m,dt);
       const speed=m.type===5?bossOf(s.level).speed:e.speed;
-      m.dist+=dt*speed*Story.pace(s,this.realm.chapter)*(m.slow>0?1-m.chill:1)*(m.rage?1.39:m.rank===2?1.15:1)*(m.haste>0?1.28:1);
+      m.dist+=dt*speed*pace*(m.slow>0?1-m.chill:1)*(m.rage?1.39:m.rank===2?1.15:1)*(m.haste>0?1.28:1);
       this.lanes[m.lane].place(m.dist,m);
       if(m.dist>=this.lanes[m.lane].length){
         this.leak(m);continue;
@@ -654,14 +669,32 @@ class Battle {
       }
       if(aim)this.fire(t,stat,aim);
     }
+    // Small groups are cheaper to scan. Recheck life for simultaneous impacts.
+    const indexed=s.monsters.length*s.bolts.length>90;
+    if(indexed){
+      this.targets.clear();
+      for(const m of s.monsters)this.targets.set(m.id,m);
+    }
     for(let i=s.bolts.length-1;i>=0;i--){
-      const b=s.bolts[i],target=s.monsters.find(m=>m.id===b.id&&m.hp>0);
+      const b=s.bolts[i];
+      let target;
+      if(indexed){
+        const m=this.targets.get(b.id);
+        if(m&&m.hp>0)target=m;
+      }else if(b.id>=0){
+        for(let j=0;j<s.monsters.length;j++){
+          const m=s.monsters[j];
+          if(m.id===b.id&&m.hp>0){target=m;break}
+        }
+      }
       if(target){b.tx=target.x;b.ty=target.y}
       if((b.age+=dt)>=b.duration){
         this.impact(b,target);s.bolts.splice(i,1);
       }
     }
-    s.monsters=s.monsters.filter(m=>m.hp>0);
+    let alive=0;
+    for(const m of s.monsters)if(m.hp>0)s.monsters[alive++]=m;
+    s.monsters.length=alive;
     if(!s.hp){s.phase='lost';this.emit('lost');return}
     if(s.sent===s.queue.length&&!s.monsters.length){
       s.bolts=[];s.cleared=s.wave;

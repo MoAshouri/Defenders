@@ -116,12 +116,12 @@ function cardSelect(){
     if(levels.length===3&&j===2)x=114;
     const w=192,r=Realms[i],power=prefs.ratings[prefs.difficulty][i],key='play'+i;
     const enter=()=>brief(i,false);
-    ctx.save();ctx.translate(0,Math.max(0,1-(time-pageTurn)*5)**2*(12+j*4)+(pressed===key?3:0));
+    ctx.save();ctx.translate(0,(prefs.calm?0:Math.max(0,1-(time-pageTurn)*5)**2*(12+j*4))+(pressed===key?3:0));
     rect(x,y+3,w,h,17,'#020818','#020819',3);
     const frame=power?gold:color;
     rect(x,y,w,h,16,grad(y,y+h,['#30557b','#102745','#07182c']),frame,1.7);
     ctx.save();rounded(x+3,y+3,w-6,h-6,13);ctx.clip();
-    ctx.drawImage(terrain(i,true),x+3,y+2,w-6,h-66);
+    backdrop(terrain(i,true),x+3,y+2,w-6,h-66);
     ctx.fillStyle=grad(y+h-98,y+h-52,['#08193300','#081a32b0','#081a32']);
     ctx.fillRect(x,y+h-98,w,47);
     ctx.fillStyle=grad(y+h-57,y+h,['#152e4c','#0a203d']);ctx.fillRect(x,y+h-57,w,57);
@@ -142,7 +142,7 @@ function cardSelect(){
     const x=59+i*60.5,a=i===chapter;
     ellipse(x,y,22,22,'#061225',a?gold:'#375473',a?2.5:1.3);
     ctx.save();ctx.beginPath();ctx.arc(x,y,18,0,TAU);ctx.clip();
-    ctx.drawImage(images[Chapters[i][2]],0,0,400,400,x-19,y-19,38,38);
+    ctx.drawImage(images.worldmap,388,[1150,838,624,390,207,0][i],220,220,x-19,y-19,38,38);
     ctx.fillStyle=a?'#00142d4a':'#051e32ad';ctx.fillRect(x-19,y-19,38,38);ctx.restore();
     label(num(i+1),x,y,16,white);hit('chapter'+i,x-25,y-24,50,48,()=>moveChapter(i));
   }
