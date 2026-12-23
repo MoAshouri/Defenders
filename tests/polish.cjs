@@ -31,3 +31,16 @@ for(const boss of Bosses)assert(types.has(boss.icon));
 for(let cell=0;cell<16;cell++)assert(types.has(cell+60));
 assert.equal(types.size,62);
 console.log('Motion profiles verified for 40 enemies, 6 bosses and 16 hero costumes');
+// Fixed geometry isolates pierce damage from armor, perks and faction modifiers.
+for(const branch of [0,1,2,3]){
+  const b=new Battle(0),s=b.data;
+  const line=Array.from({length:8},(_,id)=>({id,x:100+20*id,y:100,hp:500}));
+  const stray=[{x:99,y:100,hp:500},{x:112,y:156,hp:500},{x:343,y:100,hp:500}];
+  s.monsters=[...line,...stray];
+  const hits=[];
+  b.strike=(m,p)=>hits.push([m.id,p]);
+  b.impact({x:1,y:100,tx:100,ty:100,type:6,power:96,branch},line[0]);
+  assert.deepEqual(hits.pop(),[0,96]);
+  assert.deepEqual(hits,Array.from({length:branch===1?6:2},(_,i)=>[i+1,24]));
+}
+console.log('Verified Ballista primary and aligned secondary impacts across all evolutions.');

@@ -130,13 +130,13 @@ const Towers=[
  {name:['یخ','Frost'],tip:['کند کردن گروهی دشمنان','Chills nearby enemies'],cost:90,range:245,hit:13,cd:1.05,color:'#76f4ff'},
  {name:['رعد','Storm'],tip:['برق زنجیره‌ای بین چند هدف','Chains through a pack'],cost:130,range:250,hit:30,cd:0.98,color:'#cb91ff'},
  {name:['آتش','Ember'],tip:['سوزاندن زره و جان دشمن','Armor-piercing burn'],cost:105,range:234,hit:24,cd:0.72,color:'#ff8860'},
- {name:['زهر','Venom'],tip:['زهر در طول زمان آسیب می‌زند','Poisons enemies over time'],cost:95,range:255,hit:22,cd:.89,color:'#b3f53f'},
- {name:['زوبین','Ballista'],tip:['زوبین تا دو هدف پشت سر را می‌زند','Pierces up to two units behind'],cost:135,range:326,hit:96,cd:1.75,color:'#ffc078'},
+ {name:['زهر','Venom'],tip:['زهر در طول زمان آسیب می‌زند','Poisons enemies over time'],cost:95,range:255,hit:25,cd:.89,color:'#b3f53f'},
+ {name:['زوبین','Ballista'],tip:['۲۵٪ آسیب به دو هدف پشت سر','Pierces 2 more foes for 25% each'],cost:135,range:326,hit:96,cd:1.75,color:'#ffc078'},
  {name:['خورشید','Sun'],tip:['روی یک هدف قوی‌تر می‌شود','Ramps up on the same target'],cost:150,range:240,hit:15,cd:.39,color:'#ffec7a'},
  {name:['سایه','Shade'],tip:['طلسم سایه آسیب دریافتی را زیاد می‌کند','Curses a target to amplify damage'],cost:115,range:248,hit:41,cd:1.16,color:'#ce8dff'},
- {name:['منشور','Prism'],tip:['پرتو به دو هدف دیگر می‌شکند','Splits light into three beams'],cost:140,range:265,hit:29,cd:.95,color:'#71ffe9'},
- {name:['اژدها','Dragon'],tip:['سه موشک با انفجار کوچک','Salvo of three small blasts'],cost:160,range:287,hit:27,cd:1.81,color:'#ff7556'},
- {name:['ناقوس','Bell'],tip:['موج صوتی اطراف برج را می‌لرزاند','Sonic pulse hits nearby enemies'],cost:125,range:192,hit:34,cd:1.46,color:'#ffe3a2'}
+ {name:['منشور','Prism'],tip:['پرتو به دو هدف دیگر می‌شکند','Splits light into three beams'],cost:140,range:265,hit:33,cd:.95,color:'#71ffe9'},
+ {name:['اژدها','Dragon'],tip:['سه موشک با انفجار کوچک','Salvo of three small blasts'],cost:160,range:287,hit:32,cd:1.81,color:'#ff7556'},
+ {name:['ناقوس','Bell'],tip:['موج صوتی اطراف برج را می‌لرزاند','Sonic pulse hits nearby enemies'],cost:125,range:206,hit:40,cd:1.46,color:'#ffe3a2'}
 ];
 // Each branch selects a different shot rule, with an explicit price and combat preview.
 const Arts=[
@@ -548,7 +548,7 @@ class Battle {
         }).sort((a,b)=>gap(a,target)-gap(b,target));
         let last=target;
         for(const m of behind.slice(0,br===1?6:2)){
-          this.strike(m,b.power*.72,k,br);last=m;
+          this.strike(m,b.power*.25,k,br);last=m;
         }
         if(last!==target)this.emit('pierce',b.tx,b.ty,last.x,last.y);
       }
