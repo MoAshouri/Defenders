@@ -49,6 +49,7 @@ function home(){
   ambient(false,38);
   const y=base;
   const tag=y-35;
+  City.entry(y-133);
   // Anchor the dock, so a held pointer never loses its target during idle motion.
   rect(13,y-71,394,151,24,grad(y-71,y+80,['#071730cf','#0b1c34ac','#040f27db']),'#efc47766',1.3);
   filigree(210,y-71,102);

@@ -1,0 +1,212 @@
+'use strict';
+const City=(()=>{
+  const K=Kingdom,city=()=>prefs.kingdom,colors=['#ffdf76','#d9edff','#f0afff'];
+  const plots=[[210,.142],[80,.373],[210,.395],[340,.373],[80,.617],[210,.638],[340,.617],[80,.855],[210,.875],[340,.855]];
+  let site=-1,choice=0,sub=0,message='',expiry=0,raised=-1,stamp=0,elapsed=0;
+  const lv=i=>city().levels[i];
+  const ready=i=>!K.gate(city(),i);
+  function show(s){message=s;expiry=time+2.4}
+  function act(ok,msg){
+    if(ok){show(msg||tr('انجام شد','Done'));keep(true)}
+    else{show(tr('منابع یا شرایط کافی نیست','Requirements not met'));Sound.play('deny')}
+  }
+  function open(i){
+    site=i;choice=0;sub=0;expiry=0;
+  }
+  function back(){if(site>=0)open(-1);else page='home'}
+  function tick(dt){
+    elapsed+=dt;
+    if(elapsed>=1){elapsed--;if(K.tick(city(),1))write('options',prefs)}
+  }
+  function gem(i,x,y,r){
+    if(i===0){coin(x,y,r);return}
+    ctx.save();ctx.translate(x,y);ctx.scale(r/10,r/10);
+    if(i===1){
+      path([[-11,5],[-8,-5],[-2,-10],[6,-8],[11,3],[6,9],[-6,9]],'#405979');
+      path([[-9,3],[-6,-5],[-1,-8],[5,-6],[0,0]],'#ecfcff');
+      path([[-9,3],[0,0],[4,6],[-5,7]],'#9ab5d5');
+      path([[0,0],[5,-6],[9,2],[4,6]],'#7696b1');
+    }else{
+      path([[0,-12],[9,-3],[8,3],[0,12],[-8,3],[-9,-3]],'#6932b2');
+      path([[-7,-3],[0,-10],[7,-3],[0,1]],'#ffbcff');
+      path([[0,1],[7,-3],[0,10]],'#ad57ed');
+      path([[0,1],[-7,-3],[0,10]],'#e087ff');spark(-2,-4,5,'#ffffff');
+    }
+    ctx.restore()
+  }
+  function amounts(a,x,y,w,cost=false){
+    const step=w/3;
+    a.forEach((n,i)=>{
+      const z=x+(i-1)*step,small=w<225;
+      gem(i,z-step*.28,y,small?6:9);
+      label(num(n),z+step*.115,y,small?12:16,cost&&n>city().stock[i]?'#ff9589':colors[i],step*.57);
+    })
+  }
+  function entry(y){
+    const k=city();
+    glow(210,y+23,108,'#ffdd785a');
+    button('kingdom',101,y,218,46,'',()=>{open(-1);page='kingdom'},'green');
+    label(tr('قلمرو من','MY KINGDOM'),221,y+23,18,white,128);
+    ctx.drawImage(images.crest,99,y-7,59,59);
+    ellipse(298,y+22,15,15,'#153047','#f9cd69',1.5);label(num(lv(0)),298,y+22,16,gold);
+    if(k.crates>=K.capacity(k)||k.trip?.left===0){
+      ellipse(317,y+2,10,10,'#bd3432',gold);label('!',317,y+3,14)
+    }
+  }
+  // Project roads and buildings together to keep targets stable across aspect ratios.
+  function terrain(top,h){
+    ctx.drawImage(images.jade,0,top,W,h+52);
+    const skyline=h*.22;
+    ctx.drawImage(images.worldmap,0,1020,1024,320,0,top,W,skyline);
+    rect(0,top+skyline*.45,W,skyline*.56,0,grad(top+skyline*.45,top+skyline,['#8bb73100','#83ab3bc9']));
+    ctx.save();ctx.translate(0,top);ctx.scale(1,h/600);
+    for(const [x,y] of [[64,197],[347,180],[165,439],[299,335],[91,468]])glow(x,y,90,'#ffe8896b');
+    for(const [color,width] of [['#537125aa',22],['#d1ab60',17],['#f2ce86',12]]){
+      ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';
+      for(const route of [
+        [208,90,141,138,76,165,80,218,111,285,108,313,80,379,45,440,106,470,78,537],
+        [211,100,304,143,350,170,338,228,300,285,312,317,340,368,371,440,304,469,340,541],
+        [210,99,178,149,236,180,210,238,174,293,228,309,209,381,189,431,229,459,210,530],
+        ...[230,378,518].map(y=>[78,y,112,y-15,161,y+27,210,y,250,y-20,289,y+17,340,y])
+      ]){
+        ctx.beginPath();ctx.moveTo(route[0],route[1]);
+        for(let i=2;i<route.length;i+=6)ctx.bezierCurveTo(...route.slice(i,i+6));
+        ctx.stroke()
+      }
+    }
+    for(let j=0;j<56;j++){
+      const x=27+(j*73)%375,y=139+(j*129)%418;
+      ellipse(x,y,2+(j%3),2,'#4f772c99');
+      ellipse(x-1,y-1,2,1.6,j%3?'#c4e651':'#fff4a7');
+    }
+    // A sheltered inlet with pier and tide lines.
+    for(let i=0;i<3;i++){
+      ctx.fillStyle=['#faf1ab','#88ede0','#168eb4'][i];ctx.beginPath();
+      ctx.moveTo(-5,610);ctx.lineTo(-5,572+i*7);
+      ctx.bezierCurveTo(120,536+i*7,188,619+i*7,278,548+i*7);
+      ctx.bezierCurveTo(330,490+i*7,310,508+i*7,435,462+i*7);
+      ctx.lineTo(435,640);ctx.lineTo(-5,640);ctx.fill();
+    }
+    for(let j=0;j<13;j++)ellipse(326+(j*19)%95,538+(j*9)%62,4+j%6,1,'#caffe6a0');
+    for(let j=0;j<9;j++)rect(311+j*5,515+j*6,39,7,2,j%2?'#96633c':'#bd8252','#71412a');
+    ctx.restore();
+  }
+  function flag(x,y,c){
+    path([[x,y],[x,y+27]],'#754820',2);ellipse(x,y,2.6,2.6,gold);
+    path([[x,y+2],[x+18,y+7],[x+13,y+10],[x+18,y+16],[x,y+13]],c);
+    path([[x+1,y+3],[x+16,y+7]],'#ffea9c',1.2);
+  }
+  function building(i,x,y,size,n){
+    ctx.save();ctx.translate(x,y);ctx.scale(size/100,size/100);
+    ellipse(0,31,48,14,'#19232063');
+    ellipse(0,28,43,13,n?'#c6a357':'#956843',n?'#ffe6a6':'#eac27d',2);
+    if(n>=2)flag(-39,-15,n>=4?'#ed3049':'#226bcb');
+    if(n>=3)flag(33,-19,n>=4?'#ed3049':'#226bcb');
+    if(!n)ctx.globalAlpha=.62;
+    const w=88+n*3;
+    if(!i)ctx.drawImage(images.gates,256*(Math.max(1,n)-1),256,256,256,-w/2,37-w,w,w);
+    else{
+      const id=[0,1,4,3,6,11,5,0,7,9][i]+(n>=3?12:0);
+      ctx.drawImage(images.forts,id%4*192,Math.floor(id/4)*192,192,192,-w/2,35-w,w,w);
+    }
+    if(n>=4){spark(-32,-27,8,'#fffca7');spark(21,-44,7,'#fff');}
+    if(n===5)star(0,-49,10);
+    ctx.restore()
+  }
+  function draw(){
+    const k=city(),top=94,h=H-top-92;
+    terrain(top,h);
+    rect(0,0,W,top,0,grad(0,top,['#203f63','#07172d']),'#d2aa56',2);
+    button('cityBack',13,8,47,39,'‹',back,'dark');
+    button('cityHelp',360,8,47,39,'?',()=>open(10),'dark');
+    label(tr('قلمرو من','MY KINGDOM')+'   •   '+tr('سطح ','Lv. ')+num(lv(0)),210,28,21,gold,280);
+    for(let i=0;i<3;i++)rect(12+i*134,57,128,29,12,'#071529','#3c6282');
+    amounts(k.stock,210,72,402);
+    for(let i=0;i<plots.length;i++){
+      const [x,ratio]=plots[i],y=top+ratio*h,n=lv(i);
+      const span=Math.min(h*.194,i===0?136:112)*(i===0?1.08:.93);
+      const locked=i>=K.available;
+      building(i,x,y,span,n);
+      const base=y+span*.365;
+      if(!prefs.calm&&raised===i&&time-stamp<1){
+        const d=time-stamp;
+        for(let a=0;a<9;a++)spark(x+Math.sin(5*a)*48,y-d*68+Math.cos(2*a)*24,11*(1-d),gold)
+      }
+      rect(x-60,base-8,120,27,11,n?'#112743f5':'#362b21e6',n?'#fcd475':'#f3cea5',1.5);
+      label(name(K.names[i]),x+9,base+5,14,white,93);
+      ellipse(x-48,base+5,13,13,n?'#20446c':locked?'#453e36':'#337b38',gold,1.4);
+      label(n?num(n):locked?'…':'+',x-48,base+5,16,n?gold:white,21);
+      if(ready(i)||i===9&&k.trip?.left===0){
+        ellipse(x+45,y-22,10,10,'#287b35','#ffed96',1.3);
+        label(i===9&&k.trip?.left===0?'!':'↑',x+45,y-22,15,white,18);
+      }
+      hit('plot'+i,x-62,y-span*.59,124,span*.96+20,()=>open(i));
+    }
+    const y=H-89,full=k.crates>=K.capacity(k);
+    rect(0,y,W,90,0,grad(y,H,['#193f63','#06162d']),'#e1bc66',2);
+    amounts(K.yieldOf(k).map(v=>v*k.crates),136,y+26,249);
+    rect(22,y+47,229,7,3,'#011529');
+    rect(22,y+47,229*(full?1:k.seconds/30),7,3,'#79ddbd');
+    label(num(k.crates)+tr(' از ',' of ')+num(K.capacity(k))+'   •   '+(full?tr('انبار پر است','Storage full'):num(30-k.seconds)+tr(' ثانیه تا تولید','s to next batch')),136,y+69,13,aqua,245);
+    button('collect',272,y+17,134,49,tr('برداشت','Collect'),()=>{
+      const loot=K.collect(k);
+      if(loot)act(true,tr('محصول به انبار منتقل شد','Supplies collected'));
+      else show(tr('یک نوبت تولید صبر کن','Wait for a fresh batch'));
+    },k.crates?'green':'dark');
+    if(site>=0)details();
+    if(time<expiry){
+      const z=site<0?H-116:H/2-223;
+      rect(32,z-18,356,36,14,'#061629fc','#f3cc74');
+      label(message,210,z,15,gold,334);
+    }
+  }
+  const line=(y,txt,color=aqua,size=15)=>label(txt,210,y,size,color,334);
+  function details(){
+    const i=site,k=city(),n=lv(i),y=(H-546)/2;
+    buttons.length=0;rect(0,0,W,H,0,'#030d20c7');
+    panel(18,y,384,546);
+    button('closeCity',338,y+17,46,39,'‹',back,'dark');
+    if(i===10){
+      line(y+39,tr('راهنمای قلمرو','KINGDOM GUIDE'),gold,20);
+      K.goods.forEach((g,j)=>{gem(j,97+j*113,y+91,13);label(name(g),97+j*113,y+122,15,colors[j])});
+      const guide=[
+        ['قلعه سقف ارتقای ساختمان‌ها را تعیین می‌کند.','Your citadel sets the level cap for buildings.'],
+        ['هر موج دفاع، منابع را مستقیم به انبار می‌فرستد.','Clear waves to earn supplies immediately.'],
+        ['پیروزی جایزهٔ بیشتری دارد.','Win battles for a larger reward.'],
+        ['در شهر هر ۳۰ ثانیه یک محموله تولید می‌شود.','A batch arrives every 30 seconds in town.'],
+        ['قبل از پر شدن انبار، برداشت را بزن.','Collect your batches before storage fills.'],
+        ['علامت مثبت یعنی زمین آمادهٔ ساخت است.','A plus marks an empty building site.'],
+        ['فلش سبز یعنی منابع و سطح لازم را داری.','Green arrows show affordable upgrades.'],
+        ['اثر ارتقاها از نبرد تازه آغاز می‌شود.','Upgrades take effect in new battles.'],
+        ['طلای شهر از سکه‌های نبرد جداست.','City gold is separate from battle coins.']
+      ];
+      guide.forEach((g,j)=>line(y+168+j*35,name(g),j%2?aqua:white));
+      button('understood',91,y+475,238,46,tr('متوجه شدم','Got it'),back,'green');return;
+    }
+    building(i,77,y+69,84,n);
+    label(name(K.names[i]),225,y+38,22,gold,205);
+    label(n?tr('سطح ','Level ')+num(n)+tr(' از ۵',' of 5'):tr('زمین آمادهٔ ساخت','Open plot'),225,y+75,16,white,204);
+    rect(35,y+118,350,40,13,'#04162ec9','#46739b');amounts(k.stock,210,y+138,331);
+    line(y+185,description(i,n),white,16);
+    const reason=K.gate(k,i),cost=K.price(k,i);
+    const notice={soon:tr('در نسخهٔ بعد','Coming soon'),full:tr('حداکثر سطح','Max level'),castle:tr('اول قلعه را ارتقا بده','Upgrade your citadel first'),cost:tr('کمبود منابع','Need supplies')};
+    if(cost){label(tr('هزینه','Cost'),72,y+221,14,aqua,57);amounts(cost,237,y+221,271,true)}
+    else line(y+221,notice[reason],gold);
+    button('raise',55,y+246,310,44,reason?notice[reason]:n?tr('ارتقا به سطح ','Upgrade to level ')+num(n+1):tr('ساخت ساختمان','Construct'),()=>{
+      if(!K.raise(k,i)){show(notice[reason]);return}
+      raised=i;stamp=time;act(true,n?tr('ارتقا انجام شد','Upgraded'):tr('ساختمان آماده شد','Building complete'));
+    },reason?'dark':'green',17);
+    rule(210,y+314,145);
+    if(n)actions(i,n,y+325);
+    else{
+      line(y+367,tr('پس از ساخت','After construction'),gold,17);
+      line(y+410,description(i,1));
+      button('leavePlot',72,y+463,276,47,tr('بازگشت به شهر','Return to town'),back,'blue');
+    }
+  }
+  function description(i,n){
+    return name(K.names[i]);
+  }
+  function actions(i,n,y){}
+  return {entry,back,draw,tick,amounts};
+})();

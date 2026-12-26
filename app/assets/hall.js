@@ -14,10 +14,12 @@ function gainXP(outcome){
   const n=Math.max(1,state.cleared-(state.rewardWave??state.cleared-1));
   state.rewardWave=state.cleared;
   const old=prefs.xp[h.id],p=prefs.profile,before=[p.boxes,p.dust,p.xp];
+  const goods=Kingdom.reward(prefs.kingdom,n,outcome==='won');
+  state.cityLoot=goods.map((v,i)=>v+(state.cityLoot?.[i]||0));
   Treasury.award(prefs.profile,outcome==='won',n,state.rewardBonus||0);
   const value=13*(n-1)+(outcome==='won'?65:13);
   prefs.xp[h.id]=Math.min(2900,prefs.xp[h.id]+value);h.xp=prefs.xp[h.id];
-  if(outcome==='won')return {boxes:p.boxes-before[0],dust:p.dust-before[1],xp:p.xp-before[2],hero:h.xp-old};
+  if(outcome==='won')return {goods:state.cityLoot,boxes:p.boxes-before[0],dust:p.dust-before[1],xp:p.xp-before[2],hero:h.xp-old};
 }
 function openHall(){
   heroTab=prefs.active;returnPage=page;page='hall';overlay='';

@@ -34,7 +34,7 @@ for(const key of ['records','stars'])while(prefs[key].length<Realms.length)prefs
 if(prefs.quality===undefined)prefs.quality=2;
 if(!prefs.fps)prefs.fps=60;
 let scene='',sceneTime=0;
-initProfile();Chronicle.init(prefs);
+initProfile();Chronicle.init(prefs);Kingdom.init(prefs);
 let saved=read('battle',null);
 const tr=(fa,en)=>prefs.fa?fa:en, name=o=>o[prefs.fa?0:1];
 function num(n){return prefs.fa?String(n).replace(/[0-9]/g,c=>'۰۱۲۳۴۵۶۷۸۹'[+c]):String(n)}
@@ -931,6 +931,7 @@ window.goBack=()=>{
   else if(overlay==='settings')closeSettings();
   else if(overlay==='restart')overlay='pause';
   else if(overlay)overlay='';
+  else if(page==='kingdom')City.back();
   else if(page==='vault'||page==='shop')page='home';
   else if(page==='hall')page=returnPage;
   else if(page==='guide')leaveGuide();
@@ -951,6 +952,7 @@ window.backgroundGame=()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)window.backgroundGame();else{last=0;pacing.dirty=true}});
 window.addEventListener('resize',resize);
 function update(dt){
+  if(page==='kingdom')City.tick(dt);
   if(interactive()){
     acc+=dt*speed;
     while(acc>=1/60){battle.step(1/60);acc-=1/60;if(time<introUntil){acc=0;break}}
@@ -967,6 +969,7 @@ function render(){
   else if(page==='select')stageSelect();
   else if(page==='vault')vaultView();
   else if(page==='shop')shopView();
+  else if(page==='kingdom')City.draw();
   else if(page==='hall')hall();
   else if(page==='guide')guideView();
   else{
@@ -1021,6 +1024,7 @@ const FrameArt=(()=>{
   function needed(){
     if(page==='battle')return [...combat,Realms[state.level].art];
     if(page==='hall')return [heroLand[heroTab]];
+    if(page==='kingdom')return ['gates','forts','jade','worldmap'];
     if(page==='guide'||page==='shop')return units;
     if(page!=='select')return [];
     const keys=['worldmap'];

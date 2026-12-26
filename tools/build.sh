@@ -14,6 +14,7 @@ node tests/tactics.cjs
 node tests/chronicle.cjs
 node tests/polish.cjs
 node tests/frontiers.cjs
+node tests/kingdom.cjs
 for js in app/assets/*.js;do node --check "$js";done
 rm -rf out/{assets,classes,dex,res,package.apk,res.zip,aligned.apk}
 mkdir -p out/{assets,classes,dex,res/drawable-nodpi}
@@ -36,7 +37,7 @@ fi
 cp art/crest.png out/res/drawable-nodpi/crest.png
 "$bt/aapt2" compile --dir out/res -o out/res.zip
 "$bt/aapt2" link --manifest out/AndroidManifest.xml -I "$android" -A out/assets \
-    --min-sdk-version 26 --target-sdk-version 35 --version-code "${VERSION_CODE:-309}" \
+    --min-sdk-version 26 --target-sdk-version 35 --version-code "${VERSION_CODE:-310}" \
     -o out/package.apk out/res.zip
 javac -encoding UTF-8 --release 8 -classpath "$android" -d out/classes app/*.java out/IInAppBillingService.java
 jar cf out/classes.jar -C out/classes .

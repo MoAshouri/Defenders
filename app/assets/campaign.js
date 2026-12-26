@@ -276,7 +276,8 @@ function storyPanel(ending){
     if(a){
       rect(35,y+348,350,47,10,'#041831bd','#b993534d');
       label(num(a.boxes)+tr(' صندوق',' chests')+'   •   '+num(a.dust)+tr(' تکه',' shards')+'   •   '+num(a.hero)+tr(' تجربهٔ قهرمان',' hero XP'),210,y+361,15,gold,340);
-      label(name(Chronicle.modes[d])+'   •   '+num(a.xp)+tr(' تجربهٔ بازیکن',' player XP'),210,y+384,13,aqua,340);
+      label(name(Chronicle.modes[d])+'   •   '+num(a.xp)+tr(' تجربه',' XP'),115,y+384,13,aqua,143);
+      if(a.goods)City.amounts(a.goods,286,y+384,160);
     }
     if(next)button('advance',45,y+404,330,52,tr('مرحلهٔ بعد','Next battlefield'),()=>start(i+1,null,d),'green',20);
     else button('stages',45,y+404,330,52,tr('انتخاب مرحله','Campaign'),select,'green',19);

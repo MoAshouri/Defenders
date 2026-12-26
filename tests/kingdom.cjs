@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict');
+const K=require('../app/assets/kingdom.js');
+const old={stars:[3,2,1],records:[12,7],xp:[80,25]};
+const k=K.init(old),copy=o=>JSON.parse(JSON.stringify(o));
+const snapshot=copy(old);
+assert.deepEqual(K.init(old),snapshot.kingdom);assert.deepEqual(old,snapshot);
+assert(K.collect(k));assert(!K.collect(k));
+for(let t=0;t<800;t++)K.tick(k,1);
+assert.equal(k.crates,K.capacity(k));
+assert(K.collect(k));assert(!K.collect(k));
+const before=k.stock.slice(),amount=K.reward(k,4,true);
+assert.deepEqual(k.stock,before.map((n,i)=>n+amount[i]));
+assert(!K.raise(k,-1));assert(!K.raise(k,10));
+assert.deepEqual(old.records,[12,7]);assert.deepEqual(old.xp,[80,25]);
+console.log('Kingdom migration, storage and battle income verified');
