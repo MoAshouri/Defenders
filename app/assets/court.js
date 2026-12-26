@@ -8,6 +8,7 @@ const Court=(()=>{
     ['medals',['دستاوردها','Milestones'],10,'#ffd466'],
     ['journal',['مأموریت‌ها','Missions'],13,'#acffc5'],
     ['album',['کارت‌های دشمن','Bestiary'],8,'#d3b9ff'],
+    ['pass',['مسیر فصل','Season pass'],6,'#9bffdb'],
   ];
   function open(key='main'){
     if(key==='album')cardChoice=0;
@@ -122,7 +123,7 @@ const Court=(()=>{
       const stage=c.story;
       if(stage===10){label(tr('ده سرزمین آزاد شد','Ten realms liberated'),210,365,20,gold);return}
       const i=Realms.findIndex(r=>r.chapter===stage);
-      label(name(Chapters[stage][0]),210,310,21,gold);
+      label(name(Chapters[stage]),210,310,21,gold);
       label(name(Chronicle.text[stage][0]),210,350,15,aqua,374);
       const done=Realms.some((r,j)=>r.chapter===stage&&prefs.stars[j]);
       sprite(bossOf(i).icon,210,442,131,130);
@@ -153,9 +154,37 @@ const Court=(()=>{
     row(0,8,n?tr('کارت آزاد شد','Card found'):tr('شکار برای کارت','Defeat to unlock'),n,id>=80?1:5,num(id>=80?15:5)+tr(' تکه',' shards'),c.cardPrizes[id],()=>C.master(prefs,id),H-143,76);
     arrows(H-61,8,i=>{sheet=i;cardChoice=i*12});
   }
+  function ribbon(){
+    const c=realm(),a=c.seasons[c.active],[title,,color,icon]=Seasons.catalog[c.active];
+    const l=Seasons.tier(a);
+    rect(15,92,390,112,15,grad(92,203,['#23355b','#0b142d']),color,1.5);
+    glow(70,145,60,color+'66');relicArt(icon,67,146,77);
+    label(name(title),248,119,19,color,252);
+    label(tr('سطح  ','Level  ')+num(l)+' / '+num(50)+'   •   '+num(a.xp)+tr(' تجربه',' XP'),248,151,15,white,254);
+    rect(122,176,247,9,5,navy);
+    rect(122,176,Math.max(2,l===50?247:247*(a.xp%60)/60),9,5,color);
+    return a;
+  }
+  function pass(){
+    const a=ribbon();
+    label(tr('موج ۱۰   •   غول ۱۰   •   پیروزی ۴۰ تجربه','Wave +10   •   Boss +10   •   Win +40 XP'),210,227,15,aqua,367);
+    const h=(H-396)/5;
+    for(let i=0;i<5;i++){
+      const n=sheet*5+i+1,y=278+i*h,can=n<=Seasons.tier(a);
+      rect(15,y,390,h-6,12,can?'#1e4263':'#0a1a33','#46638a');
+      ellipse(45,y+h/2-3,18,18,navy,can?gold:'#536986');label(num(n),45,y+h/2-2,16,can?gold:white);
+      const [kind,count]=Seasons.gift(n,false);
+      relicArt(kind==='boxes'?6:8,111,y+h/2-3,46);label(num(count),154,y+h/2-3,17,gold);
+      button('free'+n,204,y+(h-46)/2,183,39,a.free[n]?tr('گرفتی','Claimed'):can?tr('دریافت','Claim'):tr('قفل','Locked'),()=>{
+        if(can&&!a.free[n])keep(Seasons.claim(prefs,n));
+      },can&&!a.free[n]?'green':'dark',14);
+    }
+    arrows(H-111,10);
+  }
   function view(){
     sceneBase(section==='main'?tr('فرمانده','COMMANDER'):name(entries.find(r=>r[0]===section)[1]),back);
     if(section==='main')main();
+    if(section==='pass')pass();
     if(section==='album')album();
     if(section==='journal')journal();
     if(section==='medals')medals();

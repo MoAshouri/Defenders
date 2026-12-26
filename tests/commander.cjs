@@ -22,3 +22,7 @@ for(let i=0;i<15;i++)C.log(p,{},'kill',5,i);
 assert.equal(Object.keys(c.cards).length,95);
 assert(C.master(p,80));assert(!C.master(p,80));assert(!C.master(p,1));
 console.log('Command progression, 120 achievements, calendar rotation and 95 collection cards passed');
+const S=require('../app/assets/seasons.js');
+assert.deepEqual([11,0,1,2,3,4,5,6,7,8,9,10].map(m=>S.current(new Date(2026,m,15))),[0,0,0,1,1,1,2,2,2,3,3,3]);
+assert(S.claim(p,1));assert(!S.claim(p,1));assert(!S.claim(p,50));
+S.progress(p,'waves',500);assert.equal(S.tier(c.seasons[c.active]),50);assert(S.claim(p,50));

@@ -1,6 +1,7 @@
 'use strict';
 // Commander XP continues the existing treasury progression.
 const Command=(()=>{
+  const cycle=typeof module==='undefined'?Seasons:require('./seasons.js');
   const level=p=>Math.min(100,1+Math.floor(p.profile.xp/150));
   const fields={
     waves:['موج کامل','Waves'],wins:['پیروزی','Victories'],kills:['شکار','Kills'],bosses:['غول شکست‌خورده','Bosses'],
@@ -11,6 +12,7 @@ const Command=(()=>{
   const events=new Set(['kill','build','upgrade','evolve','trap','fusion','ultimate','meteor','blizzard']);
   function init(p,date=new Date()){
     const c=p.command??={},old=p.profile.quests[2]?.counts;
+    cycle.init(p,date);
     c.stats??={waves:old?.[0]||0,wins:old?.[1]||0};
     for(const key in fields)c.stats[key]??=0;
     c.login??={last:0,total:0};c.story??=0;
@@ -23,7 +25,7 @@ const Command=(()=>{
   }
   function add(p,key,n=1){
     const c=p.command;
-    c.stats[key]+=n;
+    c.stats[key]+=n;cycle.progress(p,key,n);
     if(daily.some(q=>q[0]===key)){
       refresh(p);
       for(const q of c.periods)q.value[key]=(q.value[key]||0)+n;
