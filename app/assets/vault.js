@@ -19,8 +19,8 @@ function vaultView(){
   const p=prefs.profile,v=vault;
   rect(15,92,390,67,16,'#071e37ef','#477694');
   heroArt(prefs.active,46,124,54,Heroes.rank(prefs.xp[prefs.active]));
-  label(tr('فرمانده  ','Commander  ')+num(1+Math.floor(p.xp/150)),142,113,16,gold,143);
-  rect(82,135,125,8,4,'#153e63');rect(82,135,1+p.xp%150/150*124,8,4,aqua);
+  label(tr('فرمانده  ','Commander  ')+num(Command.level(prefs)),142,113,16,gold,143);
+  rect(82,135,125,8,4,'#153e63');rect(82,135,Command.level(prefs)===100?125:1+p.xp%150/150*124,8,4,aqua);
   relicArt(8,244,125,39);label(num(p.dust),286,126,18,white,47);
   relicArt(6,338,125,44);label(num(p.boxes),383,126,17,gold,34);
   [tr('غنیمت','Loot'),tr('تجهیزات','Gear'),tr('مهارت','Skills'),tr('مأموریت','Quests')].forEach((a,i)=>{

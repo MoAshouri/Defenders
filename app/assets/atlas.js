@@ -49,7 +49,7 @@ function home(){
   ambient(false,38);
   const y=base;
   const tag=y-35;
-  City.entry(y-133);
+  City.entry(y-133);Court.entry(y-133);
   button('arena',7,y-133,86,46,tr('چالش‌ها','Trials'),()=>Arena.enter(),'red',15);
   if(prefs.arena.save)star(83,y-130,10);
   // Anchor the dock, so a held pointer never loses its target during idle motion.

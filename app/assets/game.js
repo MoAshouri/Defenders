@@ -34,7 +34,7 @@ for(const key of ['records','stars'])while(prefs[key].length<Realms.length)prefs
 if(prefs.quality===undefined)prefs.quality=2;
 if(!prefs.fps)prefs.fps=60;
 let scene='',sceneTime=0;
-initProfile();Chronicle.init(prefs);Kingdom.init(prefs);Trials.init(prefs);
+initProfile();Chronicle.init(prefs);Kingdom.init(prefs);Trials.init(prefs);Command.init(prefs);
 let saved=read('battle',null);
 const tr=(fa,en)=>prefs.fa?fa:en, name=o=>o[prefs.fa?0:1];
 function num(n){return prefs.fa?String(n).replace(/[0-9]/g,c=>'۰۱۲۳۴۵۶۷۸۹'[+c]):String(n)}
@@ -340,6 +340,7 @@ function burst(x,y,color,count=7,velocity=120){
   }
 }
 function eventFx(kind,x,y,a,b,c){
+  Command.log(prefs,state,kind,b);
   if(kind!=='warn'&&(kind!=='arc'||!c))Sound.play(kind,a,(x-512)/1024);
   if(!prefs.calm&&detail()){
     if((kind==='impact'&&(a===1||a===2))||kind==='meteor'){
@@ -958,6 +959,7 @@ window.goBack=()=>{
   else if(overlay==='settings')closeSettings();
   else if(overlay==='restart')overlay='pause';
   else if(overlay)overlay='';
+  else if(page==='court')Court.back();
   else if(page==='arena')Arena.back();
   else if(page==='kingdom')City.back();
   else if(page==='vault'||page==='shop')page='home';
@@ -1016,6 +1018,7 @@ function render(){
   else if(page==='select')stageSelect();
   else if(page==='vault')vaultView();
   else if(page==='shop')shopView();
+  else if(page==='court')Court.view();
   else if(page==='arena')Arena.view();
   else if(page==='kingdom')City.draw();
   else if(page==='hall')hall();
