@@ -879,7 +879,7 @@ function interactive(){
   return page==='battle'&&time>=introUntil&&!overlay&&(state.phase==='prep'||state.phase==='fight');
 }
 canvas.addEventListener('pointerdown',e=>{
-  if(!ready){FrameArt.retry();return}
+  if(!ready||!FrameArt.enter()){FrameArt.retry();return}
   if(drag||!e.isPrimary)return;
   pacing.dirty=true;Sound.open();
   const {x,y}=coords(e),b=buttonAt(x,y);
@@ -1024,7 +1024,7 @@ const FrameArt=(()=>{
     if(page==='guide'||page==='shop')return units;
     if(page!=='select')return [];
     const keys=['worldmap'];
-    if(chapter>=6)keys.push('gates',Chapters[chapter][2]);
+    if(chapter>=6)keys.push(...combat,Chapters[chapter][2]);
     if(chart.list)keys.push('banner','gates',...chapterIndex(chapter).map(i=>Realms[i].art));
     if(overlay==='brief'||overlay==='new')keys.push(...combat,Realms[chart.stage].art);
     return keys;

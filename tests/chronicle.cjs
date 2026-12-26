@@ -10,8 +10,8 @@ for(const key of ['difficulty','secret','traps','rewardWave','broken'])delete le
 const upgraded=new Battle(0,JSON.parse(JSON.stringify(legacy.data)));
 upgraded.step(.05);assert.equal(upgraded.data.hero.id,0);
 assert.equal(upgraded.data.difficulty,0);assert(upgraded.data.hero.life>4);
-for(let c=0;c<6;c++){
-  const i=c*4+2,base=new Battle(i);
+for(let c=0;c<10;c++){
+  const i=[2,6,10,14,18,22,39,59,79,99][c],base=new Battle(i);
   base.launch();const mob=base.spawn(5);
   for(let d=0;d<3;d++){
     const b=new Battle(i),s=b.data;
@@ -25,6 +25,10 @@ for(let c=0;c<6;c++){
     if(c===3)assert(s.ambush>0);
     if(c===4)assert(C.pace(s,c)>1.17);
     if(c===5)assert(m.hp>mob.hp*1.49);
+    if(c===6)assert.equal(s.gold,b.realm.gold-120);
+    if(c===7)assert(C.pace(s,c)>1.17);
+    if(c===8)assert.deepEqual(s.queue.slice(0,2),[20,20]);
+    if(c===9)assert(m.hp>mob.hp*1.14);
     const restored=new Battle(i,JSON.parse(JSON.stringify(s)));
     for(let n=0;n<210;n++){b.step(.016);restored.step(.016)}
     assert.deepEqual(restored.data,s);
@@ -33,4 +37,4 @@ for(let c=0;c<6;c++){
   C.apply(base,1,false);C.victory(p,base.data,c,2);
   assert.equal(p.stars[i],2);assert.equal(p.ratings[1][i],2);assert.equal(p.ratings[0][i],0);
 }
-console.log('Legacy progress, mode records and six portal challenges across all difficulties passed');
+console.log('Legacy progress, mode records and ten portal challenges across all difficulties passed');

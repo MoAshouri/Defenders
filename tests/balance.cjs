@@ -1,9 +1,9 @@
 'use strict';
 // Repeatable balance probe. No hero, spells or traps. Optional arguments select plan indices.
 const {Battle,Realms,Towers}=require(process.env.SIM||'../app/assets/world.js');
-const all=Array.from({length:12},(_,i)=>[i]);
+const all=Array.from({length:Towers.length},(_,i)=>[i]);
 const mixed=[3,1,2,4,0];
-const candidates=[...all,mixed,[0,1,6,8,2],[9,3,2,11,8],[6,5,10,7,9],[7,8,5,0,4]];
+const candidates=[...all,mixed,[0,1,6,8,2],[9,3,2,11,8],[6,5,10,7,9],[7,8,5,0,4],[12,16,14,15,13,17],[17,8,15,7,3],[12,3,14,16,11]];
 function slots(i,n,order){
   const indices=Array.from({length:n},(_,k)=>k);
   if(order===1)indices.reverse();
@@ -35,6 +35,7 @@ function campaign(l,plan,order,difficulty=0){
   }
   return [+(s.phase==='won'),+(s.phase==='won'&&s.hp>=20),s.cleared,s.hp];
 }
+if(require.main===module){
 if(process.env.PATCH)for(const [k,v] of Object.entries(JSON.parse(process.env.PATCH)))Object.assign(Towers[k],v);
 for(const index of process.argv.length>2?process.argv.slice(2).map(Number):candidates.keys()){
  const plan=candidates[index],runs=[];
@@ -44,3 +45,5 @@ for(const index of process.argv.length>2?process.argv.slice(2).map(Number):candi
  }
  console.log(JSON.stringify({index,plan,wins:runs.reduce((a,r)=>a+r[0],0),perfect:runs.reduce((a,r)=>a+r[1],0),cleared:runs.reduce((a,r)=>a+r[2],0),orders:runs.map(r=>r[0])}));
 }
+}
+module.exports={candidates,campaign};

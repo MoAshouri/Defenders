@@ -4,6 +4,7 @@ const chapterIndex=c=>Realms.map((r,i)=>r.chapter===c?i:-1).filter(i=>i>=0);
 const completed=()=>prefs.stars.reduce((sum,n)=>sum+(n||0),0);
 function moveChapter(n){
   chapter=(n+Chapters.length)%Chapters.length;pageTurn=time;
+  if(chapter>=6)chart.list=false;
   chart.sheet=0;
   if(page==='select'){
     const ids=chapterIndex(chapter);
@@ -53,7 +54,7 @@ function home(){
   filigree(210,y-71,102);
   button('roster',23,tag-23,116,40,tr('قهرمانان','Heroes'),openHall,'dark',16);
   button('treasury',149,tag-23,116,40,tr('خزانه','Treasury'),openVault,'purple',16);
-  button('shop',275,tag-23,120,40,tr('فروشگاه','Store'),()=>{page='shop';window.DefendersMarket?.restore()},'orange',16);
+  button('shop',275,tag-23,120,40,tr('فروشگاه','Store'),()=>{market.original=false;page='shop';window.DefendersMarket?.restore()},'orange',16);
   if(prefs.profile.boxes){ellipse(260,tag-21,12,12,'#ba3029',gold);label(num(prefs.profile.boxes),260,tag-21,12,white,18)}
   button('heroes',12,11,45,43,'',openHall,'dark');
   heroArt(prefs.active,34,32,41,Heroes.rank(prefs.xp[prefs.active]));

@@ -104,7 +104,7 @@ for(const [index,area] of expansions.entries()){
     const keeps=exits.map(x=>[x,1353]),goals=roads.map(p=>exits.indexOf(p[p.length-1][0]));
     Realms.push({name:[fa,en],chapter,waves,roads,pads,goals,keeps,road:roads[0],art:area.title[2],
       tint:area.title[3],portal:area.title[3],order:j,boss:chapter,
-      gold:470+25*index+50*(roads.length-2)+35*(keeps.length-1)});
+      gold:432+18*index+50*(roads.length-2)+35*(keeps.length-1)});
   });
 }
 const Lanes=Realms.map(r=>r.roads.map(makePath));
@@ -364,12 +364,13 @@ function wavePlan(level,w) {
   return queue;
 }
 
+const fusionPairs=new Map();
+Fusions.forEach(([a,b],i)=>{fusionPairs.set(32*a+b,i);fusionPairs.set(32*b+a,i)});
 class Battle {
   constructor(level,save=null,emit=()=>{}) {
     this.emit=emit;
     // Derived data stays outside the save. Weather is shared by all towers.
-    this.statCache=[];this.targets=new Map();this.fusionPairs=new Map();
-    Fusions.forEach(([a,b],i)=>{this.fusionPairs.set(32*a+b,i);this.fusionPairs.set(32*b+a,i)});
+    this.statCache=[];this.targets=new Map();
     const realm=Realms[level];
     this.data=save||{
       level,hp:20,gold:realm.gold,wave:0,cleared:0,kills:0,clock:0,
@@ -479,7 +480,7 @@ class Battle {
     const s=this.data,e=Enemies[type];
     const distances=Lanes[s.level][lane].length;
     const tuning=s.level>=23?
-      (1.27+.055*(this.realm.chapter-6)+.011*this.realm.order)*(.42+distances/5300)*(type===5?.69:1):
+      (1.35+.074*(this.realm.chapter-6)+.014*this.realm.order)*(.42+distances/5300)*(type===5?.69:1):
       s.level<3?1+s.level*.16:(.97+.026*(s.level-3))*(.44+distances/5300)*(type===5?.78:1);
     const scale=tuning*Story.health(s,this.realm.chapter,type===5)*(1+.106*(s.wave-1)+.015*(s.wave-1)**2)*1.16**Math.max(0,s.wave-this.realm.waves);
     const hp=Math.round((type===5?bossOf(s.level).hp:e.hp)*scale);
@@ -612,7 +613,7 @@ class Battle {
     // Opposite elements have a short window; a fusion consumes the mark.
     let fused=false;
     if(m.markUntil>s.clock&&m.mark!==k){
-      const mix=this.fusionPairs.get(32*m.mark+k)??-1;
+      const mix=fusionPairs.get(32*m.mark+k)??-1;
       if(mix>=0){
         if(mix===0)m.frozen=Math.max(m.frozen,.56);
         if(mix===1||mix===3)chill(m,2.5,.67);

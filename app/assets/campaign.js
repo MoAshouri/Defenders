@@ -183,12 +183,12 @@ function frontierSelect(){
   label(name(area.rule),210,88,15,white,380);
   const height=Math.min(137,(H-282)/4),start=111;
   const centers=group.map((_,i)=>[i%2?346:73,start+height*(i+.49)]);
-  for(let i=1;i<centers.length;i++)drawPass(centers[i],centers[i-1],true);
+  for(let i=1;i<centers.length;i++)drawPass(centers[i],centers[i-1],!!prefs.stars[group[i-1]]);
   group.forEach((stage,j)=>{
     const [x,y]=centers[j],r=Realms[stage],left=j%2?26:128,v=prefs.ratings[prefs.difficulty][stage];
     const h=Math.min(height-8,102),w=264;
     rect(left,y-h/2,w,h,16,grad(y-h/2,y+h/2,['#1b385fea','#07142af5']),v?gold:color,1.3);
-    const size=Math.min(h-10,82),u=left+size/2+9;
+    const size=Math.min(h-10,82);
     ctx.save();rounded(left+7,y-size/2,size,size,10);ctx.clip();
     backdrop(terrain(stage,true),left+7,y-size/2,size,size);ctx.restore();
     const mid=left+(w+size+8)/2;
@@ -199,6 +199,13 @@ function frontierSelect(){
     label(num(stage+1),x,y,22,v?gold:white,47);
     hit('play'+stage,21,y-h/2,378,h,()=>brief(stage,false));
   });
+  if(group.length===1){
+    const remaining=H-153-start-height,cy=start+height+remaining*.48;
+    const boss=bossOf(group[0]);
+    glow(210,cy,remaining*.45,boss.color+'8a');
+    sprite(boss.icon,210,cy-15,Math.min(remaining*.65,204));
+    label(name(boss.name),210,cy+remaining*.31,20,gold);
+  }
   const y=H-153;
   for(const d of [-1,1]){
     const x=d===-1?14:346;
@@ -206,7 +213,9 @@ function frontierSelect(){
   }
   button('gate'+chapter,84,y,252,53,'',()=>brief(ids[ids.length-1],true),'purple');
   label(name(area.challenge[0])+'  •  '+num(tally(chapter))+' ★',210,y+17,15,gold,226);
+  const earned=prefs.portals[prefs.difficulty][chapter];
   label(tr('صفحه ','Page ')+num(chart.sheet+1)+' / '+num(pages),210,y+36,13,white,221);
+  for(let j=0;j<earned;j++)star(290+j*11,y+36,5.5);
   realmBar();
 }
 function brief(i,secret){

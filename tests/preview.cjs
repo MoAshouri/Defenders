@@ -44,6 +44,7 @@ const {chromium} = require('playwright-core');
       await page.touchscreen.tap(x,y);
       await page.waitForTimeout(120);
     }
+    await require('./expansion.cjs')(page,tap,wait);
     await tap('heroes');await tap('pick5');await tap('choose');
     await wait(()=>prefs.active===5&&page==='home');
     await tap('treasury');await tap('chest');await wait(()=>prefs.profile.boxes===0);
@@ -117,7 +118,7 @@ const {chromium} = require('playwright-core');
     await require('./marketing.cjs')(page);
     await require('./presentation.cjs')(page);
     assert.deepEqual(errors,[]);
-    console.log('Verified local score, renderer and six chapters.');
+    console.log('Verified local score, renderer and ten chapters.');
   }finally{
     if(browser)await browser.close();
     server.close();

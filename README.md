@@ -5,7 +5,25 @@
   <img alt="Shattered Crown" src="docs/crown.jpg" width="182">
 </div>
 
-# Defenders 2.9.9 • Legends
+# Defenders 3.0.9 • Legends
+
+Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,249 waves
+
+| Version | Changes |
+| --- | --- |
+| 3.0.0 | Backup slots for local progress, steadier idle rendering, audio recovery and revised onboarding |
+| 3.0.1 | Royal Store previews and separate optional Bazaar and Myket billing builds |
+| 3.0.2–5 | Four chapters, new battlefields 24–100, original music, secret portals, faction rules and bilingual briefings |
+| 3.0.6 | 18 towers, 54 specializations, 27 elemental reactions |
+| 3.0.7 | 80 regular enemies and 15 three-phase bosses, including new escort and cleanse behaviors |
+| 3.0.8 | 180 gear combinations across six families, six slots and five qualities |
+| 3.0.9 | Campaign tuning, route variety, save migration, complete stage simulations and touch checks |
+
+## Distribution
+
+The direct APK works offline and previews all three cosmetics without selling anything. No game server or login is required. Store editions use each marketplace’s Android billing service. See [store setup](store/Billing.md) before enabling payments. No publisher keys are included.
+
+## Previous versions
 
 2.9.9 — Stream terrain, bound texture caches and reuse combat calculations. Add cold launch and background checks, cached stat parity tests and deferred art verification.
 
@@ -31,7 +49,7 @@
 
 ## شروع بازی
 
-بازی را روی گوشی اندرویدی به حالت عمودی اجرا کن. هر ۲۳ مرحله از ابتدا باز است. با دکمه‌های شماره‌دار یا کشیدن صفحه بین شش سرزمین حرکت کن. برای امتحان کردن سه جاده و دو قلعه، سرزمین ششم و مرحله‌ی ۲۳ «تاج شکسته» را انتخاب کن. مراقب هر دو قلعه باش، چون سقوط هرکدام به شکست منجر می‌شود. برای بار اول «دره‌ی زمرد» را انتخاب کن. روی علامت + کنار راه بزن و یک برج از پایین صفحه انتخاب کن. می‌توانی کارت برج را هم به محل ساخت بکشی. با زدن «شروع موج» حمله آغاز می‌شود.
+بازی را روی گوشی اندرویدی به حالت عمودی اجرا کن. هر ۱۰۰ مرحله از ابتدا باز است. با دکمه‌های شماره‌دار بین ده سرزمین حرکت کن. در چهار سرزمین آخر، پیکان‌های پایین فهرست مراحل را ورق می‌زنند. برای امتحان کردن سه جاده و دو قلعه، سرزمین ششم و مرحله‌ی ۲۳ «تاج شکسته» را انتخاب کن. مراقب هر دو قلعه باش، چون سقوط هرکدام به شکست منجر می‌شود. برای بار اول «دره‌ی زمرد» را انتخاب کن. روی علامت + کنار راه بزن و یک برج از پایین صفحه انتخاب کن. می‌توانی کارت برج را هم به محل ساخت بکشی. با زدن «شروع موج» حمله آغاز می‌شود.
 
 - توپ را کنار پیچ‌ها بساز تا چند دشمن را با هم بزند. برج یخ فرصت بیشتری برای شلیک به آن می‌دهد.
 - روی برج بزن تا بردش را ببینی، ارتقای آن را بخری، اولویت هدف را عوض کنی یا با بازگشت ۷۵ درصد هزینه‌اش آن را بفروشی.
@@ -40,9 +58,13 @@
 - با رسیدن فرمانروای هر سرزمین به قلعه، نبرد تمام می‌شود. پس از پیروزی می‌توانی وارد حالت بی‌پایان شوی.
 
 
-## راهنمای نسخهٔ ۲.۹
+## راهنمای نسخهٔ ۳.۰.۹
 
-نقشه را بکش و برای تغییر بزرگ‌نمایی روی دکمهٔ درصد بزن. برای امتحان حالت‌های سخت و کابوس، «عادی» را لمس کن. با سه ستاره از هر سرزمین، دروازهٔ بنفش آن باز می‌شود. از دکمهٔ «فهرست» هم می‌توانی به نمای کارتی برگردی.
+- برای دیدن شش برج تازه، دو بار پیکان کنار کارت‌ها را لمس کن. هر برج پس از دو ارتقا، سه مسیر تکامل دارد.
+- در خزانه به بخش تجهیزات برو. با فلش‌های بالای صفحه یکی از شش خانواده را انتخاب کن. هر دو وسیله از یک خانواده، چهار درصد به ویژگی همان خانواده اضافه می‌کنند.
+- در فروشگاه می‌توانی ظاهر جدید قهرمان و برج را با ظاهر اصلی مقایسه کنی. خرید واقعی در نسخهٔ مستقیم غیرفعال است.
+
+نقشه را بکش و برای تغییر بزرگ‌نمایی روی دکمهٔ درصد بزن. برای امتحان حالت‌های سخت و کابوس، «عادی» را لمس کن. با سه ستاره از هر سرزمین، دروازهٔ بنفش آن باز می‌شود. در شش سرزمین اول از دکمهٔ «فهرست» هم می‌توانی به نمای کارتی برگردی.
 
 - پیش از نبرد قهرمانت را انتخاب کن. وسط موج روی چهره‌اش و سپس روی میدان بزن. همین کار را برای جابه‌جایی تکرار کن. وقتی انرژی به صد رسید، ستارهٔ بالای میدان قدرت ویژه را فعال می‌کند.
 - در خزانه صندوق را باز کن. هر هشت تکه یک وسیلهٔ عادی می‌سازد. سه وسیلهٔ یکسان را ادغام کن تا یک وسیلهٔ قوی‌تر بگیری. مهارت هر قهرمان جداست و تجهیزات بین همه مشترک‌اند. تغییرات در نبرد تازه اعمال می‌شوند.
@@ -65,8 +87,12 @@ A single-player, offline, portrait tower defense game with Persian and English U
 | Coral Isles | 12–15 | 50 |
 | Nightfall | 16–19 | 54 |
 | Sky Citadel | 20–23 | 55 |
+| Infernal Abyss | 24–40 | 209 |
+| Clockwork Empire | 41–60 | 251 |
+| Celestial Kingdom | 61–80 | 251 |
+| The Void | 81–100 | 251 |
 
-The 23 battlefields have 287 campaign waves. Ten of the new battles have two routes and ten have three. Eleven defend two independent castles. Each route has a fixed destination. Junctions create overlapping fields of fire, and targeting prioritizes remaining distance to a gate across all routes. Clearing a battlefield unlocks endless play for that run.
+The 100 battlefields have 1,249 campaign waves. 51 have two roads and 46 have three. 69 defend two independent castles. Each route has a fixed destination. Junctions create overlapping fields of fire, and targeting prioritizes remaining distance to a gate across all routes. Clearing a battlefield unlocks endless play for that run.
 
 ## Legends changes
 
@@ -96,7 +122,7 @@ Keep full health at every keep for three stars or at least 60% for two. Sand Tom
 
 ## Android
 
-Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Legends has version code 299. Uninstalling an older test APK is necessary when its certificate differs, and removes local progress. Store updates must use the same release certificate and a higher version code.
+Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.0.9 has version code 309. Install over the signed 2.9.9 build to preserve progress. Uninstalling an older test APK is necessary when its certificate differs, and removes local progress. Store updates must use the same release certificate and a higher version code.
 
 SHA-256 of the public certificate
 
@@ -104,7 +130,7 @@ SHA-256 of the public certificate
 52604f6e2d473c577039866209a707f4b468ac39611a314788fcd26c54152aab
 ```
 
-The signing key stays outside this repository. The Android workflow prepares an unsigned, aligned APK. The offline job signs a disposable copy and exercises the first and final stages on an Android 14 emulator. The archived device workflow checks the 2.0.0 release hash and certificate, installs the file on an Android 14 emulator, disables networking and plays both a classic and a three-route battlefield. The one-time binary patch in `release/` contains the public signing differences for the exact archived 2.0.0 build only. Download the signed APK from Releases to repeat the device test. A new build requires a new signature from the private keystore.
+The signing key stays outside this repository. The Android workflow prepares an unsigned, aligned APK. The offline job signs a disposable copy and exercises the first and 23rd stages on an Android 14 emulator. The archived device workflow checks the 2.0.0 release hash and certificate, installs the file on an Android 14 emulator, disables networking and plays both a classic and a three-route battlefield. The one-time binary patch in `release/` contains the public signing differences for the exact archived 2.0.0 build only. Download the signed APK from Releases to repeat the device test. A new build requires a new signature from the private keystore.
 
 ## Build and test
 
@@ -117,6 +143,8 @@ node tests/legends.cjs
 node tests/rewards.cjs
 node tests/tactics.cjs
 node tests/chronicle.cjs
+node tests/frontiers.cjs
+node tests/sweep.cjs
 bash tools/build.sh
 ```
 
@@ -135,5 +163,5 @@ node tests/preview.cjs
 - `app/MainActivity.java` serves bundled assets through a local WebView origin and handles Android lifecycle events.
 - `art/` contains the original generated title illustration, launcher icon, terrain art and transparent tower and monster atlas.
 - `app/assets/terrain.js` bakes new roads, gates and keep art directly from lane geometry. `atlas.js` renders the card list and `campaign.js` renders the world map.
-- `tests/` covers winning and losing runs, economics, save round-trips, touch controls, enemy sprites and responsive layouts. The eight store captures use scripted play with the normal gold and upgrade rules.
+- `tests/` covers winning and losing runs, economics, save round-trips, touch controls, enemy sprites and responsive layouts. The first eight store captures use scripted play with the normal gold and upgrade rules.
 - `device/` checks the published 2.0.0 APK on an Android emulator. Run **Check installed APK** from Actions to repeat the device test.

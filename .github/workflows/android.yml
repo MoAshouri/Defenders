@@ -56,7 +56,7 @@ jobs:
 
   offline-test:
     needs: build
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Defenders 2.9.0')
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Defenders 3.0.9')
     runs-on: ubuntu-latest
     timeout-minutes: 14
     steps:

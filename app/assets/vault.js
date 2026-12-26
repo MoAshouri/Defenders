@@ -69,7 +69,7 @@ function gearPage(p,v,y,h){
     v.grade=p.family[k]===v.set?Math.max(0,p.worn[k]):0;
   },'dark',24);
   label(name(info)+'  '+num(set+1)+' / '+num(Treasury.sets.length),210,y+21,17,ink,236);
-  label(num(Treasury.countSet(p,set))+' / '+num(6)+'  •  '+names[set]+' +'+num(Math.round(Treasury.synergy(p,set)*100))+'%',210,y+47,14,aqua,244);
+  label(num(Treasury.countSet(p,set))+' / '+num(6)+'  •  '+names[set]+'  '+num(Math.round(Treasury.synergy(p,set)*100))+tr('٪','%'),210,y+47,14,aqua,244);
   itemNames.forEach((txt,i)=>{
     const x=59+i*60,l=p.family[i]===set?p.worn[i]:-1;
     rect(x-26,cy-33,52,68,10,k===i?'#295081':'#081d34',k===i?gold:l<0?'#446385':qualityColors[l],2);

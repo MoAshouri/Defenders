@@ -8,6 +8,6 @@ trap 'rm -f "$script"' EXIT
 sed -e '/^adb shell am start -W/i started=$(date +%s%3N)' \
     -e 's/^sleep 9$/sleep 1/' \
     -e '/^snap triple$/r tests/device-report.sh' \
-    -e '/^snap home$/r tests/wait-home.sh' -e 's/^tap 154 445$/tap 154 428/' -e 's/^tap 175 550$/tap 206 1232\ntap 460 1154/' \
+    -e '/^snap home$/r tests/wait-home.sh' -e 's/^tap 620 1497$/tap 394 1497/' -e 's/^tap 154 445$/tap 154 428/' -e 's/^tap 175 550$/tap 206 1232\ntap 460 1154/' \
     -e 's/^tap 530 1112$/tap 153 302\ntap 460 1154/' device/smoke.sh > "$script"
 bash "$script"

@@ -4,7 +4,7 @@ const products=[
   ['aurora_heroes',['شفق قطبی','Aurora guard'],['ظاهر فیروزه‌ای برای هشت قهرمان','Turquoise regalia for all eight heroes'],'#71ffec'],
   ['ember_towers',['آتش سلطنتی','Royal embers'],['ظاهر مسی و نشان شعله برای برج‌ها','Copper plating and fire sigils for towers'],'#ff9d62']
 ];
-const market={owned:[],prices:{},status:'direct',vendor:'',index:0,preview:''};
+const market={owned:[],prices:{},status:'direct',vendor:'',index:0,original:false,preview:''};
 window.marketUpdate=(vendor,status,owned,prices)=>{
   market.vendor=vendor;market.status=status;market.owned=owned;
   market.prices=prices||{};pacing.dirty=true;
@@ -34,7 +34,7 @@ function shopView(){
   const [id,title,info,col]=products[market.index],owned=market.owned.includes(id),worn=skinActive(id);
   const bottom=H-204,cy=(bottom+142)/2,span=Math.min(176,(bottom-212)*.74);
   products.forEach(([sku,title],i)=>{
-    button('sku'+i,14+i*133,97,126,44,name(title),()=>market.index=i,i===market.index?'purple':'dark',14);
+    button('sku'+i,14+i*133,97,126,44,name(title),()=>{market.index=i;market.original=false},i===market.index?'purple':'dark',14);
     if(market.owned.includes(sku))star(125+i*133,98,8,true);
   });
   panel(16,161,388,bottom-149);
@@ -44,8 +44,8 @@ function shopView(){
     const a=TAU*i/16+(prefs.calm?0:time*.2);
     spark(210+Math.cos(a)*span*.75,cy+Math.sin(a)*span*.47,2+i%4,col);
   }
-  market.preview=id;
-  if(!market.index)standard(210,cy,span*.88);
+  market.preview=market.original?'default':id;
+  if(!market.index){if(market.original)profileBadge(210,cy,span*.4);else standard(210,cy,span*.88)}
   if(market.index===1)heroArt(prefs.active,210,cy,span);
   if(market.index===2)Bastion.preview(1,3,0,210,cy,span*.94);
   market.preview='';
@@ -53,12 +53,13 @@ function shopView(){
   label(tr('دائمی   •   فقط ظاهری','Permanent   •   Cosmetic only'),210,bottom-16,14,aqua,340);
   const buy=market.status==='ready'&&!!market.prices[id];
   const text=owned?(worn?tr('بازگردانی ظاهر اصلی','Use original'):tr('فعال کردن','Equip')):
-    buy?tr('خرید   ','Buy   ')+market.prices[id]:tr('پیش‌نمایش','Preview only');
+    buy?tr('خرید   ','Buy   ')+market.prices[id]:market.original?tr('نمایش پوسته','Preview skin'):tr('مقایسه با ظاهر اصلی','Compare with original');
   button('buy',27,H-168,366,53,text,()=>{
     if(owned){
       prefs.skins??={};prefs.skins[id]=!worn;write('options',prefs);
     }else if(buy){market.status='loading';window.DefendersMarket.purchase(id)}
-  },owned?'green':buy?'orange':'dark',19);
+    else market.original=!market.original;
+  },owned?'green':buy?'orange':'blue',19);
   if(window.DefendersMarket)button('restore',89,H-101,242,42,tr('بازیابی خریدها','Restore purchases'),()=>window.DefendersMarket.restore(),'blue',16);
   else label(tr('خرید در نسخهٔ مستقیم غیرفعال است','Purchases are disabled in this direct build'),210,H-81,15,aqua,384);
   const states={direct:tr('بدون پرداخت می‌توانی بازی کنی','All stages are free to play'),loading:tr('در حال اتصال…','Connecting…'),
