@@ -134,6 +134,7 @@ function heart(x,y,r=12){
   ctx.strokeStyle='#ffd2ad';ctx.stroke();ellipse(-5,-5,2.6,1.7,'#ffdfcc');ctx.restore();
 }
 function sprite(id,x,y,w,h=w,flip=false,pose=null){
+  if(id>=150)return Bastion.preview(id-150,1,0,x,y,Math.min(w,h));
   let source=images.sprites,box=crops[id];
   if(id>=28){
     source=id>=44?images.kings:images.horde;
@@ -692,9 +693,9 @@ function deck(){
       hit('card'+k,x-1,y-3,60,85,()=>chooseCard(k));
     }
     button('bank',374,y,40,77,'',flipBank,'blue');
-    const d=bank?-1:1;
+    const d=bank===Math.ceil(Towers.length/6)-1?-1:1;
     path([[394-5*d,y+17],[394+4*d,y+26],[394-5*d,y+35]],white,3);
-    label(num(bank+1)+'/'+num(2),394,y+56,13,gold,35);
+    label(num(bank+1)+'/'+num(Math.ceil(Towers.length/6)),394,y+56,13,gold,35);
   }
   const sy=H-59;
   for(let k=0;k<2;k++){

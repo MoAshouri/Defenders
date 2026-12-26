@@ -6,7 +6,12 @@ const Vfx=(()=>{
     const [u,v]=Bastion.point(b,k===7||k===9?0:t-.02);
     ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(y-v,x-u));
     if(detail())glow(0,0,12,c+'b0');
-    if(k===2){
+    if(k>=12){
+      ctx.rotate(prefs.calm?0:t*6);
+      const count=[4,6,3,5,4,2][k-12];
+      for(let j=0;j<count;j++){ctx.rotate(TAU/count);path([[0,1],[4,-3],[8,0],[3,1]],c)}
+      ellipse(0,0,2.4,2.4,white);
+    }else if(k===2){
       path([[-9,0],[-2,-5],[9,0],[-2,5]],'#1685c6');
       path([[-9,0],[-2,-4],[8,0]],'#f6ffff');path([[-2,-4],[8,0],[-2,4]],'#86fcff');
     }else if(k===4){

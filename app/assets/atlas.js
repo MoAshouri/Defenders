@@ -245,8 +245,8 @@ function coach(){
 }
 
 let bank=0,guideSheet=0;
-function towerIcon(k){return k<5?k:12+k-5}
-function flipBank(){bank=1-bank;card=-1}
+function towerIcon(k){return k>=12?150+k:k<5?k:12+k-5}
+function flipBank(){bank=(bank+1)%Math.ceil(Towers.length/6);card=-1}
 function evolution(){
   const t=state.towers[slot],cost=artCost(t.type),y=H/2-241;
   panel(17,y,386,482);

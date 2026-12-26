@@ -171,6 +171,43 @@ const Fusions=[
  [7,8,['گرفتگی','Eclipse']], [2,5,['بلور سمی','Toxic crystal']],
  [4,10,['باران آتش','Fire rain']], [3,9,['شبکه برق','Power grid']]
 ];
+// Third rack. The last three columns of every path are gameplay rules in strike().
+Towers.push(
+ {name:['ساعت','Chrono'],tip:['زمان را برای هدف کند می‌کند','Distorts a target’s speed'],cost:120,range:257,hit:33,cd:.87,color:'#89f7ed'},
+ {name:['خار','Thorn'],tip:['زخم عمیق و ریشه‌های سمی','Leaves a bleeding root mark'],cost:110,range:246,hit:31,cd:.79,color:'#86e975'},
+ {name:['طوفان','Gale'],tip:['مهاجمان را عقب می‌راند','Pushes regular enemies back'],cost:140,range:294,hit:54,cd:1.19,color:'#b2e1ff'},
+ {name:['ماه','Luna'],tip:['ضربهٔ سنگین به دشمن زخمی','Finishes wounded enemies'],cost:155,range:310,hit:67,cd:1.17,color:'#e1adff'},
+ {name:['گسل','Quake'],tip:['ضربهٔ سنگی به گروه دشمن','Shakes the ground under a group'],cost:148,range:251,hit:48,cd:1.46,color:'#ffac76'},
+ {name:['رون','Rune'],tip:['سپر را می‌شکند و هدف را نشانه می‌گذارد','Breaks shields and marks a target'],cost:126,range:260,hit:43,cd:.96,color:'#ff769a'}
+);
+Arts.push(
+ [['وارونگی','Rewind'],['هدف را عقب می‌کشد','Rewinds regular units']],
+ [['لحظه','Moment'],['توقف کوتاه','Briefly stops movement']],
+ [['اتساع','Dilation'],['کندی روی گروه','Slows a crowd']],
+ [['بیشه','Grove'],['سرایت زخم به همسایه‌ها','Bleed spreads nearby']],
+ [['ریشه','Bind'],['ریشه هدف را نگه می‌دارد','Roots the target']],
+ [['گزنه','Nettle'],['دو برابر زخم','Doubles bleed strength']],
+ [['گردباد','Cyclone'],['پس‌زنی گروهی','Area knockback']],
+ [['تندباد','Tempest'],['پس‌زنی بیشتر','Push twice as far']],
+ [['توفان شن','Dust'],['کاهش سرعت همراه پس‌زنی','Adds a slow']],
+ [['هلال','Crescent'],['حد آسیب مضاعف ۵۰٪ است','Execute below half health']],
+ [['شب کامل','Full moon'],['ضربهٔ قوی به فرمانروا','Amplify boss damage']],
+ [['گرگ‌ومیش','Dusk'],['پرتو دوم به نزدیک‌ترین دشمن','Bounce to a second target']],
+ [['لرزه','Tremor'],['گسترش شعاع گسل','Wider impact radius']],
+ [['شکاف','Rupture'],['شکستن سپر گروه','Removes guards in a group']],
+ [['پس‌لرزه','Aftershock'],['توقف کوتاه گروه','Brief group stun']],
+ [['خط خون','Bloodline'],['نشان قوی‌تر','Stronger mark']],
+ [['طلسم','Inscription'],['همهٔ نزدیکان نشانه می‌گیرند','Mark enemies in an area']],
+ [['شکارچی','Hunter'],['ضربه مضاعف به سپردار و پنهان','Double against guard or veil']]
+);
+Fusions.push(
+ [12,2,['عصر یخ','Ice age']],[12,3,['شکاف زمان','Time rift']],[12,7,['ساعت آفتابی','Sundial']],
+ [13,5,['جنگل زهر','Venomwood']],[13,4,['خاکستر','Ashfall']],[13,2,['خار یخی','Rime thorn']],
+ [14,4,['باد سوزان','Sirocco']],[14,3,['توفند','Hurricane']],[14,11,['طنین باد','Echo wind']],
+ [15,7,['خسوف','Blood moon']],[15,8,['نیمه‌شب','Midnight']],[15,9,['مهتاب','Moonbeam']],
+ [16,1,['فروپاشی','Landslide']],[16,11,['زمین‌لرزه','Earthquake']],[17,8,['مهر سیاه','Dark seal']],
+ [17,10,['طلسم اژدها','Wyrm seal']]
+);
 const artFor=(type,branch)=>Arts[3*type+branch-1];
 const artCost=type=>Math.round(Towers[type].cost*1.65);
 const Enemies=[
@@ -423,7 +460,7 @@ class Battle {
     if(kind===0 && (m.type===2||m.type===4))dmg*=.44;
     if(kind===1 && m.type===2)dmg*=1.45;
     m.hp-=dmg;
-    if(kind!==15&&kind!==16)m.hit=.09;
+    if(kind!==-2&&kind!==-3)m.hit=.09;
     if(m.type===5&&m.rank<3&&m.hp<=m.max*(3-m.rank)/3){
       m.hp=m.max*(3-m.rank)/3;
       m.rank++;m.rage=m.rank===3;
@@ -444,7 +481,7 @@ class Battle {
       this.emit('blizzard',0,0);
     }else if(i===1&&Number.isFinite(x+y)){
       s.spells[1]=18;
-      for(const m of s.monsters)if(gap({x,y},m)<224**2)this.damage(m,145+30*s.wave+m.max*(m.type===5?.08:.19),14);
+      for(const m of s.monsters)if(gap({x,y},m)<224**2)this.damage(m,145+30*s.wave+m.max*(m.type===5?.08:.19),-1);
       this.emit('meteor',x,y);
     }else return false;
     return true;
@@ -488,6 +525,45 @@ class Battle {
     }
     if(k===9&&branch===3)chill(m);
     if((k===11&&branch===3)||(k===2&&branch===1))m.frozen=Math.max(m.frozen,m.type===5?.12:.35);
+    const push=(n,d)=>{
+      if(n.type===5)return;
+      n.dist=Math.max(0,n.dist-d);this.lanes[n.lane].place(n.dist,n);
+    };
+    const stop=(n,d)=>n.frozen=Math.max(n.frozen,n.type===5?d*.32:d);
+    const group=(radius,all)=>all?[m,...nearby(radius)]:[m];
+    if(k===12){
+      for(const n of group(117,branch===3))chill(n,1.42,.52);
+      if(branch===1)push(m,74);
+      if(branch===2)stop(m,.42);
+    }
+    if(k===13){
+      for(const n of group(122,branch===1)){
+        n.venom=2.1;n.toxin=Math.max(n.toxin||0,power*(branch===3?1.04:.52));
+      }
+      if(branch===2)stop(m,.46);
+    }
+    if(k===14){
+      for(const n of group(124,branch===1))push(n,branch===2?116:58);
+      if(branch===3)chill(m,1.7);
+    }
+    if(k===15){
+      if(m.hp<m.max*(branch===1?.5:.29))power*=2;
+      if(branch===2&&m.type===5)power*=1.65;
+      if(branch===3){
+        const n=nearby(175)[0];
+        if(n){this.emit('arc',m.x,m.y,n.x,n.y,0);this.damage(n,power*.66,k)}
+      }
+    }
+    if(k===16){
+      if(branch===2)m.guard=0;
+      if(branch===3)stop(m,.38);
+    }
+    if(k===17){
+      if(branch===3&&(m.guard>0||m.veiled))power*=2;
+      for(const n of group(132,branch===2)){
+        n.guard=0;n.curse=2.1;n.fragile=branch===1?.42:.21;
+      }
+    }
     // Opposite elements have a short window; a fusion consumes the mark.
     let fused=false;
     if(m.markUntil>s.clock&&m.mark!==k){
@@ -497,14 +573,31 @@ class Battle {
         if(mix===1||mix===3)chill(m,2.5,.67);
         if(mix===5){m.curse=3;m.fragile=.46}
         if(mix===2||mix===4||mix===6){
-          for(const n of nearby(mix===6?177:124))this.damage(n,power*.58,17);
+          for(const n of nearby(mix===6?177:124))this.damage(n,power*.58,-4);
         }
         if(mix===7){m.curse=4;m.fragile=.64;m.guard=0}
         if(mix===8){m.frozen=Math.max(m.frozen,m.type===5?.45:1.55);m.venom=4;m.toxin=Math.max(m.toxin||0,power)}
         if(mix===9)for(const n of [m,...nearby(182)]){fire(n);n.burn=4}
         if(mix===10)for(const n of nearby(226).slice(0,5)){
-          this.emit('arc',m.x,m.y,n.x,n.y,0);this.damage(n,power*.85,17);chill(n,1.8,.5)
+          this.emit('arc',m.x,m.y,n.x,n.y,0);this.damage(n,power*.85,-4);chill(n,1.8,.5)
         }
+        if(mix===11)stop(m,1.25);
+        if(mix===12){push(m,110);stop(m,.36)}
+        if(mix===13){m.guard=0;power*=1.45}
+        if(mix===14){m.venom=5;m.toxin=Math.max(m.toxin||0,power*1.18)}
+        if(mix===15||mix===16)for(const n of group(129,true)){
+          if(mix===15)fire(n);else chill(n,2.6,.64);
+        }
+        if(mix===17||mix===18||mix===19)for(const n of group(150,true)){
+          push(n,52);if(mix===17)fire(n);if(mix===18)stop(n,.42);if(mix===19)n.guard=0;
+        }
+        if(mix===20)power*=m.hp<m.max*.5?2.4:1.25;
+        if(mix===21||mix===25){m.curse=3.65;m.fragile=.53;if(mix===25)m.guard=0}
+        if(mix===22)for(const n of nearby(245).slice(0,3))this.damage(n,power*.83,-4);
+        if(mix===23||mix===24)for(const n of group(145,true)){
+          if(mix===23)this.damage(n,power*.51,-4);else stop(n,.57);
+        }
+        if(mix===26){fire(m);m.burn=4.5;m.curse=2.2;m.fragile=.48}
         power*=mix===3?1.8:1.38;
         this.emit('fusion',m.x,m.y,mix);
         fused=true;m.markUntil=0;delete m.mark;
@@ -563,8 +656,8 @@ class Battle {
   }
   impact(b,target){
     const s=this.data,k=b.type,br=b.branch||0;
-    if([1,2,10,11].includes(k)){
-      const radius=b.radius||((k===1?113:k===2?135:68)+9*b.level)*(br===3?1.51:1);
+    if([1,2,10,11,16].includes(k)){
+      const radius=k===16?(br===1?174:116):b.radius||((k===1?113:k===2?135:68)+9*b.level)*(br===3?1.51:1);
       this.emit('impact',b.tx,b.ty,k,radius);
       for(const m of s.monsters)if(gap(m,{x:b.tx,y:b.ty})<radius*radius){
         this.strike(m,b.power,k,br);
@@ -671,8 +764,8 @@ class Battle {
       const e=Enemies[m.type];
       m.hit=Math.max(0,m.hit-dt);m.slow-=dt;m.frozen-=dt;
       if(m.curse>0)m.curse-=dt;
-      if(m.venom>0){m.venom-=dt;this.damage(m,m.toxin*dt,16);if(m.venom<=0)m.toxin=0}
-      if(m.burn>0){m.burn-=dt;this.damage(m,m.fire*dt,15);if(m.burn<=0)m.fire=0}
+      if(m.venom>0){m.venom-=dt;this.damage(m,m.toxin*dt,-3);if(m.venom<=0)m.toxin=0}
+      if(m.burn>0){m.burn-=dt;this.damage(m,m.fire*dt,-2);if(m.burn<=0)m.fire=0}
       if(m.hp<=0||m.frozen>0)continue;
       this.behavior(m,dt);
       const speed=m.type===5?bossOf(s.level).speed:e.speed;

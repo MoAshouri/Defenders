@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {Battle,Realms,Towers,Enemies,Arts,Fusions,artCost,wavePlan}=require('../app/assets/world.js');
-assert.equal(Towers.length,12);assert.equal(Arts.length,36);
+assert.equal(Towers.length,18);assert.equal(Arts.length,54);
 for(let k=0;k<Towers.length;k++)for(let branch=1;branch<=3;branch++){
   const b=new Battle(0),s=b.data;
   s.gold=999;
@@ -29,7 +29,7 @@ for(const [a,b] of Fusions)for(const [k,l] of [[a,b],[b,a]]){
   battle.strike(m,12,k);battle.strike(m,12,l);
   assert.equal(effects.filter(e=>e==='fusion').length,1);
 }
-console.log('All 36 paths, save/reload, refunds and 11 two-way fusions passed');
+console.log('All 54 paths, save/reload, refunds and 27 two-way fusions passed');
 
 const {Bosses,bossOf}=require('../app/assets/world.js');
 const types=new Set();

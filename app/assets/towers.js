@@ -3,10 +3,41 @@
 // Both the preview and the live field use this same composition.
 const Bastion=(()=>{
   const accent=['','#c086ff','#ffb834','#65ecff'];
-  const head=[.49,.62,.71,.76,.73,.68,.59,.72,.72,.71,.68,.50];
-  const muzzle=[.34,.23,0,0,0,0,.4,0,0,0,.27,0];
+  const head=[.49,.62,.71,.76,.73,.68,.59,.72,.72,.71,.68,.50,.69,.69,.69,.69,.69,.69];
+  const muzzle=[.34,.23,0,0,0,0,.4,0,0,0,.27,0,0,0,0,0,0,0];
   const size=lv=>[0,50,57,62][lv];
   function art(k,lv,x,base,span){
+    if(k>=12){
+      // Reuse the masonry from the illustrated atlas under a dedicated weapon.
+      const baseId=[7,5,3,8,1,9][k-12],c=Towers[k].color;
+      ctx.save();ctx.translate(x,base);ctx.scale(span/100,span/100);
+      art(baseId,lv,0,0,85);
+      if(lv>=2)for(const d of [-1,1]){
+        path([[d*29,-5],[d*47,-22],[d*40,-49],[d*31,-33]],'#251d37');
+        path([[d*33,-10],[d*44,-24],[d*40,-41],[d*36,-27]],c);
+      }
+      ctx.translate(0,-68);
+      ellipse(0,0,26,26,'#101433','#3b2137',6);ellipse(0,0,25,25,'',c,3);
+      if(k===12){
+        for(let i=0;i<12;i++){ctx.rotate(TAU/12);path([[0,-19],[0,-22]],gold,2)}
+        path([[0,-16],[0,0],[10,5]],white,4);
+      }else if(k===13){
+        for(let i=0;i<6;i++){ctx.rotate(TAU/6);path([[-5,1],[-7,-18],[0,-34],[5,-15],[4,1]],c)}
+        ellipse(0,0,9,9,'#c42846',gold,3);
+      }else if(k===14){
+        for(let i=0;i<3;i++){ctx.rotate(TAU/3);path([[0,0],[0,-23],[13,-32],[8,-17],[13,-9]],c)}
+        spark(0,0,8,white);
+      }else if(k===15){
+        ellipse(-2,0,19,19,c);ellipse(5,-5,16,16,'#161438');spark(8,-4,8,white);
+      }else if(k===16){
+        path([[-18,13],[-7,-14],[1,-5],[9,-18],[20,13]],c);
+        path([[-4,14],[4,3],[-2,-3],[7,-13]],'#762e12',4);
+      }else{
+        path([[0,-22],[16,0],[0,22],[-16,0],[0,-22]],c,5);spark(0,0,10,white);
+      }
+      if(lv===3)for(const d of [-1,1])spark(28*d,3,8,gold);
+      ctx.restore();return;
+    }
     if(lv===1){
       const id=towerIcon(k);
       const h=id<5?span:span*.98;

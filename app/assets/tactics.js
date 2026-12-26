@@ -80,7 +80,7 @@ const Fieldcraft=(()=>{
       s.traps.splice(i,1);
       for(const m of s.monsters)if(m.hp>0&&around(m)<radius(t.kind)){
         if(t.kind)m.frozen=Math.max(m.frozen,m.type===5?.9:3.75);
-        b.damage(m,(t.kind?30:155)+s.wave*(t.kind?7:29),17);
+        b.damage(m,(t.kind?30:155)+s.wave*(t.kind?7:29),-4);
       }
       b.emit('trap',t.x,t.y,t.kind);
     }
