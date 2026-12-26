@@ -33,3 +33,9 @@ for(const [i,[key,goal]] of S.missions[c.active].entries()){
   S.progress(p,key,goal);assert(S.eventGift(p,i));assert(!S.eventGift(p,i));
 }
 assert(S.wear(p));assert.equal(c.worn,c.active);assert(S.wear(p));
+const previous=c.active,other=(c.active+1)%4;
+assert(!S.select(p,-1));assert(S.select(p,other));assert(!S.claim(p,1,true,[sku]));
+assert(S.claim(p,1));S.progress(p,'waves',8);C.init(p);assert.equal(c.active,other);
+assert.equal(S.tier(c.seasons[other]),2);assert(S.select(p,previous));
+assert(c.seasons[previous].skin);assert(!S.claim(p,1));assert(S.select(p,null,today));
+console.log('Four 50-level tracks, permanent entitlement scope, unique rewards and archive persistence passed');

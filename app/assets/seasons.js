@@ -12,7 +12,12 @@ const Seasons=(()=>{
   function init(p,date=new Date()){
     const c=p.command;
     c.seasons=catalog.map((_,i)=>c.seasons?.[i]||{xp:0,free:[],special:[],goals:{},claims:{}});
-    c.active=current(date);
+    if(c.pinned==null)c.active=current(date);
+    else c.active=c.pinned;
+  }
+  function select(p,i,date=new Date()){
+    if(i!==null&&(!Number.isInteger(i)||!catalog[i]))return false;
+    p.command.pinned=i;p.command.active=i??current(date);return true;
   }
   const tier=a=>Math.min(50,1+Math.floor(a.xp/60));
   function progress(p,key,n){
@@ -51,6 +56,6 @@ const Seasons=(()=>{
     if(!c.seasons[c.active].skin)return false;
     c.worn=c.worn===c.active?null:c.active;return true;
   }
-  return {missions,eventGift,wear,products,catalog,current,tier,init,progress,gift,claim};
+  return {select,missions,eventGift,wear,products,catalog,current,tier,init,progress,gift,claim};
 })();
 if(typeof module!=='undefined')module.exports=Seasons;

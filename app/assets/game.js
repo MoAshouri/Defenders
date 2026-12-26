@@ -980,6 +980,7 @@ let suspended=true;
 window.foregroundGame=()=>{
   if(!suspended||document.hidden)return;
   suspended=false;last=0;pacing.dirty=true;
+  if(prefs.command.pinned==null)Seasons.select(prefs,null);
   if(prefs.kingdom.reserve.stamp){
     Kingdom.arrive(prefs.kingdom,Date.now());
     write('options',prefs);

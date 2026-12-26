@@ -10,6 +10,7 @@ const Court=(()=>{
     ['album',['کارت‌های دشمن','Bestiary'],8,'#d3b9ff'],
     ['pass',['مسیر فصل','Season pass'],6,'#9bffdb'],
     ['festival',['رویداد فصل','Festival'],14,'#fdc9cf'],
+    ['archive',['بایگانی فصل‌ها','All seasons'],7,'#ffcfa5'],
   ];
   function open(key='main'){
     if(key==='album')cardChoice=0;
@@ -229,9 +230,26 @@ const Court=(()=>{
     for(const [x,y] of battle.realm.keeps)crest(i,X(x)-26,Y(y)-29,32);
     for(const t of state.towers)if(t)crest(i,X(t.x)+12,Y(t.y)-9,17);
   }
+  function archive(){
+    const c=realm(),h=(H-294)/4;
+    label(tr('فصل دلخواه را انتخاب کن و به پیشرفت ادامه بده','Pick a season and keep earning its rewards'),210,110,15,aqua,368);
+    Seasons.catalog.forEach(([namePair,,col],i)=>{
+      const a=c.seasons[i],v=139+i*h,mid=v+(h-12)/2,active=i===c.active;
+      rect(14,v,392,h-12,15,grad(v,v+h,active?['#344f6d','#102442']:['#17263d','#07162c']),active?col:'#435976',active?2.3:1);
+      glow(63,mid,43,col+'60');crest(i,63,mid,60);
+      label(name(namePair),183,mid-15,17,col,160);
+      label(tr('سطح ','Lv. ')+num(Seasons.tier(a))+' / '+num(50)+(market.owned.includes(Seasons.products[i])?tr('   •   ویژه','   •   Premium'):''),186,mid+14,14,white,164);
+      button('season'+i,278,mid-22,113,41,active?tr('فعال','Active'):tr('انتخاب','Select'),()=>keep(Seasons.select(prefs,i)),active?'green':'blue',15);
+    });
+    button('calendar',17,H-143,187,43,tr('فصل تقویم','Calendar'),()=>keep(Seasons.select(prefs,null)),c.pinned==null?'green':'dark',15);
+    button('openPass',216,H-143,187,43,tr('مسیر فصل','Season pass'),()=>open('pass'),'purple',16);
+    label(tr('با تغییر فصل، جوایز و پیشرفت قبلی حفظ می‌شوند','Switching keeps all earned rewards and progress'),210,H-70,14,aqua,366);
+    label(tr('تنها فصل فعال تجربه می‌گیرد','Only the active season earns XP'),210,H-37,14,white,356);
+  }
   function view(){
     sceneBase(section==='main'?tr('فرمانده','COMMANDER'):name(entries.find(r=>r[0]===section)[1]),back);
     if(section==='main')main();
+    if(section==='archive')archive();
     if(section==='festival')festival();
     if(section==='pass')pass();
     if(section==='album')album();
