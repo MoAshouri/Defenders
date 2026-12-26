@@ -88,7 +88,7 @@ const Fieldcraft=(()=>{
   const gift=s=>[3,7,11].includes(s.wave)||s.endless&&s.wave%5===0;
   function canRush(b){
     const s=b.data;
-    return s.phase==='fight'&&s.sent===s.queue.length&&s.monsters.length>0&&
+    return !s.trial&&s.phase==='fight'&&s.sent===s.queue.length&&s.monsters.length>0&&
       s.wave<b.realm.waves&&!gift(s)&&!s.monsters.some(m=>m.type===5);
   }
   return {bridge,sky,collapse,site,radius,place,trigger,canRush,gift};

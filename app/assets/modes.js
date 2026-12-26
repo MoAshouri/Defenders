@@ -1,0 +1,77 @@
+'use strict';
+// Trial state travels with its own saved battle. The underlying realm is immutable.
+const Trials=(()=>{
+  const modes=[
+    [['راه سرنوشت','Roguelike'],['پس از هر موج یکی از سه قدرت تصادفی را برگزین','Pick one of three random powers after every wave'],0,7,10],
+  ];
+  const boons=[
+    [['تیغه‌های سرخ','Red blades'],['۲۲٪ قدرت پایهٔ بیشتر برای برج‌ها','Add 22% of base tower damage'],0],
+    [['دید شاهین','Hawk sight'],['برد و سرعت شلیک بیشتر','Extend range and fire faster'],2],
+    [['خزانه','Treasury'],['۲۴۰ سکه برای ساخت و ارتقا','Gain 240 coins for this run'],7],
+    [['سپر جادویی','Warding'],['۶ سپر برای دژها','Add 6 points of shared shielding'],1],
+    [['آتش آسمان','Starfire'],['بازیابی جادوها ۲۰٪ سریع‌تر','Spells recharge 20% faster'],10],
+    [['روح نبرد','Battle spirit'],['۵۰ انرژی و ۲ جان برای دژها','Gain 50 energy and restore 2 keep HP'],5],
+    [['جایزهٔ شکار','Bounty'],['هر شکار ۲ سکهٔ بیشتر می‌دهد','Gain 2 additional coins per kill'],8]
+  ];
+  function shuffle(items,key){
+    const bag=items.slice();
+    for(let i=bag.length-1;i>0;i--){
+      key=(Math.imul(1664525,key)+1013904223)>>>0;
+      const j=Math.floor(key/4294967296*(i+1));
+      [bag[i],bag[j]]=[bag[j],bag[i]];
+    }
+    return bag;
+  }
+  function init(p){
+    const a=p.arena??={};
+    a.best=modes.map((_,i)=>a.best?.[i]||0);
+    if(!a.save?.trial||!modes[a.save.trial.id]||!Array.isArray(a.save.towers))a.save=null;
+    return a;
+  }
+  function plan(id,day,seed){
+    const [, ,level,waves]=modes[id];
+    const spec={id,day,seed,level,waves};
+    return spec;
+  }
+  function apply(s,spec){
+    const t=s.trial={...spec};
+    s.gold+=125;
+  }
+  function queue(s,w,list){
+    const t=s.trial;
+    if(!t)return list;
+    const group=list.filter(k=>k!==5);
+    if(w===t.waves)group.splice(4,0,5);
+    return group;
+  }
+  function clear(s){
+    const t=s.trial;
+    if(s.wave===t.waves)return 'won';
+    if(t.id===0){
+      t.options=shuffle(boons.map((_,i)=>i),t.seed+s.wave*911).slice(0,3);
+      return 'gift';
+    }
+    return s.wave%3===0?'gift':'prep';
+  }
+  function take(s,i){
+    const t=s.trial,n=t?.options?.[i];
+    if(s.phase!=='gift'||n===undefined)return false;
+    if(n<2)s.perks[n]++;
+    if(n===2)s.gold+=240;
+    if(n===3){s.realmBonus??={};s.realmBonus.shield=(s.realmBonus.shield||0)+6}
+    if(n===4)t.haste=(t.haste||0)+.20;
+    if(n===5){
+      s.hero.energy=Math.min(100,s.hero.energy+50);
+      s.castles=s.castles.map(h=>Math.min(20,h+2));s.hp=Math.min(...s.castles);
+    }
+    if(n===6)t.bounty=(t.bounty||0)+2;
+    delete t.options;s.phase='prep';return true;
+  }
+  function record(p,s,outcome){
+    const a=p.arena,t=s.trial;
+    a.best[t.id]=Math.max(a.best[t.id],s.cleared);
+    return true;
+  }
+  return {modes,boons,init,plan,apply,queue,clear,take,record,shuffle};
+})();
+if(typeof module!=='undefined')module.exports=Trials;

@@ -34,7 +34,7 @@ for(const key of ['records','stars'])while(prefs[key].length<Realms.length)prefs
 if(prefs.quality===undefined)prefs.quality=2;
 if(!prefs.fps)prefs.fps=60;
 let scene='',sceneTime=0;
-initProfile();Chronicle.init(prefs);Kingdom.init(prefs);
+initProfile();Chronicle.init(prefs);Kingdom.init(prefs);Trials.init(prefs);
 let saved=read('battle',null);
 const tr=(fa,en)=>prefs.fa?fa:en, name=o=>o[prefs.fa?0:1];
 function num(n){return prefs.fa?String(n).replace(/[0-9]/g,c=>'۰۱۲۳۴۵۶۷۸۹'[+c]):String(n)}
@@ -302,18 +302,21 @@ function leaveGuide(){page=guideReturn;if(page==='battle')overlay='pause'}
 // The simulation owns all gameplay. Particles and sound never change the outcome.
 function save(){
   if(!state)return;
-  saved=['lost','won'].includes(state.phase)?null:JSON.parse(JSON.stringify(state));
+  const snap=['lost','won'].includes(state.phase)?null:JSON.parse(JSON.stringify(state));
+  if(state.trial){prefs.arena.save=snap;write('options',prefs);checkpoint=time;return}
+  saved=snap;
   write('battle',saved);checkpoint=time;
 }
 let victoryAt=0,payout=null;
-function start(level,data=null,difficulty=prefs.difficulty,secret=false){
+function start(level,data=null,difficulty=prefs.difficulty,secret=false,trial=null){
   cancelTouch();zoom(1);acc=0;bank=0;introUntil=0;
   battle=new Battle(level,data,eventFx);state=battle.data;if(!data){
     equipHero(state);Chronicle.apply(battle,difficulty,secret);Kingdom.apply(prefs.kingdom,state);
+    if(trial)Trials.apply(state,trial);
   }
-  prefs.discovered[level]=true;
+  if(!state.trial)prefs.discovered[level]=true;
   page='battle';overlay='';speed=1;fx.length=0;shake=flash=frost=0;toast='';clearChoice();
-  moveChapter(battle.realm.chapter);if(!data)save();
+  if(!state.trial)moveChapter(battle.realm.chapter);if(!data)save();
 }
 function resumeGame(){if(saved)start(saved.level,JSON.parse(JSON.stringify(saved)))}
 function clearChoice(){slot=card=-1;aim=false}
@@ -397,7 +400,12 @@ function eventFx(kind,x,y,a,b,c){
     case 'wave':if(state.realmBonus?.winter)frost=.62;clearChoice();inform(tr('موج ','WAVE ')+num(a),1.1);save();break;
     case 'lost':case 'won':case 'gift':case 'prep':
       clearChoice();toast='';
-      cancelTouch();payout=gainXP(kind);
+      cancelTouch();
+      if(state.trial){
+        if(Trials.record(prefs,state,kind))gainXP(kind);
+        save();break;
+      }
+      payout=gainXP(kind);
       if(kind==='won'){
         Chronicle.victory(prefs,state,battle.realm.chapter,starsWon());
         victoryAt=time;
@@ -630,7 +638,7 @@ function hud(){
   }
   rect(86,10,68,42,14,'#051529','#587a96',1.25);
   coin(99,31,8);label(num(s.gold),130,31,16,gold,40);
-  const n=s.endless?'∞':num(battle.realm.waves);
+  const n=s.endless?'∞':num(s.trial?.waves||battle.realm.waves);
   label(tr('موج ','Wave ')+num(s.wave)+' / '+n,192,21,14,white,70);
   rect(161,37,62,9,4,'#061528','#446085');
   const progress=s.phase==='fight'?Math.max(0,1-battle.remaining()/Math.max(1,s.waveTotal||s.queue.length)):s.wave?1:0;
@@ -732,7 +740,7 @@ function deck(){
     });
   }
   if(s.phase==='prep'){
-    const next=s.wave+1,queue=Story.waves(s,battle.realm.chapter,wavePlan(s.level,next)),enemy=queue.includes(5)?5:Math.max(...queue);
+    const next=s.wave+1,queue=battle.forecast(),enemy=queue.includes(5)?5:Math.max(...queue);
     button('scout',155,sy,52,48,'',()=>overlay='scout','dark');
     label(tr('؟','?'),198,sy+11,14,gold);
     button('go',216,sy,195,48,tr('شروع موج ','SEND WAVE ')+num(next),()=>battle.launch(),enemy===5?'red':'green',18);
@@ -765,6 +773,7 @@ function hint(){
   }
   else if(card>=0)message=name(Towers[card].name)+'  •  '+name(Towers[card].tip);
   else if(slot>=0)message=tr('یک برج انتخاب کن','Choose a tower');
+  else if(state.trial)message=name(Trials.modes[state.trial.id][0])+'    •    '+name(battle.realm.name);
   else if(state.wave===0)message=state.towers.some(Boolean)?tr('وقتی آماده‌ای، موج اول را شروع کن','Ready? Send the first wave'):tr('جای برج را روی نقشه لمس کن','Tap a building site');
   else if(state.phase==='prep'&&state.wave===1)message=tr('برج را لمس کن و ارتقا بده','Tap a built tower, then Upgrade');
   else if(state.level===0&&state.wave===1&&state.phase==='fight'&&!state.hero.life)
@@ -796,6 +805,10 @@ function confirmBox(title,detail,proceed,back){
 }
 function modal(){
   const mode=overlay||(page==='battle'&&state.phase);
+  if(page==='battle'&&state.trial&&!overlay){
+    if(mode==='won'||mode==='lost')return Arena.finish();
+    if(mode==='gift'&&state.trial.options)return Arena.choice();
+  }
   if(mode==='brief'||mode==='won')return storyPanel(mode==='won');
   if(mode==='tactics')return tacticsMenu();
   if(['settings','scout','evolve'].includes(mode)){buttons.length=0;ctx.fillStyle='#020c20be';ctx.fillRect(0,0,W,H);return mode==='settings'?detailSettings():mode==='evolve'?evolution():forecast()}
@@ -813,7 +826,7 @@ function modal(){
     const y=H/2-239;
     panel(34,y,352,478);
     label(tr('توقف نبرد','PAUSED'),210,y+42,27,gold);filigree(210,y+64,115);
-    label(name(battle.realm.name)+'   •   '+name(Chronicle.modes[state.difficulty]),210,y+82,16,aqua,310);
+    label(name(battle.realm.name)+'   •   '+name(state.trial?Trials.modes[state.trial.id][0]:Chronicle.modes[state.difficulty]),210,y+82,16,aqua,310);
     button('unpause',64,y+114,292,55,tr('ادامه','RESUME'),()=>overlay='','green',21);
     button('options',64,y+187,292,43,tr('تنظیمات','Settings'),()=>overlay='settings','purple');
     button('guide',59,y+249,146,42,tr('راهنما','Guide'),()=>guide('battle'),'dark',16);
@@ -938,6 +951,7 @@ window.goBack=()=>{
   else if(overlay==='settings')closeSettings();
   else if(overlay==='restart')overlay='pause';
   else if(overlay)overlay='';
+  else if(page==='arena')Arena.back();
   else if(page==='kingdom')City.back();
   else if(page==='vault'||page==='shop')page='home';
   else if(page==='hall')page=returnPage;
@@ -994,6 +1008,7 @@ function render(){
   else if(page==='select')stageSelect();
   else if(page==='vault')vaultView();
   else if(page==='shop')shopView();
+  else if(page==='arena')Arena.view();
   else if(page==='kingdom')City.draw();
   else if(page==='hall')hall();
   else if(page==='guide')guideView();

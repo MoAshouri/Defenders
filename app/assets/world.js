@@ -1,4 +1,5 @@
 'use strict';
+const Rules=typeof module==='undefined'?Trials:require('./modes.js');
 const Story=typeof module==='undefined'?Chronicle:require('./chronicle.js');
 const Tactics=typeof module==='undefined'?Fieldcraft:require('./tactics.js');
 const Heroes=typeof module==='undefined'?Champions:require('./heroes.js');
@@ -466,13 +467,17 @@ class Battle {
     s.gold+=20;s.deferred=(s.deferred||0)+24+2*s.wave;
     s.phase='prep';return this.launch();
   }
+  forecast(w=this.data.wave+1){
+    const s=this.data;
+    return Rules.queue(s,w,Story.waves(s,this.realm.chapter,wavePlan(s.level,w)));
+  }
   launch(){
     const s=this.data;
     if(s.phase!=='prep')return false;
     s.phase='fight';s.wave++;s.sent=0;s.delay=.14;
     if(s.realmBonus?.winter)s.winterUntil=s.clock+s.realmBonus.winter;
-    s.queue=Story.waves(s,this.realm.chapter,wavePlan(s.level,s.wave));
-    s.ambush=(s.secret&&this.realm.chapter===3||s.wave>2&&s.wave!==this.realm.waves&&(s.wave+s.level)%4===0)?Math.floor(s.queue.length*.56):0;
+    s.queue=this.forecast(s.wave);
+    s.ambush=!s.trial&&(s.secret&&this.realm.chapter===3||s.wave>2&&s.wave!==this.realm.waves&&(s.wave+s.level)%4===0)?Math.floor(s.queue.length*.56):0;
     s.waveTotal=this.remaining();
     this.emit('wave',0,0,s.wave);
     return true;
@@ -522,7 +527,7 @@ class Battle {
       this.emit('rage',m.x,m.y,m.rank);
     }
     if(m.hp<=0){
-      const e=Enemies[m.type];s.kills++;s.gold+=e.gold;s.hero.energy=Math.min(100,s.hero.energy+2);
+      const e=Enemies[m.type];s.kills++;s.gold+=e.gold+(s.trial?.bounty||0);s.hero.energy=Math.min(100,s.hero.energy+2);
       this.emit('kill',m.x,m.y,e.gold,m.type,m.dir);
     }
   }
@@ -846,7 +851,7 @@ class Battle {
       this.spawn(1,index);this.spawn(0,index);
       this.emit('ambush',0,0,index);
     }
-    for(let i=0;i<2;i++)s.spells[i]=Math.max(0,s.spells[i]-dt);
+    for(let i=0;i<2;i++)s.spells[i]=Math.max(0,s.spells[i]-dt*(1+(s.trial?.haste||0)));
     if(s.sent<s.queue.length && (s.delay-=dt)<=0){
       const k=s.queue[s.sent++];
       this.spawn(k);
@@ -929,7 +934,7 @@ class Battle {
       s.bolts=[];s.cleared=s.wave;
       for(const t of s.towers)if(t){t.cd=0;t.flash=0}
       s.gold+=24+2*s.wave+(s.deferred||0);s.deferred=0;
-      s.phase=s.wave===this.realm.waves&&!s.endless?'won':
+      s.phase=s.trial?Rules.clear(s):s.wave===this.realm.waves&&!s.endless?'won':
         Tactics.gift(s)?'gift':'prep';
       this.emit(s.phase,0,0,s.wave);
     }

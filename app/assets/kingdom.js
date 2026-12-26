@@ -164,7 +164,7 @@ const Kingdom=(()=>{
     return {loot:[(12+rank*3)*w,(4+rank)*w,(1+Math.floor(rank/2))*w].map(v=>boost?Math.floor(v*1.25):v),xp:10*w};
   }
   function sail(k,p,hero,route,held){
-    if(!k.levels[9]||k.trip||policy.away(k,hero)||hero===held||hero===p.active||!Number.isInteger(hero)||hero<0||hero>=8||!Number.isInteger(route)||!routes[route])return false;
+    if(!k.levels[9]||k.trip||policy.away(k,hero)||hero===held||hero===p.arena?.save?.hero?.id||hero===p.active||!Number.isInteger(hero)||hero<0||hero>=8||!Number.isInteger(route)||!routes[route])return false;
     k.trip={hero,route,boost:k.tech[11],left:routes[route][1],rank:k.levels[9]};return true;
   }
   function claim(k,p){

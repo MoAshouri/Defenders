@@ -221,7 +221,7 @@ function frontierSelect(){
 function brief(i,secret){
   chart.stage=i;chart.secret=secret;overlay='brief';
 }
-function retryBattle(){start(state.level,null,state.difficulty,state.secret)}
+function retryBattle(){if(state.trial)return Arena.retry();start(state.level,null,state.difficulty,state.secret)}
 function launchBrief(){start(chart.stage,null,prefs.difficulty,chart.secret)}
 function storyPanel(ending){
   buttons.length=0;ctx.fillStyle='#020b20cf';ctx.fillRect(0,0,W,H);

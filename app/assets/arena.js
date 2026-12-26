@@ -1,0 +1,80 @@
+'use strict';
+const Arena=(()=>{
+  let pick=0,pending=null;
+  const data=()=>prefs.arena;
+  const spec=()=>Trials.plan(pick,TreasuryDay(),Math.floor(Math.random()*4294967296));
+  function TreasuryDay(){
+    const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000;
+  }
+  function enter(id=pick){
+    pick=id;page='arena';overlay='';pending=null;cancelTouch();
+  }
+  function back(){if(pending)pending=null;else page='home'}
+  function begin(t){
+    pending=null;
+    start(t.level,null,0,false,t);
+  }
+  function play(t){
+    if(data().save){pending=t;return}
+    begin(t);
+  }
+  function view(){
+    sceneBase(tr('میدان چالش','CHALLENGES'),back);
+    const a=data(),h=Math.min(121,(H-352)/5),top=92;
+    Trials.modes.forEach(([title,,level,waves,icon],i)=>{
+      const x=15+i%2*198,y=top+Math.floor(i/2)*h,sel=i===pick;
+      rect(x,y,192,h-8,13,grad(y,y+h,sel?['#52418e','#292455']:['#234569','#0a1b35']),sel?gold:'#456b8b',sel?2.5:1);
+      const mid=y+h/2-4;
+      glow(x+34,mid,h*.48,sel?'#efc3537e':'#76a2ed50');
+      relicArt(icon,x+34,mid,Math.min(61,h*.72));
+      label(name(title),x+122,mid-11,16,sel?gold:white,123);
+      label(a.best[i]?tr('رکورد  ','Best  ')+num(a.best[i]):waves?num(waves)+tr(' موج',' waves'):tr('بی‌پایان','Endless'),x+122,mid+13,13,aqua,118);
+      hit('trial'+i,x,y,192,h-8,()=>pick=i);
+    });
+    const y=H-250,[title,tip,level]=Trials.modes[pick];
+    rect(14,y,392,143,16,'#0b1c38f5','#e8bf67',1.5);
+    label(name(title),210,y+26,21,gold,362);
+    label(name(tip),210,y+59,15,white,366);
+    label(name(Realms[level].name),210,y+104,16,aqua,320);
+    if(a.save){
+      button('resumeTrial',15,H-92,190,48,tr('ادامه','Resume'),()=>{
+        const s=JSON.parse(JSON.stringify(a.save));start(s.level,s);
+      },'blue',17);
+      label(name(Trials.modes[a.save.trial.id][0])+'   •   '+num(a.save.wave||1),110,H-21,13,gold,184);
+    }
+    button('enterTrial',a.save?214:52,H-92,a.save?191:316,48,tr('چالش تازه','New challenge'),()=>play(spec()),'green',18);
+    if(pending){
+      buttons.length=0;rect(0,0,W,H,0,'#010922ce');
+      confirmBox(tr('چالش تازه؟','New challenge?'),tr('فقط ذخیرهٔ چالش قبلی جایگزین می‌شود','Only the previous challenge will be replaced'),()=>begin(pending),()=>pending=null);
+    }
+  }
+  function choice(){
+    buttons.length=0;rect(0,0,W,H,0,'#000c22c7');
+    const y=H/2-225;panel(18,y,384,450);
+    label(tr('یک قدرت برگزین','CHOOSE A POWER'),210,y+48,22,gold);
+    label(tr('تا پایان همین چالش','Lasts for this run'),210,y+82,15,aqua);
+    state.trial.options.forEach((id,i)=>{
+      const [title,tip,icon]=Trials.boons[id],v=y+110+i*106;
+      tile(42,v,336,88,['purple','blue','green'][i],12);
+      relicArt(icon,88,v+44,70);
+      label(name(title),246,v+27,18,white,228);label(name(tip),246,v+59,14,white,240);
+      hit('boon'+i,42,v,336,92,()=>{if(Trials.take(state,i)){Sound.play('build');save()}});
+    });
+  }
+  function finish(){
+    const s=state,t=s.trial,y=(H-468)/2,won=s.phase==='won';
+    buttons.length=0;rect(0,0,W,H,0,'#030b1fcf');panel(24,y,372,468);
+    const title=Trials.modes[t.id];
+    glow(210,y+88,92,won?'#fdca5b8a':'#ff443c6c');relicArt(title[4],210,y+79,106);
+    label(won?tr('پیروزی','VICTORY'):tr('پایان چالش','RUN ENDED'),210,y+156,26,won?gold:'#ffb194');
+    label(name(title[0]),210,y+196,18,aqua);
+    label(tr('موج کامل  ','Waves  ')+num(s.cleared)+'   •   '+tr('شکار  ','Kills  ')+num(s.kills),210,y+235,16);
+    if(s.cityLoot)City.amounts(s.cityLoot,210,y+275,307);
+    button('tryAgain',48,y+307,324,48,tr('تکرار چالش','Play again'),retry,'green');
+    button('toArena',48,y+378,324,48,tr('بازگشت به چالش‌ها','Challenges'),()=>{mainMenu();enter(t.id)},'blue');
+  }
+  function retry(){
+    pick=state.trial.id;begin(spec());
+  }
+  return {enter,view,back,choice,finish,retry};
+})();

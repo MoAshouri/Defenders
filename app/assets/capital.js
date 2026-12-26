@@ -53,7 +53,7 @@ const Capital=(()=>{
   ];
   const away=(k,i)=>k.trip?.hero===i||k.expeditions.some(t=>t.hero===i);
   const slots=k=>k.levels[0]>=3?2:1;
-  const available=(p,i,held)=>Number.isInteger(i)&&i>=0&&i<8&&i!==held&&i!==p.active&&!away(p.kingdom,i);
+  const available=(p,i,held)=>Number.isInteger(i)&&i>=0&&i<8&&i!==held&&i!==p.arena?.save?.hero?.id&&i!==p.active&&!away(p.kingdom,i);
   function plan(k,id,hero){
     const [,left,,experts,base]=routes[id];
     const bonus=1+(experts.includes(hero)?.2:0)+(k.tech[11]?.25:0);

@@ -50,6 +50,8 @@ function home(){
   const y=base;
   const tag=y-35;
   City.entry(y-133);
+  button('arena',7,y-133,86,46,tr('چالش‌ها','Trials'),()=>Arena.enter(),'red',15);
+  if(prefs.arena.save)star(83,y-130,10);
   // Anchor the dock, so a held pointer never loses its target during idle motion.
   rect(13,y-71,394,151,24,grad(y-71,y+80,['#071730cf','#0b1c34ac','#040f27db']),'#efc47766',1.3);
   filigree(210,y-71,102);
@@ -186,7 +188,7 @@ function detailSettings(){
 }
 function closeSettings(){overlay=page==='battle'?'pause':''}
 function forecast(){
-  const queue=Story.waves(state,battle.realm.chapter,wavePlan(state.level,state.wave+1));
+  const queue=battle.forecast();
   const troops=[...new Set(queue)].sort((a,b)=>a===5?-1:b===5?1:a-b);
   const y=H/2-252;
   panel(20,y,380,504);
@@ -224,7 +226,7 @@ function buildWheel(){
   });
 }
 function coach(){
-  if(state.level!==0||prefs.trained||state.phase!=='prep')return;
+  if(state.trial||state.level!==0||prefs.trained||state.phase!=='prep')return;
   let p;
   if(!state.towers.some(Boolean)&&slot===-1&&camera.z===1){
     const [x,y]=battle.realm.pads[2];p=[X(x),Y(y),26];
