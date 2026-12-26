@@ -4,6 +4,7 @@ const Trials=(()=>{
   const modes=[
     [['راه سرنوشت','Roguelike'],['پس از هر موج یکی از سه قدرت تصادفی را برگزین','Pick one of three random powers after every wave'],0,7,10],
     [['نبرد غول‌ها','Boss Rush'],['پنج فرمانروا را پشت سر هم شکست بده','Defeat five different bosses in succession'],1,5,0],
+    [['بقا','Survival'],['موج‌های بی‌پایان و یک غول در هر پنج موج','Endless waves with a boss every fifth wave'],3,0,1],
   ];
   const boons=[
     [['تیغه‌های سرخ','Red blades'],['۲۲٪ قدرت پایهٔ بیشتر برای برج‌ها','Add 22% of base tower damage'],0],
@@ -37,6 +38,7 @@ const Trials=(()=>{
   }
   function apply(s,spec){
     const t=s.trial={...spec};
+    if(t.id===2)s.endless=true;
     s.gold+=t.id===1?510:125;
   }
   function queue(s,w,list){
@@ -44,7 +46,7 @@ const Trials=(()=>{
     if(!t)return list;
     if(t.id===1)return [0,1,0,5,2,1,0,...(w>2?[3,2]:[])];
     const group=list.filter(k=>k!==5);
-    if(w===t.waves)group.splice(4,0,5);
+    if(w===t.waves||t.id===2&&w%5===0)group.splice(4,0,5);
     return group;
   }
   function clear(s){

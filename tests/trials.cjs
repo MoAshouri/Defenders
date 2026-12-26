@@ -19,3 +19,6 @@ for(let i=0;i<5;i++){
   if(rush.data.phase==='gift')rush.choose(0);
 }
 assert.equal(rush.data.phase,'won');
+const survival=run(2);
+assert(survival.data.endless);assert(survival.forecast(5).includes(5));assert(!survival.forecast(7).includes(5));
+survival.data.wave=survival.realm.waves;assert.notEqual(T.clear(survival.data),'won');
