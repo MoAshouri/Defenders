@@ -386,8 +386,8 @@ function eventFx(kind,x,y,a,b,c){
     case 'boss':
       introUntil=time+(prefs.calm?3.5:5);shake=4;zoom(1);clearChoice();toast='';break;
     case 'rage':
-      shake=4;effect('ring',x,y,.6,{r:200,color:bossOf(state.level).color});
-      inform(name(bossOf(state.level).name)+'   '+tr('فاز ','Phase ')+num(a),1.25);break;
+      shake=4;effect('ring',x,y,.6,{r:200,color:Bosses[battle.bossID()].color});
+      inform(name(Bosses[battle.bossID()].name)+'   '+tr('فاز ','Phase ')+num(a),1.25);break;
     case 'skill':
       effect('ring',x,y,.6,{r:265,boss:a,color:Bosses[a].color});shake=4;
       inform(name(Bosses[a].skill),1.2);break;
@@ -491,7 +491,7 @@ function monster(m){
   const flying=Motion.types.get(foeIcon(m.type))==='fly';
   const cy=Math.max(fieldTop+11+w*.5,y-w*.401-(flying?7:0));
   if(m.type===5){
-    const c=bossOf(state.level).color;
+    const c=Bosses[battle.bossID()].color;
     glow(x,cy,w*.8,c+'a0');
     ellipse(x,y,39,12,'#230f3099',c,2);
     const cue=castCue(m);
@@ -510,7 +510,7 @@ function monster(m){
   if(m.veiled)ctx.globalAlpha=.46;
   sprite(foeIcon(m.type),0,0,w,w,m.dir<0,pose);ctx.restore();
   if(pose&&detail()&&m.type===5&&pose.wind>0){
-    const c=bossOf(state.level).color;
+    const c=Bosses[battle.bossID()].color;
     for(let i=0;i<3;i++){
       const a=i*TAU/3+state.clock*4;
       spark(x+Math.cos(a)*w*.45,cy+Math.sin(a)*w*.39,pose.wind*6,c);

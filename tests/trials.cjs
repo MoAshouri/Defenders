@@ -9,3 +9,13 @@ const rogue=run(0),s=rogue.data;
 rogue.launch();s.sent=s.queue.length;rogue.step(1/60);
 assert.equal(s.phase,'gift');assert.equal(new Set(s.trial.options).size,3);
 assert(T.take(s,0));assert(!T.take(s,1));assert.equal(s.phase,'prep');
+const rush=run(1);
+assert.equal(new Set(rush.data.trial.bosses).size,5);
+for(let i=0;i<5;i++){
+  const id=rush.bossID(true);assert(Bosses[id]);
+  assert(rush.launch());assert.equal(id,rush.bossID());assert(rush.data.queue.includes(5));
+  const king=rush.spawn(5);rush.skill(king);
+  rush.data.monsters=[];rush.data.sent=rush.data.queue.length;rush.step(1/60);
+  if(rush.data.phase==='gift')rush.choose(0);
+}
+assert.equal(rush.data.phase,'won');

@@ -467,6 +467,10 @@ class Battle {
     s.gold+=20;s.deferred=(s.deferred||0)+24+2*s.wave;
     s.phase='prep';return this.launch();
   }
+  bossID(next=false){
+    const s=this.data;
+    return s.trial?.bosses?.[Math.max(0,s.wave-(next?0:1))]??this.realm.boss??this.realm.chapter;
+  }
   forecast(w=this.data.wave+1){
     const s=this.data;
     return Rules.queue(s,w,Story.waves(s,this.realm.chapter,wavePlan(s.level,w)));
@@ -495,14 +499,14 @@ class Battle {
       (1.35+.074*(this.realm.chapter-6)+.014*this.realm.order)*(.42+distances/5300)*(type===5?.69:1):
       s.level<3?1+s.level*.16:(.97+.026*(s.level-3))*(.44+distances/5300)*(type===5?.78:1);
     const scale=tuning*Story.health(s,this.realm.chapter,type===5)*(1+.106*(s.wave-1)+.015*(s.wave-1)**2)*1.16**Math.max(0,s.wave-this.realm.waves);
-    const hp=Math.round((type===5?bossOf(s.level).hp:e.hp)*scale);
+    const hp=Math.round((type===5?Bosses[this.bossID()].hp:e.hp)*scale);
     const m={lane,id:++s.serial,type,max:hp,hp,dist:0,dir:1,slow:0,chill:0,frozen:0,burn:0,fire:0,heal:2.2,hit:0,rage:false};
     this.lanes[lane].place(0,m);s.monsters.push(m);
     if(e.trait==='guard')m.guard=2.4;
     if(['jam','rush','time','escort','shed','siphon'].includes(e.trait))m.timer=2.3;
     if(type===5){
       m.rank=1;m.cast=0;m.timer=3.6;
-      this.emit('boss',m.x,m.y,this.realm.boss??this.realm.chapter);
+      this.emit('boss',m.x,m.y,this.bossID());
     }
     return m;
   }
@@ -744,7 +748,7 @@ class Battle {
   ultimate(){return Heroes.ultimate(this)}
   support(dt){Heroes.tick(this,dt)}
   skill(m){
-    const s=this.data,c=this.realm.boss??this.realm.chapter,rank=m.rank;
+    const s=this.data,c=this.bossID(),rank=m.rank;
     m.cast=0;m.timer=9-rank;m.action=.32;
     this.emit('skill',m.x,m.y,c);
     if(c===0)for(const n of s.monsters)n.haste=1.5+rank*.45;
@@ -801,7 +805,7 @@ class Battle {
     if(m.fog>0){m.fog-=dt;m.veiled=m.fog>0}
     if(m.type===5){
       if(m.cast>0){m.cast-=dt;if(m.cast<=0)this.skill(m)}
-      else if((m.timer-=dt)<=0){m.cast=1.25;this.emit('warn',m.x,m.y,this.realm.boss??this.realm.chapter)}
+      else if((m.timer-=dt)<=0){m.cast=1.25;this.emit('warn',m.x,m.y,this.bossID())}
     }
     if(this.realm.chapter===7&&m.type!==5&&s.clock%18<3)m.haste=.08;
     if(this.realm.chapter===9&&m.type!==5&&e.trait!=='veil')m.veiled=m.dist%900<95;
@@ -867,7 +871,7 @@ class Battle {
       if(m.burn>0){m.burn-=dt;this.damage(m,m.fire*dt,-2);if(m.burn<=0)m.fire=0}
       if(m.hp<=0||m.frozen>0)continue;
       this.behavior(m,dt);
-      const speed=m.type===5?bossOf(s.level).speed:e.speed;
+      const speed=m.type===5?Bosses[this.bossID()].speed:e.speed;
       m.dist+=dt*speed*pace*(m.slow>0?1-m.chill:1)*(m.rage?1.39:m.rank===2?1.15:1)*(m.haste>0?1.28:1);
       this.lanes[m.lane].place(m.dist,m);
       if(s.realmBonus?.archers&&!m.intercepted&&this.lanes[m.lane].length-m.dist<155){

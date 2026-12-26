@@ -196,12 +196,12 @@ function forecast(){
   label(num(queue.length)+tr(' مهاجم',' enemies'),210,y+68,15,aqua);
   const step=Math.min(71,347/troops.length);
   troops.forEach((k,i)=>{
-    const h=y+87+i*step;
+    const h=y+87+i*step,info=k===5?Bosses[battle.bossID(true)]:Enemies[k];
     rect(35,h,350,step-4,9,'#061b32bb',k===5?'#ff7850':'#355982');
     sprite(foeIcon(k),63,h+step/2-2,50,step-5);
     label(num(queue.filter(n=>k===n).length)+(prefs.fa?'':'×'),359,h+step/2-2,16,gold,46);
-    label(name(enemyOf(state.level,k).name),211,h+step*.26,Math.min(16,step*.42),white,236);
-    label(name(enemyOf(state.level,k).tip),211,h+step*.65,Math.min(13,step*.36),aqua,236);
+    label(name(info.name),211,h+step*.26,Math.min(16,step*.42),white,236);
+    label(name(info.tip),211,h+step*.65,Math.min(13,step*.36),aqua,236);
   });
   button('return',47,y+443,326,42,tr('بازگشت','Back'),()=>overlay='','green');
 }
@@ -285,11 +285,12 @@ function insignia(x,y,i,scale=1){
 }
 
 function foeIcon(k,level=state?state.level:0){
+  if(k===5&&state?.trial&&level===state.level)return Bosses[battle.bossID(state.phase==='prep')].icon;
   return k===5?bossOf(level).icon:Enemies[k].icon??k+6;
 }
 let introUntil=0;
 function faceOff(){
-  const o=bossOf(state.level),c=o.color,left=introUntil-time;
+  const o=Bosses[battle.bossID()],c=o.color,left=introUntil-time;
   const u=Math.min(1,(5-left)*2.1),mid=H*.48;
   const v=prefs.calm?1:1-(1-u)**3;
   buttons.length=0;
@@ -316,7 +317,7 @@ function faceOff(){
   hit('skip',0,0,W,H,()=>{introUntil=0});
 }
 function healthBar(m,sy,x=207,w=205){
-  const o=bossOf(state.level),c=o.color;
+  const o=Bosses[battle.bossID()],c=o.color;
   const cue=castCue(m),text=cue?name(o.skill)+'   '+num(Math.ceil(cue)):name(o.name);
   rect(x,sy,w,49,11,'#21152b',cue?'#ff8b67':c,1.5);
   label(text,x+(w-31)/2,sy+15,14,cue?'#ffb997':white,w-44);
