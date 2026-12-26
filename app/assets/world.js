@@ -431,7 +431,7 @@ class Battle {
     const climate=this.realm.chapter;
     const boost=climate===6&&type===4?1.20:climate===8&&type===7?1.24:climate===9&&type===8?1.32:type===3&&sky.rain?1.32:(type===8&&sky.night||type===7&&!sky.night)?1.25:1;
     return this.statCache[index]=Object.freeze({
-      power:Math.round(t.hit*(s.realmBonus?.tech?.[5]?1.07:1)*boost*[1,1.83,3.18][level-1]*(1+p[0]*.22)*(branch?1.28:1)),
+      power:Math.round(t.hit*(s.trial?.featured===type?1.5:1)*(s.realmBonus?.tech?.[5]?1.07:1)*boost*[1,1.83,3.18][level-1]*(1+p[0]*.22)*(branch?1.28:1)),
       range:t.range*(s.trial?.night&&type!==8?.84:1)*(s.realmBonus?.tech?.[4]?1.05:1)*(this.data.secret&&this.realm.chapter===1?.88:1)*(sky.sand?.9:1)*(1+.075*(level-1))*(1+.18*p[1])*(branch===3&&type===0?1.4:1),
       cd:t.cd*(branch===3&&[0,4].includes(type)?.72:1)/((1+.09*(level-1))*(1+.1*p[1])),
       price:level===3?0:Math.round(t.cost*(level===1?.9:1.38))

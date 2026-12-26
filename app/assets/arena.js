@@ -35,7 +35,11 @@ const Arena=(()=>{
     rect(14,y,392,143,16,'#0b1c38f5','#e8bf67',1.5);
     label(name(title),210,y+26,21,gold,362);
     label(name(tip),210,y+59,15,white,366);
-    label(name(Realms[level].name),210,y+104,16,aqua,320);
+    if(pick===7){
+      const t=Trials.plan(pick,TreasuryDay(),0);
+      label(name(Realms[t.level].name)+'   •   '+name(Towers[t.featured].name)+' +50%',210,y+91,16,aqua,343);
+      label(a.daily>=t.day?tr('صندوق امروز دریافت شد','Daily chest claimed'):tr('تغییر در نیمه‌شب محلی','Changes at local midnight'),210,y+121,14,gold);
+    }else label(name(Realms[level].name),210,y+104,16,aqua,320);
     if(a.save){
       button('resumeTrial',15,H-92,190,48,tr('ادامه','Resume'),()=>{
         const s=JSON.parse(JSON.stringify(a.save));start(s.level,s);
@@ -62,6 +66,7 @@ const Arena=(()=>{
     });
   }
   function objective(t){
+    if(t.id===7)return name(Towers[t.featured].name)+tr('   •   قدرت ۵۰٪ بیشتر','   •   +50% power');
     if(t.night)return tr('برد ۱۶٪ کمتر   •   سایه ۲۵٪ قوی‌تر','Range −16%   •   Shadow power +25%');
     if(t.id===5)return t.wall?tr('مهمات  ','Ammo  ')+num(t.ammo)+tr('   •   با ۹ مهمات دژ قرمز را بزن','   •   Tap the fort for 9 ammo'):tr('دژ فرو ریخت، زنده بمان','Fort down. Survive the assault');
     if(t.id===4)return tr('سلامت کاروان  ','Cargo  ')+num(t.cargo)+' / '+num(14);
@@ -105,7 +110,7 @@ const Arena=(()=>{
     const title=Trials.modes[t.id];
     glow(210,y+88,92,won?'#fdca5b8a':'#ff443c6c');relicArt(title[4],210,y+79,106);
     label(won?tr('پیروزی','VICTORY'):t.wall>0&&s.wave===t.waves?tr('دژ پابرجاست','FORT STANDS'):t.cargo===0?tr('کاروان سقوط کرد','CARAVAN LOST'):tr('پایان چالش','RUN ENDED'),210,y+156,26,won?gold:'#ffb194');
-    label(name(title[0]),210,y+196,18,aqua);
+    label(name(title[0])+(t.bonus?tr('   •   یک صندوق ویژه','   •   Bonus chest'):''),210,y+196,18,aqua);
     label(tr('موج کامل  ','Waves  ')+num(s.cleared)+'   •   '+tr('شکار  ','Kills  ')+num(s.kills),210,y+235,16);
     if(s.cityLoot)City.amounts(s.cityLoot,210,y+275,307);
     button('tryAgain',48,y+307,324,48,tr('تکرار چالش','Play again'),retry,'green');

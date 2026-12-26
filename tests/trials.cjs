@@ -37,3 +37,7 @@ assert.equal(wall.trial.ammo,36);wall.wave=6;assert.equal(T.clear(wall),'lost');
 for(let n=0;n<4;n++)assert(T.bombard(wall));assert(!T.bombard(wall));assert.equal(T.clear(wall),'won');
 const night=run(6);assert(night.forecast().includes(28));
 assert(night.stats(0).range<new Battle(16).stats(0).range);assert(night.sky.night);
+assert.deepEqual(T.plan(7,20600,17),T.plan(7,20600,35));
+assert.notEqual(T.plan(7,20600,0).level,T.plan(7,20601,0).level);
+const daily=run(7),p={profile:{boxes:0}};T.init(p);
+T.record(p,daily.data,'won');T.record(p,daily.data,'won');assert.equal(p.profile.boxes,1);

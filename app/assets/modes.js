@@ -9,6 +9,7 @@ const Trials=(()=>{
     [['دفاع از کاروان','Caravan'],['نگذار مهاجمان به واگن در حال حرکت برسند','Keep raiders away from the moving wagon'],0,6,9],
     [['محاصره','Siege'],['با شکار دشمن مهمات بگیر و پیش از پایان دژ را بزن','Earn ammo from kills and raze the fort by wave six'],2,6,11],
     [['شب بی‌پایان','Night watch'],['در تاریکی برد کمتر است، برج سایه را تقویت کن','Range falls at night. Shadow towers gain power'],16,9,4],
+    [['چالش روز','Daily'],['نخستین پیروزی هر روز یک صندوق اضافه دارد','Win today’s challenge for one bonus chest'],0,6,14],
   ];
   const boons=[
     [['تیغه‌های سرخ','Red blades'],['۲۲٪ قدرت پایهٔ بیشتر برای برج‌ها','Add 22% of base tower damage'],0],
@@ -37,11 +38,15 @@ const Trials=(()=>{
   function plan(id,day,seed){
     const [, ,level,waves]=modes[id];
     const spec={id,day,seed,level,waves};
+    if(id===7){
+      spec.level=(day*37+3)%100;spec.seed=day;spec.featured=(day*7)%18;
+    }
     if(id===1)spec.bosses=shuffle(Array.from({length:15},(_,i)=>i),seed).slice(0,5);
     return spec;
   }
   function apply(s,spec){
     const t=s.trial={...spec};
+    if(t.id===7)s.gold+=180;
     if(t.id===6){s.gold+=260;t.night=true}
     if(t.id===5){t.wall=4;t.ammo=0;s.gold+=190}
     if(t.id===4){t.cargo=14;t.travel=0;s.gold+=200}
@@ -59,6 +64,7 @@ const Trials=(()=>{
     const group=list.filter(k=>k!==5);
     if(t.night)group.push(28,1,28);
     if(w===t.waves||t.id===2&&w%5===0)group.splice(4,0,5);
+    if(t.id===7)return shuffle(group,t.day*991+w);
     return group;
   }
   function clear(s){
@@ -88,6 +94,9 @@ const Trials=(()=>{
   }
   function record(p,s,outcome){
     const a=p.arena,t=s.trial;
+    if(t.id===7&&outcome==='won'&&t.day>(a.daily||0)){
+      a.daily=t.day;t.bonus=true;p.profile.boxes++;
+    }
     a.best[t.id]=Math.max(a.best[t.id],s.cleared);
     return true;
   }
