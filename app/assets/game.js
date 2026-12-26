@@ -1022,6 +1022,7 @@ const FrameArt=(()=>{
     if(page==='guide'||page==='shop')return units;
     if(page!=='select')return [];
     const keys=['worldmap'];
+    if(chapter>=6)keys.push('gates',Chapters[chapter][2]);
     if(chart.list)keys.push('banner','gates',...chapterIndex(chapter).map(i=>Realms[i].art));
     if(overlay==='brief'||overlay==='new')keys.push(...combat,Realms[chart.stage].art);
     return keys;

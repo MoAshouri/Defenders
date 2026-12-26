@@ -29,6 +29,8 @@ const Chronicle=(()=>{
     [['ساعت ارواح','Ghost Hour'],['دشمنان ۱۸٪ سریع‌ترند','Enemies move 18% faster']],
     [['برج سپیده','Dawn Spire'],['جان فرمانروا ۵۰٪ بیشتر است','The boss has 50% more health']]
   ];
+  const regions=typeof module==='undefined'?Regions:require('./regions.js');
+  regions.forEach(r=>{text.push(r.story);zones.push(r.challenge)});
   const modes=[['عادی','Normal'],['سخت','Hard'],['کابوس','Nightmare']];
   function init(p){
     p.difficulty??=0;
@@ -44,6 +46,7 @@ const Chronicle=(()=>{
   function apply(b,difficulty,secret){
     const s=b.data;
     s.difficulty=difficulty;s.secret=secret;s.rewardBonus=difficulty+Number(secret);
+    if(secret&&b.realm.chapter===6)s.gold-=120;
     if(secret&&b.realm.chapter===2){s.hp=keepLimit(s,b.realm.chapter);s.castles.fill(s.hp)}
   }
   function victory(p,s,chapter,stars){
@@ -55,10 +58,11 @@ const Chronicle=(()=>{
       p.stars[s.level]=Math.max(p.stars[s.level],stars);
     }
   }
-  const health=(s,chapter,boss)=>[1,1.22,1.52][s.difficulty]*(s.secret&&boss&&chapter===5?1.5:1);
-  const pace=(s,chapter)=>[1,1.05,1.12][s.difficulty]*(s.secret&&chapter===4?1.18:1);
+  const health=(s,chapter,boss)=>[1,1.22,1.52][s.difficulty]*(s.secret&&boss&&chapter===5?1.5:s.secret&&chapter===9?1.15:1);
+  const pace=(s,chapter)=>[1,1.05,1.12][s.difficulty]*(s.secret&&[4,7].includes(chapter)?1.18:1);
   function waves(s,chapter,plan){
     if(s.secret&&chapter===0)plan.unshift(1,1);
+    if(s.secret&&chapter===8)plan.unshift(20,20);
     return plan;
   }
   return {keepLimit,text,zones,modes,init,apply,victory,health,pace,waves};

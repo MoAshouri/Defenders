@@ -95,6 +95,18 @@ Frontiers.forEach(([fa,en,waves,...paths],i)=>{
   Realms.push({name:[fa,en],art,tint,chapter,waves,keeps,goals,roads,road:roads[0],
     gold:320+30*chapter+65*(paths.length-2)+45*(keeps.length-1),pads:[],portal:'#ee4785'});
 });
+const expansions=typeof module==='undefined'?Regions:require('./regions.js');
+for(const [index,area] of expansions.entries()){
+  const chapter=6+index;
+  Chapters.push(area.title);
+  area.fields.forEach(([fa,en,waves,roads,pads],j)=>{
+    const exits=Array.from(new Set(roads.map(p=>p[p.length-1][0]))).sort((a,b)=>a-b);
+    const keeps=exits.map(x=>[x,1353]),goals=roads.map(p=>exits.indexOf(p[p.length-1][0]));
+    Realms.push({name:[fa,en],chapter,waves,roads,pads,goals,keeps,road:roads[0],art:area.title[2],
+      tint:area.title[3],portal:area.title[3],order:j,boss:chapter,
+      gold:470+25*index+50*(roads.length-2)+35*(keeps.length-1)});
+  });
+}
 const Lanes=Realms.map(r=>r.roads.map(makePath));
 const Paths=Lanes.map(p=>p[0]);
 const Crossings=[];
@@ -178,7 +190,8 @@ const Bosses=[
  {name:['فرمانروای مردگان','Lord of the Dead'],tip:['در مسیرش شبح احضار می‌کند','Raises ghosts on its lane'],skill:['رستاخیز','Soul call'],icon:47,hp:2730,speed:78,color:'#d193ff',weak:7,resist:8},
  {name:['فرشته سقوط‌کرده','Fallen Angel'],tip:['خود و همراهانش را درمان می‌کند','Restores health to her army'],skill:['نور ممنوع','Forbidden light'],icon:24,hp:2810,speed:84,color:'#ff9bd1',weak:8,resist:7}
 ];
-const bossOf=level=>Bosses[Realms[level].chapter];
+for(const a of expansions)Bosses.push(a.boss);
+const bossOf=level=>Bosses[Realms[level].boss??Realms[level].chapter];
 const enemyOf=(level,k)=>k===5?bossOf(level):Enemies[k];
 // Name, health, speed, bounty, breach, weak tower, resistant tower, special rule.
 const Roster=[
@@ -236,6 +249,7 @@ const factions=[
  [28,18,19,27,30,36,39],
  [20,21,25,29,27,36,40]
 ];
+for(const area of expansions)factions.push(area.pool);
 const Relics=[
  {name:['قلب اژدها','Dragonheart'],tip:['۲۲٪ قدرت بیشتر برای همه‌ی برج‌ها','All towers deal 22% more damage'],icon:4},
  {name:['چشم عقاب','Eagle Eye'],tip:['۱۸٪ برد بیشتر و ۱۰٪ شلیک سریع‌تر','18% more range and 10% faster fire'],icon:0},
@@ -245,10 +259,10 @@ const gap=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
 function wavePlan(level,w) {
   const last=Realms[level].waves;
   const sets=['00000000','00100100100','00200200200','1100110011011','0203020203020','2014130120102','01121031121103112','20243020243022','13114113211341122','43021244112230232','21133221142234113122','42134421032411430242','41214433141214433122','443221343241432214324'];
-  const tier=Math.min(13,w-1+(level<3?level:Math.floor(level/7)+1));
+  const tier=Math.min(13,w-1+(level<3?level:level<23?Math.floor(level/7)+1:3+Math.floor(Realms[level].order/8)));
   let list=sets[tier];
   if(level>=3){
-    const motif=['01','20','31','02','211','030','120','032','111','202','132','403','013','231','332','214','411','203','1234','4231'][level-3];
+    const motif=level>=23?expansions[Realms[level].chapter-6].motifs[(Realms[level].order+w)%5]:['01','20','31','02','211','030','120','032','111','202','132','403','013','231','332','214','411','203','1234','4231'][level-3];
     list+=motif.replace(/[234]/g,d=>w>=Number(d)?d:'0');
     const split=(level*w)%list.length;
     list=list.slice(split)+list.slice(0,split);
@@ -259,7 +273,7 @@ function wavePlan(level,w) {
   const queue=Array.from(list,Number),pool=factions[Realms[level].chapter];
   // Replace regular groups, never the boss or the opening wave of the tutorial.
   if(level!==0||w>1){
-    const n=Math.min(3,1+Math.floor(w/4));
+    const n=Math.min(3,(level>=23?2:1)+Math.floor(w/4));
     for(let i=0;i<n;i++){
       const index=[2,7,12][i];
       if(index<queue.length&&queue[index]!==5)queue[index]=pool[(w-1+level+i*3)%pool.length];
@@ -324,7 +338,8 @@ class Battle {
     }
     const index=type*12+(level-1)*4+(branch||0);
     if(this.statCache[index])return this.statCache[index];
-    const boost=type===3&&sky.rain?1.32:(type===8&&sky.night||type===7&&!sky.night)?1.25:1;
+    const climate=this.realm.chapter;
+    const boost=climate===6&&type===4?1.20:climate===8&&type===7?1.24:climate===9&&type===8?1.32:type===3&&sky.rain?1.32:(type===8&&sky.night||type===7&&!sky.night)?1.25:1;
     return this.statCache[index]=Object.freeze({
       power:Math.round(t.hit*boost*[1,1.83,3.18][level-1]*(1+p[0]*.22)*(branch?1.28:1)),
       range:t.range*(this.data.secret&&this.realm.chapter===1?.88:1)*(sky.sand?.9:1)*(1+.075*(level-1))*(1+.18*p[1])*(branch===3&&type===0?1.4:1),
@@ -381,7 +396,9 @@ class Battle {
   spawn(type,lane=this.laneFor(Math.max(0,this.data.sent-1))){
     const s=this.data,e=Enemies[type];
     const distances=Lanes[s.level][lane].length;
-    const tuning=s.level<3?1+s.level*.16:(.97+.026*(s.level-3))*(.44+distances/5300)*(type===5?.78:1);
+    const tuning=s.level>=23?
+      (1.27+.055*(this.realm.chapter-6)+.011*this.realm.order)*(.42+distances/5300)*(type===5?.69:1):
+      s.level<3?1+s.level*.16:(.97+.026*(s.level-3))*(.44+distances/5300)*(type===5?.78:1);
     const scale=tuning*Story.health(s,this.realm.chapter,type===5)*(1+.106*(s.wave-1)+.015*(s.wave-1)**2)*1.16**Math.max(0,s.wave-this.realm.waves);
     const hp=Math.round((type===5?bossOf(s.level).hp:e.hp)*scale);
     const m={lane,id:++s.serial,type,max:hp,hp,dist:0,dir:1,slow:0,chill:0,frozen:0,burn:0,fire:0,heal:2.2,hit:0,rage:false};
@@ -390,7 +407,7 @@ class Battle {
     if(['jam','rush','time'].includes(e.trait))m.timer=2.3;
     if(type===5){
       m.rank=1;m.cast=0;m.timer=3.6;
-      this.emit('boss',m.x,m.y,this.realm.chapter);
+      this.emit('boss',m.x,m.y,this.realm.boss??this.realm.chapter);
     }
     return m;
   }
@@ -575,7 +592,7 @@ class Battle {
   ultimate(){return Heroes.ultimate(this)}
   support(dt){Heroes.tick(this,dt)}
   skill(m){
-    const s=this.data,c=this.realm.chapter,rank=m.rank;
+    const s=this.data,c=this.realm.boss??this.realm.chapter,rank=m.rank;
     m.cast=0;m.timer=9-rank;m.action=.32;
     this.emit('skill',m.x,m.y,c);
     if(c===0)for(const n of s.monsters)n.haste=1.5+rank*.45;
@@ -585,6 +602,21 @@ class Battle {
     if(c===4){
       const ghost=this.spawn(28,m.lane);
       ghost.dist=Math.max(0,m.dist-92);this.lanes[m.lane].place(ghost.dist,ghost);
+    }
+    if(c===6){
+      const close=s.towers.filter(t=>t&&gap(t,m)<310**2);
+      for(const t of close.slice(0,rank+1)){t.stun=.68;this.emit('jam',t.x,t.y)}
+      m.haste=1+rank*.5;
+    }
+    if(c===7){
+      for(const t of s.towers)if(t)t.cd=Math.max(t.cd,.4+rank*.15);
+      s.spells=s.spells.map(v=>v>0?v+rank:0);
+    }
+    if(c===8)for(const n of s.monsters)if(n.lane===m.lane)n.guard=1.5+.5*rank;
+    if(c===9){
+      const shade=this.spawn(28,(m.lane+1)%this.lanes.length);
+      shade.dist=Math.min(m.dist*.54,this.lanes[shade.lane].length*.62);
+      this.lanes[shade.lane].place(shade.dist,shade);shade.haste=rank;
     }
     if(c===5)for(const n of s.monsters)if(n.hp>0){
       n.hp=Math.min(n.max,n.hp+n.max*(n===m?.015:.095));
@@ -598,8 +630,10 @@ class Battle {
     if(m.haste>0)m.haste-=dt;
     if(m.type===5){
       if(m.cast>0){m.cast-=dt;if(m.cast<=0)this.skill(m)}
-      else if((m.timer-=dt)<=0){m.cast=1.25;this.emit('warn',m.x,m.y,this.realm.chapter)}
+      else if((m.timer-=dt)<=0){m.cast=1.25;this.emit('warn',m.x,m.y,this.realm.boss??this.realm.chapter)}
     }
+    if(this.realm.chapter===7&&m.type!==5&&s.clock%18<3)m.haste=.08;
+    if(this.realm.chapter===9&&m.type!==5&&e.trait!=='veil')m.veiled=m.dist%900<95;
     if(e.trait==='regen')m.hp=Math.min(m.max,m.hp+m.max*.014*dt);
     if(e.trait==='veil')m.veiled=m.dist%517>384;
     if(e.trait==='wing'&&m.slow>0)m.slow-=dt;
@@ -707,4 +741,4 @@ class Battle {
     }
   }
 }
-if(typeof module!=='undefined')module.exports={Battle,Paths,Lanes,Chapters,Realms,Towers,Enemies,wavePlan,Arts,Fusions,artCost,Bosses,bossOf,enemyOf};
+if(typeof module!=='undefined')module.exports={makePath,Battle,Paths,Lanes,Chapters,Realms,Towers,Enemies,wavePlan,Arts,Fusions,artCost,Bosses,bossOf,enemyOf};

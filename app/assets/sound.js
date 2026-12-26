@@ -4,7 +4,7 @@ const Sound=(()=>{
   let ctx,master,noise,last={},beat=0,next=0,music,track,failed=false,playing=false;
   const melody=[62,69,74,76,77,76,74,69,65,72,77,79,81,79,77,72,60,67,72,74,76,74,72,67,57,64,69,71,73,71,69,64];
   const hz=n=>440*2**((n-69)/12);
-  const themes=['crown','jade','dunes','coral','night','sky'];
+  const themes=['crown','jade','dunes','coral','night','sky',...Regions.map(r=>r.music)];
   let retryAt=0,requested='',layer,sequence=0,drumsOn=false;
   // Decode only the current scene. Discard stale asynchronous fetches on quick navigation.
   async function cue(key){

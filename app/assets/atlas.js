@@ -4,7 +4,14 @@ const chapterIndex=c=>Realms.map((r,i)=>r.chapter===c?i:-1).filter(i=>i>=0);
 const completed=()=>prefs.stars.reduce((sum,n)=>sum+(n||0),0);
 function moveChapter(n){
   chapter=(n+Chapters.length)%Chapters.length;pageTurn=time;
-  if(page==='select')focusChart(chapter);
+  chart.sheet=0;
+  if(page==='select'){
+    const ids=chapterIndex(chapter);
+    const current=saved&&ids.indexOf(saved.level);
+    const pos=current!=null&&current>=0?current:ids.findIndex(i=>!prefs.ratings[prefs.difficulty][i]);
+    chart.sheet=Math.floor(Math.max(0,pos)/4);
+    if(chapter<6)focusChart(chapter);
+  }
   prefs.chapter=chapter;write('options',prefs);
 }
 function profileBadge(x,y,size){
@@ -84,10 +91,11 @@ function home(){
   }
   button('language',334,yy,64,48,tr('EN','فا'),switchLang,'dark',17);
   label(saved?name(Realms[saved.level].name)+'   •   '+tr('موج ','Wave ')+num(saved.wave||1):
-    tr('۶ سرزمین   |   ۲۳ میدان نبرد','6 REALMS   •   23 BATTLEFIELDS'),210,H-19,13,'#c7dded',342,'center',false);
+    num(Chapters.length)+tr(' سرزمین   |   ',' REALMS   •   ')+num(Realms.length)+tr(' میدان نبرد',' BATTLEFIELDS'),210,H-19,13,'#c7dded',342,'center',false);
 }
 function select(){chart.list=false;chart.z=1;page='select';overlay='';toast='';moveChapter(prefs.chapter||0)}
 function cardSelect(){
+  if(chapter>=6)return frontierSelect();
   const data=Chapters[chapter],color=data[3],levels=chapterIndex(chapter);
   const head=Math.min(190,H*.207),foot=75;
   ctx.fillStyle='#071528';ctx.fillRect(0,0,W,H);
@@ -137,15 +145,7 @@ function cardSelect(){
        r.waves+'W   •   '+r.roads.length+' routes   •   '+r.keeps.length+' fort'+(r.keeps.length>1?'s':'')),x+95,y+h-18,12.5,aqua,170);
     ctx.restore();hit(key,x,y,w,h,enter);
   });
-  const y=H-37;
-  for(let i=0;i<6;i++){
-    const x=59+i*60.5,a=i===chapter;
-    ellipse(x,y,22,22,'#061225',a?gold:'#375473',a?2.5:1.3);
-    ctx.save();ctx.beginPath();ctx.arc(x,y,18,0,TAU);ctx.clip();
-    ctx.drawImage(images.worldmap,388,[1150,838,624,390,207,0][i],220,220,x-19,y-19,38,38);
-    ctx.fillStyle=a?'#00142d4a':'#051e32ad';ctx.fillRect(x-19,y-19,38,38);ctx.restore();
-    label(num(i+1),x,y,16,white);hit('chapter'+i,x-25,y-24,50,48,()=>moveChapter(i));
-  }
+  realmBar();
 }
 
 // Input and drawing share one camera, independent of the HUD and build wheel.

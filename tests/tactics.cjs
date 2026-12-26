@@ -30,4 +30,4 @@ const storm=new Battle(11),power=storm.stats(3).power;storm.data.clock=19;assert
 const sand=new Battle(7),r=sand.stats(0).range;sand.data.clock=13;assert(r<sand.stats(0).range);
 const sun=b.stats(7).power,shade=b.stats(8).power;s.clock=50;assert(b.stats(8).power>shade&&b.stats(7).power<sun);
 const a=new Battle(0);a.data.wave=3;a.launch();const j=a.data.ambush;assert(j);a.data.sent=j;a.step(.01);assert.equal(a.data.monsters.length,2);
-console.log('All 23 detours, traps, weather, early waves, ambushes and saves passed');
+console.log('All campaign detours, traps, weather, early waves, ambushes and saves passed');

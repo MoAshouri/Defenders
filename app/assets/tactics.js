@@ -32,6 +32,7 @@ const Fieldcraft=(()=>{
     }
     const {a,z,delta,points}=best;
     best.bypass={length:road.length+delta,place(d,u){
+      if(d>=road.length+delta)return road.place(road.length,u);
       if(d<=a||d>=z+delta)return road.place(d<=a?d:d-delta,u);
       let i=1;while(points[i].d<d-a)i++;
       const p=points[i-1],q=points[i],f=(d-a-p.d)/(q.d-p.d);

@@ -10,7 +10,7 @@ const landmarks=[
   [501,176],[668,139],[504,89],[357,64]
 ];
 const gates=[[676,1138],[327,925],[667,635],[334,531],[328,333],[666,47]];
-const chart={x:512,y:0,z:1,list:false,stage:0,secret:false};
+const chart={sheet:0,x:512,y:0,z:1,list:false,stage:0,secret:false};
 const chartHeight=()=>H-187;
 const projectChart=([x,y])=>[210+(x-chart.x)*chart.z*.78,112+(y-chart.y)*chart.z];
 const tally=c=>chapterIndex(c).reduce((a,i)=>a+prefs.stars[i],0);
@@ -20,12 +20,14 @@ function boundChart(){
   chart.y=Math.max(0,Math.min(1536-chartHeight()/chart.z,chart.y));
 }
 function focusChart(c){
+  if(c>=6)return;
   const ids=chapterIndex(c);
   chart.x=512;
   chart.y=(landmarks[ids[0]][1]+landmarks[ids[ids.length-1]][1]-chartHeight()/chart.z)/2;
   boundChart();
 }
 function panChart(dx,dy){
+  if(chapter>=6)return;
   chart.x-=dx/(chart.z*.78);chart.y-=dy/chart.z;boundChart();
   if(dy){
     const high=1536-chartHeight()/chart.z;
@@ -65,7 +67,7 @@ function drawPass(a,b,on){
 }
 function marker(i,x,y){
   if(y<69||y>H-25||x<-42||x>462)return;
-  const r=Realms[i],c=r.chapter,last=i===22||Realms[i+1].chapter!==c;
+  const r=Realms[i],c=r.chapter,last=i===22||Realms[i+1]?.chapter!==c;
   const stars=prefs.ratings[prefs.difficulty][i],active=chapter===c;
   const tick=prefs.calm?0:time,dy=Math.sin(tick*2+i);
   const radius=active?22:17,ink=stars?gold:active?aqua:'#a2acbc';
@@ -122,6 +124,7 @@ function modeButton(x,y,w){
   },['green','orange','red'][d],15);
 }
 function stageSelect(){
+  if(chapter>=6)return frontierSelect();
   if(chart.list)return cardSelect();
   boundChart();
   const [x,y]=projectChart([0,0]);
@@ -131,7 +134,7 @@ function stageSelect(){
   ctx.fillStyle=grad(112,H-75,['#0d152369','#11173404','#101b230c','#0a1a3689']);ctx.fillRect(0,112,W,chartHeight());
   for(let k=0;k<8;k++){
     const py=145+k*178;
-    if(prefs.discovered.some((d,i)=>d&&Math.abs(landmarks[i][1]-py)<116))continue;
+    if(prefs.discovered.some((d,i)=>d&&i<landmarks.length&&Math.abs(landmarks[i][1]-py)<116))continue;
     const [u,v]=projectChart([k%2?277:742,py]);
     mist(u+(prefs.calm?0:Math.sin(time*.23+k)*32),v,1.08,.67);
   }
@@ -152,17 +155,59 @@ function stageSelect(){
   star(298,81,10);
   button('atlasZoom',327,63,80,36,num(Math.round(chart.z*100))+tr('٪','%'),cycleZoom,'dark',14);
   path([[0,111],[420,111]],gold,2);
-  const fy=H-75;
+  realmBar();
+}
+function realmBar(){
+  const fy=H-75,step=400/Chapters.length;
   ctx.fillStyle=grad(fy,H,['#24496a','#0d2541','#040f27']);ctx.fillRect(0,fy,W,75);
   path([[0,fy],[420,fy]],gold,2);
-  for(let i=0;i<6;i++){
-    const cx=58+i*61,cy=fy+36,active=i===chapter;
-    ellipse(cx,cy,active?26:22,active?26:22,'#06122f',active?gold:'#7392b3',active?3:1.6);
-    ctx.save();ctx.beginPath();ctx.arc(cx,cy,active?23:20,0,TAU);ctx.clip();
-    ctx.drawImage(images.worldmap,388,[1150,838,624,390,207,0][i],250,211,cx-28,cy-27,56,54);
-    ctx.fillStyle=active?'#36190343':'#0b173383';ctx.fillRect(cx-28,cy-27,56,54);ctx.restore();
-    label(num(i+1),cx,cy,19,active?gold:white);hit('chapter'+i,cx-27,cy-28,54,56,()=>{chart.z=1;moveChapter(i)});
+  Chapters.forEach((data,i)=>{
+    const cx=10+step*(i+.5),cy=fy+36,on=chapter===i,c=data[3];
+    if(on)glow(cx,cy,30,c+'a0');
+    ellipse(cx,cy+2,18,19,'#040f20');
+    ellipse(cx,cy,18,18,grad(cy-18,cy+18,[c+'b0','#08132c']),on?gold:c+'b0',on?2.5:1.1);
+    label(num(i+1),cx,cy,17,on?gold:white,31);
+    if(on)path([[cx-5,cy-28],[cx+5,cy-28],[cx,cy-22]],gold);
+    hit('chapter'+i,cx-step/2,fy+5,step,62,()=>{chart.z=1;moveChapter(i)});
+  });
+}
+// Each expansion is a paged route with four individually selectable battlefields.
+function frontierSelect(){
+  const ids=chapterIndex(chapter),area=Regions[chapter-6],pages=Math.ceil(ids.length/4);
+  const group=ids.slice(chart.sheet*4,chart.sheet*4+4),color=area.title[3];
+  backdrop(images[area.title[2]],0,0,W,H);
+  ctx.fillStyle=grad(0,H,['#071a34ed','#09153196','#071428ef']);ctx.fillRect(0,0,W,H);
+  button('back',13,17,44,43,'',()=>page='home','dark');
+  path([[39,29],[29,39],[39,49]],white,3);
+  label(name(area.title),184,38,22,color,222);modeButton(303,19,104);
+  label(name(area.rule),210,88,15,white,380);
+  const height=Math.min(137,(H-282)/4),start=111;
+  const centers=group.map((_,i)=>[i%2?346:73,start+height*(i+.49)]);
+  for(let i=1;i<centers.length;i++)drawPass(centers[i],centers[i-1],true);
+  group.forEach((stage,j)=>{
+    const [x,y]=centers[j],r=Realms[stage],left=j%2?26:128,v=prefs.ratings[prefs.difficulty][stage];
+    const h=Math.min(height-8,102),w=264;
+    rect(left,y-h/2,w,h,16,grad(y-h/2,y+h/2,['#1b385fea','#07142af5']),v?gold:color,1.3);
+    const size=Math.min(h-10,82),u=left+size/2+9;
+    ctx.save();rounded(left+7,y-size/2,size,size,10);ctx.clip();
+    backdrop(terrain(stage,true),left+7,y-size/2,size,size);ctx.restore();
+    const mid=left+(w+size+8)/2;
+    label(name(r.name),mid,y-18,17,white,w-size-19);
+    label(num(r.waves)+tr(' موج  •  ',' waves  •  ')+num(r.keeps.length)+tr(' دژ',' keeps'),mid,y+3,13,aqua,148);
+    for(let i=0;i<3;i++)star(mid+(i-1)*20,y+23,9,i<v);
+    ellipse(x,y,29,29,'#0b1b39',color,2.5);ellipse(x,y,24,24,'',color+'70',1);
+    label(num(stage+1),x,y,22,v?gold:white,47);
+    hit('play'+stage,21,y-h/2,378,h,()=>brief(stage,false));
+  });
+  const y=H-153;
+  for(const d of [-1,1]){
+    const x=d===-1?14:346;
+    button('sheet'+d,x,y,60,53,d===-1?'‹':'›',()=>{chart.sheet=(chart.sheet+pages+d)%pages},'blue',29);
   }
+  button('gate'+chapter,84,y,252,53,'',()=>brief(ids[ids.length-1],true),'purple');
+  label(name(area.challenge[0])+'  •  '+num(tally(chapter))+' ★',210,y+17,15,gold,226);
+  label(tr('صفحه ','Page ')+num(chart.sheet+1)+' / '+num(pages),210,y+36,13,white,221);
+  realmBar();
 }
 function brief(i,secret){
   chart.stage=i;chart.secret=secret;overlay='brief';
