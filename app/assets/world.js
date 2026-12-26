@@ -531,7 +531,7 @@ class Battle {
       this.emit('rage',m.x,m.y,m.rank);
     }
     if(m.hp<=0){
-      const e=Enemies[m.type];s.kills++;s.gold+=e.gold+(s.trial?.bounty||0);s.hero.energy=Math.min(100,s.hero.energy+2);
+      const e=Enemies[m.type];s.kills++;if(s.trial?.id===5)s.trial.ammo++;s.gold+=e.gold+(s.trial?.bounty||0);s.hero.energy=Math.min(100,s.hero.energy+2);
       this.emit('kill',m.x,m.y,e.gold,m.type,m.dir);
     }
   }

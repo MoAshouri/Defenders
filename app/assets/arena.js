@@ -62,6 +62,7 @@ const Arena=(()=>{
     });
   }
   function objective(t){
+    if(t.id===5)return t.wall?tr('مهمات  ','Ammo  ')+num(t.ammo)+tr('   •   با ۹ مهمات دژ قرمز را بزن','   •   Tap the fort for 9 ammo'):tr('دژ فرو ریخت، زنده بمان','Fort down. Survive the assault');
     if(t.id===4)return tr('سلامت کاروان  ','Cargo  ')+num(t.cargo)+' / '+num(14);
     return name(battle.realm.name);
   }
@@ -83,12 +84,26 @@ const Arena=(()=>{
       rect(x-19,y-30,38*t.cargo/14,4,2,'#77f194');
     }
   }
+  function siegeButton(){
+    const t=state.trial;
+    if(t?.id!==5||!t.wall)return;
+    const x=8,y=fieldTop+12;
+    tile(x,y,103,51,t.ammo>=9?'red':'dark',13);
+    relicArt(11,x+23,y+26,41);
+    label(tr('دژ ','Fort ')+num(t.wall),x+67,y+15,14,white,58);
+    label(num(t.ammo)+' / '+num(9),x+67,y+36,13,gold,58);
+    hit('bombard',x,y,103,54,()=>{
+      if(!Trials.bombard(state)){inform(tr('۹ مهمات لازم است','Collect 9 ammo'));return}
+      Sound.play('meteor');if(!prefs.calm)shake=5;
+      inform(t.wall?tr('یک دیوار فرو ریخت','One wall down'):tr('دژ دشمن سقوط کرد','Fort destroyed'));save();
+    });
+  }
   function finish(){
     const s=state,t=s.trial,y=(H-468)/2,won=s.phase==='won';
     buttons.length=0;rect(0,0,W,H,0,'#030b1fcf');panel(24,y,372,468);
     const title=Trials.modes[t.id];
     glow(210,y+88,92,won?'#fdca5b8a':'#ff443c6c');relicArt(title[4],210,y+79,106);
-    label(won?tr('پیروزی','VICTORY'):t.cargo===0?tr('کاروان سقوط کرد','CARAVAN LOST'):tr('پایان چالش','RUN ENDED'),210,y+156,26,won?gold:'#ffb194');
+    label(won?tr('پیروزی','VICTORY'):t.wall>0&&s.wave===t.waves?tr('دژ پابرجاست','FORT STANDS'):t.cargo===0?tr('کاروان سقوط کرد','CARAVAN LOST'):tr('پایان چالش','RUN ENDED'),210,y+156,26,won?gold:'#ffb194');
     label(name(title[0]),210,y+196,18,aqua);
     label(tr('موج کامل  ','Waves  ')+num(s.cleared)+'   •   '+tr('شکار  ','Kills  ')+num(s.kills),210,y+235,16);
     if(s.cityLoot)City.amounts(s.cityLoot,210,y+275,307);
@@ -98,5 +113,5 @@ const Arena=(()=>{
   function retry(){
     pick=state.trial.id;begin(spec());
   }
-  return {objective,field,enter,view,back,choice,finish,retry};
+  return {siegeButton,objective,field,enter,view,back,choice,finish,retry};
 })();

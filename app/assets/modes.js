@@ -7,6 +7,7 @@ const Trials=(()=>{
     [['بقا','Survival'],['موج‌های بی‌پایان و یک غول در هر پنج موج','Endless waves with a boss every fifth wave'],3,0,1],
     [['تک‌جان','Hardcore'],['یک جان و بدون سپر، یک نفوذ کافی است','One life and no shields. Stop every breach'],2,7,8],
     [['دفاع از کاروان','Caravan'],['نگذار مهاجمان به واگن در حال حرکت برسند','Keep raiders away from the moving wagon'],0,6,9],
+    [['محاصره','Siege'],['با شکار دشمن مهمات بگیر و پیش از پایان دژ را بزن','Earn ammo from kills and raze the fort by wave six'],2,6,11],
   ];
   const boons=[
     [['تیغه‌های سرخ','Red blades'],['۲۲٪ قدرت پایهٔ بیشتر برای برج‌ها','Add 22% of base tower damage'],0],
@@ -40,6 +41,7 @@ const Trials=(()=>{
   }
   function apply(s,spec){
     const t=s.trial={...spec};
+    if(t.id===5){t.wall=4;t.ammo=0;s.gold+=190}
     if(t.id===4){t.cargo=14;t.travel=0;s.gold+=200}
     if(t.id===3){
       s.hp=1;s.castles.fill(1);s.difficulty=1;s.gold+=180;
@@ -58,6 +60,7 @@ const Trials=(()=>{
   }
   function clear(s){
     const t=s.trial;
+    if(t.id===5&&s.wave===t.waves&&t.wall)return 'lost';
     if(t.id===4)t.travel=s.wave/t.waves;
     if(s.wave===t.waves)return 'won';
     if(t.id===0){
@@ -96,6 +99,11 @@ const Trials=(()=>{
       if(!t.cargo){s.hp=0;return}
     }
   }
-  return {escort,modes,boons,init,plan,apply,queue,clear,take,record,shuffle};
+  function bombard(s){
+    const t=s.trial;
+    if(t?.id!==5||t.ammo<9||!t.wall||!['prep','fight'].includes(s.phase))return false;
+    t.ammo-=9;t.wall--;t.strike=s.clock;return true;
+  }
+  return {bombard,escort,modes,boons,init,plan,apply,queue,clear,take,record,shuffle};
 })();
 if(typeof module!=='undefined')module.exports=Trials;

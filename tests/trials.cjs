@@ -31,3 +31,7 @@ const raider=cart.spawn(0);raider.dist=cart.path.length*.94;
 T.escort(cart,0);T.escort(cart,0);assert.equal(cart.data.trial.cargo,13);
 cart.data.trial.cargo=1;cart.spawn(0).dist=raider.dist;cart.step(1/60);
 assert.equal(cart.data.phase,'lost');
+const siege=run(5),wall=siege.data;siege.launch();
+for(let i=0;i<36;i++)siege.damage(siege.spawn(0),1e6,0);
+assert.equal(wall.trial.ammo,36);wall.wave=6;assert.equal(T.clear(wall),'lost');
+for(let n=0;n<4;n++)assert(T.bombard(wall));assert(!T.bombard(wall));assert.equal(T.clear(wall),'won');

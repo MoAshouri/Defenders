@@ -1016,6 +1016,7 @@ function render(){
   else{
     ctx.fillStyle=navy;ctx.fillRect(0,0,W,H);
     field();hud();deck();hint();
+    if(interactive())Arena.siegeButton();
     if(interactive()){
       if(slot!==-1&&!state.towers[slot])buildWheel();
       if(!aim)coach();
