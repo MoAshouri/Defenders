@@ -1,17 +1,17 @@
 'use strict';
 const Arena=(()=>{
-  let pick=0,pending=null;
+  let pick=0,pending=null,sandbox=null;
   const data=()=>prefs.arena;
   const spec=()=>Trials.plan(pick,TreasuryDay(),Math.floor(Math.random()*4294967296));
   function TreasuryDay(){
     const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000;
   }
   function enter(id=pick){
-    pick=id;page='arena';overlay='';pending=null;cancelTouch();
+    sandbox=null;pick=id;page='arena';overlay='';pending=null;cancelTouch();
   }
-  function back(){if(pending)pending=null;else page='home'}
+  function back(){if(pending)pending=null;else if(sandbox)sandbox=null;else page='home'}
   function begin(t){
-    pending=null;
+    pending=null;sandbox=null;
     start(t.level,null,0,false,t);
   }
   function play(t){
@@ -20,6 +20,7 @@ const Arena=(()=>{
   }
   function view(){
     sceneBase(tr('میدان چالش','CHALLENGES'),back);
+    if(sandbox&&!pending)return practice();
     const a=data(),h=Math.min(121,(H-352)/5),top=92;
     Trials.modes.forEach(([title,,level,waves,icon],i)=>{
       const x=15+i%2*198,y=top+Math.floor(i/2)*h,sel=i===pick;
@@ -46,11 +47,32 @@ const Arena=(()=>{
       },'blue',17);
       label(name(Trials.modes[a.save.trial.id][0])+'   •   '+num(a.save.wave||1),110,H-21,13,gold,184);
     }
-    button('enterTrial',a.save?214:52,H-92,a.save?191:316,48,tr('چالش تازه','New challenge'),()=>play(spec()),'green',18);
+    button('enterTrial',a.save?214:52,H-92,a.save?191:316,48,tr('چالش تازه','New challenge'),()=>{if(pick===9)sandbox={...spec(),enemy:0,count:8};else play(spec())},'green',18);
     if(pending){
       buttons.length=0;rect(0,0,W,H,0,'#010922ce');
       confirmBox(tr('چالش تازه؟','New challenge?'),tr('فقط ذخیرهٔ چالش قبلی جایگزین می‌شود','Only the previous challenge will be replaced'),()=>begin(pending),()=>pending=null);
     }
+  }
+  function practice(){
+    const y=H/2-242,t=sandbox;
+    panel(16,y,388,510);
+    label(tr('تمرین آزاد','SANDBOX'),210,y+40,23,gold);
+    sprite(t.enemy===5?bossOf(t.level).icon:foeIcon(t.enemy),210,y+130,128,126);
+    [['level',Realms.length,Realms[t.level].name],['enemy',Enemies.length,enemyOf(t.level,t.enemy).name],
+      ['count',24,[tr('تعداد','Group'), 'Group']]].forEach(([key,n,title],i)=>{
+      const v=y+202+i*62;
+      for(const d of [-10,-1,1,10]){
+        button(key+d,38+[-10,-1,1,10].indexOf(d)*48+(d>0?158:0),v,42,42,
+          Math.abs(d)===1?(d<0?'‹':'›'):d>0?'+10':'−10',()=>{
+            const low=i===2?1:0;
+            t[key]=(t[key]-low+d+n)%n+low;
+          },'dark',14);
+      }
+      label(name(title),210,v+12,15,white,144);
+      label(num(i===2?(t.enemy===5?1:t.count):t[key]+1)+' / '+num(n),210,v+34,13,aqua,132);
+    });
+    label(tr('هر موج غول فقط یک فرمانروا دارد','Boss waves use a single commander'),210,y+403,14,aqua);
+    button('practice',48,y+436,324,45,tr('تمرین را شروع کن','Begin practice'),()=>play(t),'green');
   }
   function draft(){
     const t=state.trial,y=(H-480)/2;
@@ -85,6 +107,7 @@ const Arena=(()=>{
     });
   }
   function objective(t){
+    if(t.id===9)return tr('تمرین بدون پاداش','Practice only');
     if(t.id===7)return name(Towers[t.featured].name)+tr('   •   قدرت ۵۰٪ بیشتر','   •   +50% power');
     if(t.night)return tr('برد ۱۶٪ کمتر   •   سایه ۲۵٪ قوی‌تر','Range −16%   •   Shadow power +25%');
     if(t.id===5)return t.wall?tr('مهمات  ','Ammo  ')+num(t.ammo)+tr('   •   با ۹ مهمات دژ قرمز را بزن','   •   Tap the fort for 9 ammo'):tr('دژ فرو ریخت، زنده بمان','Fort down. Survive the assault');
@@ -136,7 +159,9 @@ const Arena=(()=>{
     button('toArena',48,y+378,324,48,tr('بازگشت به چالش‌ها','Challenges'),()=>{mainMenu();enter(t.id)},'blue');
   }
   function retry(){
-    pick=state.trial.id;begin(spec());
+    pick=state.trial.id;
+    if(pick===9){const {level,enemy,count}=state.trial;begin({...spec(),level,enemy,count});return}
+    begin(spec());
   }
   return {draft,siegeButton,objective,field,enter,view,back,choice,finish,retry};
 })();

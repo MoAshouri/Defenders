@@ -11,6 +11,7 @@ const Trials=(()=>{
     [['شب بی‌پایان','Night watch'],['در تاریکی برد کمتر است، برج سایه را تقویت کن','Range falls at night. Shadow towers gain power'],16,9,4],
     [['چالش روز','Daily'],['نخستین پیروزی هر روز یک صندوق اضافه دارد','Win today’s challenge for one bonus chest'],0,6,14],
     [['گزینش برج','Draft'],['در شش انتخاب، دستهٔ برج‌های خود را بساز','Pick one tower per round to build a deck of six'],4,8,2],
+    [['تمرین آزاد','Sandbox'],['نقشه و دشمن دلخواه، طلای نامحدود و بدون پاداش','Choose the map and enemy. Unlimited gold, no rewards'],0,0,13],
   ];
   const boons=[
     [['تیغه‌های سرخ','Red blades'],['۲۲٪ قدرت پایهٔ بیشتر برای برج‌ها','Add 22% of base tower damage'],0],
@@ -47,6 +48,9 @@ const Trials=(()=>{
   }
   function apply(s,spec){
     const t=s.trial={...spec};
+    if(t.id===9){
+      s.gold=9999;s.endless=true;t.enemy??=0;t.count??=8;
+    }
     if(t.id===8){
       s.phase='gift';t.deck=[];t.pool=shuffle(Array.from({length:18},(_,i)=>i),t.seed);
     }
@@ -64,6 +68,7 @@ const Trials=(()=>{
   function queue(s,w,list){
     const t=s.trial;
     if(!t)return list;
+    if(t.id===9)return Array(t.enemy===5?1:t.count).fill(t.enemy);
     if(t.id===1)return [0,1,0,5,2,1,0,...(w>2?[3,2]:[])];
     const group=list.filter(k=>k!==5);
     if(t.night)group.push(28,1,28);
@@ -73,6 +78,7 @@ const Trials=(()=>{
   }
   function clear(s){
     const t=s.trial;
+    if(t.id===9)return 'prep';
     if(t.id===5&&s.wave===t.waves&&t.wall)return 'lost';
     if(t.id===4)t.travel=s.wave/t.waves;
     if(s.wave===t.waves)return 'won';
@@ -98,6 +104,7 @@ const Trials=(()=>{
   }
   function record(p,s,outcome){
     const a=p.arena,t=s.trial;
+    if(t.id===9)return false;
     if(t.id===7&&outcome==='won'&&t.day>(a.daily||0)){
       a.daily=t.day;t.bonus=true;p.profile.boxes++;
     }

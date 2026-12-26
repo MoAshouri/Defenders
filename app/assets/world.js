@@ -399,6 +399,7 @@ class Battle {
   }
   leak(m){
     const s=this.data,i=this.realm.goals[m.lane],raw=Enemies[m.type].leak;
+    if(s.trial?.id===9){m.hp=0;return}
     const absorbed=Math.min(raw,s.realmBonus?.shield||0),loss=raw-absorbed;
     if(absorbed){
       s.realmBonus.shield-=absorbed;
@@ -442,7 +443,7 @@ class Battle {
     if(s.trial?.deck&&!s.trial.deck.includes(type))return false;
     if(!t || s.towers[slot]!==null || s.gold<t.cost)return false;
     const [x,y]=this.realm.pads[slot];
-    s.gold-=t.cost;
+    if(s.trial?.id!==9)s.gold-=t.cost;
     s.towers[slot]={x,y,type,level:1,paid:t.cost,cd:0,target:0,flash:0};
     this.emit('build',x,y,t.color);
     return true;
@@ -452,7 +453,8 @@ class Battle {
     if(!t||t.level>=3)return false;
     const price=this.stats(t.type,t.level).price;
     if(s.gold<price)return false;
-    s.gold-=price;t.paid+=price;t.level++;t.cd=0;
+    if(s.trial?.id!==9)s.gold-=price;
+    t.paid+=price;t.level++;t.cd=0;
     this.emit('upgrade',t.x,t.y,'#ffd661');
     return true;
   }
@@ -499,7 +501,7 @@ class Battle {
     const tuning=s.level>=23?
       (1.35+.074*(this.realm.chapter-6)+.014*this.realm.order)*(.42+distances/5300)*(type===5?.69:1):
       s.level<3?1+s.level*.16:(.97+.026*(s.level-3))*(.44+distances/5300)*(type===5?.78:1);
-    const scale=tuning*Story.health(s,this.realm.chapter,type===5)*(1+.106*(s.wave-1)+.015*(s.wave-1)**2)*1.16**Math.max(0,s.wave-this.realm.waves);
+    const scale=s.trial?.id===9?1:tuning*Story.health(s,this.realm.chapter,type===5)*(1+.106*(s.wave-1)+.015*(s.wave-1)**2)*1.16**Math.max(0,s.wave-this.realm.waves);
     const hp=Math.round((type===5?Bosses[this.bossID()].hp:e.hp)*scale);
     const m={lane,id:++s.serial,type,max:hp,hp,dist:0,dir:1,slow:0,chill:0,frozen:0,burn:0,fire:0,heal:2.2,hit:0,rage:false};
     this.lanes[lane].place(0,m);s.monsters.push(m);

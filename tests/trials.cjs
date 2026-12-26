@@ -46,3 +46,15 @@ for(let n=0;n<6;n++)assert(T.draft(draft.data,n%3));
 const deck=draft.data.trial.deck;assert.equal(new Set(deck).size,6);
 assert(!draft.build(0,Array.from({length:18},(_,i)=>i).find(i=>!deck.includes(i))));
 assert(draft.build(0,deck[0]));assert(!T.draft(draft.data,0));
+const lab=run(9,{enemy:4,count:13});assert(lab.launch());
+assert.deepEqual(lab.data.queue,Array(13).fill(4));lab.leak(lab.spawn(4));assert.equal(lab.data.hp,20);
+assert(!T.record(p,lab.data,'won'));assert.equal(p.arena.best[9],0);
+for(let id=0;id<10;id++){
+  const b=run(id);
+  while(b.data.trial.pool)T.draft(b.data,0);
+  assert(b.launch());for(let f=0;f<165;f++)b.step(1/60);
+  const clone=new Battle(b.data.level,JSON.parse(JSON.stringify(b.data)));
+  for(let f=0;f<330;f++){b.step(1/60);clone.step(1/60)}
+  assert.deepEqual(b.data,clone.data,'Trial '+id);
+}
+console.log('All ten trial rule sets and save/reload equivalence passed');

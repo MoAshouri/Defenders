@@ -999,6 +999,7 @@ window.addEventListener('pageshow',window.foregroundGame);
 window.addEventListener('resize',resize);
 function update(dt){
   if(page==='kingdom')City.tick(dt);
+  if(page==='battle'&&state.trial?.id===9)state.gold=9999;
   if(interactive()){
     acc+=dt*speed;
     while(acc>=1/60){battle.step(1/60);acc-=1/60;if(time<introUntil){acc=0;break}}
