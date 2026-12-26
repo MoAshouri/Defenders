@@ -226,9 +226,13 @@ function coach(){
   let p;
   if(!state.towers.some(Boolean)&&slot===-1&&camera.z===1){
     const [x,y]=battle.realm.pads[2];p=[X(x),Y(y),26];
-  }else if(state.wave===1&&state.towers.some(t=>t&&t.level>1)){
+  }else if(state.wave>1||state.wave===1&&state.towers.some(t=>t&&t.level>1)){
     prefs.trained=true;write('options',prefs)
   }else{
+    if(state.wave===1&&slot===-1){
+      const i=state.towers.findIndex(Boolean);
+      if(i>=0){const [x,y]=battle.realm.pads[i];p=[X(x),Y(y)-12,23]}
+    }
     const b=buttons.find(b=>b.id===(slot!==-1&&!state.towers[slot]?'wheel0':state.wave===0?'go':'upgrade'));
     if(b)p=[b.x+(b.id==='go'?173:b.w/2),b.y+b.h/2,Math.min(b.w,b.h)*.55];
   }

@@ -35,6 +35,10 @@ const Chronicle=(()=>{
     p.ratings??=[p.stars.slice(),p.stars.map(()=>0),p.stars.map(()=>0)];
     p.portals??=modes.map(()=>zones.map(()=>0));
     p.discovered??=p.stars.map(n=>n>0);
+    // Append slots without resetting any of the three difficulty records.
+    for(const row of p.ratings)while(row.length<p.stars.length)row.push(0);
+    for(const row of p.portals)while(row.length<zones.length)row.push(0);
+    while(p.discovered.length<p.stars.length)p.discovered.push(false);
   }
   const keepLimit=(s,chapter)=>s.secret&&chapter===2?12:20;
   function apply(b,difficulty,secret){

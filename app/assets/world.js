@@ -272,7 +272,8 @@ class Battle {
   constructor(level,save=null,emit=()=>{}) {
     this.emit=emit;
     // Derived data stays outside the save. Weather is shared by all towers.
-    this.statCache=[];this.targets=new Map();
+    this.statCache=[];this.targets=new Map();this.fusionPairs=new Map();
+    Fusions.forEach(([a,b],i)=>{this.fusionPairs.set(32*a+b,i);this.fusionPairs.set(32*b+a,i)});
     const realm=Realms[level];
     this.data=save||{
       level,hp:20,gold:realm.gold,wave:0,cleared:0,kills:0,clock:0,
@@ -473,7 +474,7 @@ class Battle {
     // Opposite elements have a short window; a fusion consumes the mark.
     let fused=false;
     if(m.markUntil>s.clock&&m.mark!==k){
-      const mix=Fusions.findIndex(([a,b])=>(m.mark===a&&k===b)||(m.mark===b&&k===a));
+      const mix=this.fusionPairs.get(32*m.mark+k)??-1;
       if(mix>=0){
         if(mix===0)m.frozen=Math.max(m.frozen,.56);
         if(mix===1||mix===3)chill(m,2.5,.67);

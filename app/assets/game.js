@@ -5,8 +5,30 @@ let H=900,fieldTop=63,ground=688,dock=751,pixel=1,time=0,last=0,acc=0,checkpoint
 let page='home',overlay='',battle=null,state=null,slot=-1,card=-1,aim=false,speed=1;
 let guidePage=0,guideReturn='',toast='',until=0,shake=0,flash=0,frost=0,drag=null,pressed='',ready=false;
 
-function read(k,f){try{return JSON.parse(localStorage.getItem('defenders.1.'+k))||f}catch(_){return f}}
-function write(k,v){try{localStorage.setItem('defenders.1.'+k,JSON.stringify(v))}catch(_){}}
+function read(k,f){
+  for(const suffix of ['', '.bak']){
+    try{
+      const raw=localStorage.getItem('defenders.1.'+k+suffix);
+      if(raw===null)continue;
+      const value=JSON.parse(raw);
+      if(k==='options'&&(!Array.isArray(value?.stars)||!Array.isArray(value?.records)))continue;
+      if(k==='battle'&&value&&(!Realms[value.level]||!Array.isArray(value.towers)||!Array.isArray(value.monsters)))continue;
+      return value||f;
+    }catch(_){}
+  }
+  return f;
+}
+function write(k,v){
+  const id='defenders.1.'+k;
+  try{
+    const next=JSON.stringify(v);
+    if(localStorage.getItem(id)===next)return;
+    localStorage.setItem(id,next);
+    // Never resurrect a completed run via the recovery slot.
+    if(v===null)localStorage.removeItem(id+'.bak');
+    else if(k==='options'||v.phase!=='fight')localStorage.setItem(id+'.bak',next);
+  }catch(_){inform(tr('فضای ذخیره‌سازی را بررسی کن','Check device storage'),4)}
+}
 const prefs=read('options',{fa:true,music:true,fx:true,stars:[0,0,0],records:[0,0,0]});
 for(const key of ['records','stars'])while(prefs[key].length<Realms.length)prefs[key].push(0);
 if(prefs.quality===undefined)prefs.quality=2;
@@ -735,7 +757,11 @@ function hint(){
   else if(card>=0)message=name(Towers[card].name)+'  •  '+name(Towers[card].tip);
   else if(slot>=0)message=tr('یک برج انتخاب کن','Choose a tower');
   else if(state.wave===0)message=state.towers.some(Boolean)?tr('وقتی آماده‌ای، موج اول را شروع کن','Ready? Send the first wave'):tr('جای برج را روی نقشه لمس کن','Tap a building site');
-  else if(state.phase==='prep'&&state.wave===1)message=tr('برای ارتقا، روی برج بزن','Tap a tower to upgrade');
+  else if(state.phase==='prep'&&state.wave===1)message=tr('برج را لمس کن و ارتقا بده','Tap a built tower, then Upgrade');
+  else if(state.level===0&&state.wave===1&&state.phase==='fight'&&!state.hero.life)
+    message=tr('چهرهٔ قهرمان و بعد کنار جاده را لمس کن','Tap your hero, then a spot beside the road');
+  else if(state.level===0&&state.wave===2&&state.phase==='prep')
+    message=tr('روی پیچ‌ها برج یخ بگذار تا دشمن‌ها کند شوند','Slow enemies with a Frost tower on a bend');
   const sky=Tactics.sky(state,battle.realm.chapter);
   if(!message)message=sky.sand?tr('طوفان شن   •   ۱۰٪ کاهش برد','Sandstorm   •   −10% range'):sky.rain?tr('باران   •   ۳۲٪ افزایش قدرت رعد','Rain   •   Storm +32%'):name(state.secret?Chronicle.zones[battle.realm.chapter][0]:battle.realm.name);
   rect(0,dock+3,W,28,0,'#06162a');
@@ -962,7 +988,11 @@ function frame(now){
   if(document.hidden){last=0;requestAnimationFrame(frame);return}
   if(!FrameArt.enter()){FrameArt.splash();last=0;requestAnimationFrame(frame);return}
   if(last&&now-last<1000/prefs.fps-1){requestAnimationFrame(frame);return}
-  if(last)pacing.sample(now-last);
+  // Keep simulation at 60 Hz. Cap idle drawing only when no touch is pending.
+  if(last&&!pacing.dirty&&!drag&&!overlay&&page!=='battle'&&now-last<1000/30-1){
+    requestAnimationFrame(frame);return;
+  }
+  if(last&&page==='battle')pacing.sample(now-last);
   const dt=last?Math.min(.09,(now-last)/1000):0;last=now;time+=dt;
   update(dt);Sound.tick(page==='battle'&&!overlay&&state.phase==='fight');
   if(pacing.paint())render();
@@ -1015,6 +1045,7 @@ const FrameArt=(()=>{
         if(page==='select'&&!overlay)requireAll(combat).catch(()=>{});
         if(page!=='battle'&&page!=='guide')boardCache=null;
         if(!ready){last=0;cancelTouch()}
+        pacing.dirty=true;
         stamp=id;ready=true;return true;
       }
       waiting=id;ready=false;buttons.length=0;cancelTouch();

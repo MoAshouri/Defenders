@@ -5,7 +5,7 @@ const Sound=(()=>{
   const melody=[62,69,74,76,77,76,74,69,65,72,77,79,81,79,77,72,60,67,72,74,76,74,72,67,57,64,69,71,73,71,69,64];
   const hz=n=>440*2**((n-69)/12);
   const themes=['crown','jade','dunes','coral','night','sky'];
-  let requested='',layer,sequence=0,drumsOn=false;
+  let retryAt=0,requested='',layer,sequence=0,drumsOn=false;
   // Decode only the current scene. Discard stale asynchronous fetches on quick navigation.
   async function cue(key){
     const ticket=++sequence;
@@ -33,7 +33,7 @@ const Sound=(()=>{
         return source;
       });
       track={key,parts,gain};playing=null;failed=false;
-    }catch(_){if(sequence===ticket)failed=!track}
+    }catch(_){if(sequence===ticket){failed=!track;requested='';retryAt=ctx.currentTime+5}}
   }
   let bank,loading,fxOn,voiceRequest=0,duckUntil=0,activeTones=0;
   const previous={},active=new Set();
@@ -173,12 +173,12 @@ const Sound=(()=>{
     const inBattle=page==='battle'&&state;
     const boss=inBattle&&state.monsters.some(m=>m.type===5&&m.hp>0);
     const key=boss?'siege':inBattle?themes[battle.realm.chapter]:'score';
-    if(prefs.music&&requested!==key)cue(key);
+    if(prefs.music&&requested!==key&&ctx.currentTime>=retryAt)cue(key);
     const ducked=ctx.currentTime<duckUntil;
     const target=prefs.music?(ducked?.21:action?.61:inBattle?.37:.43):0;
     if(target!==playing||drumsOn!==action){
       music.gain.setTargetAtTime(target,ctx.currentTime,(ducked||!target)?.025:.16);
-      if(layer)layer.gain.setTargetAtTime(action?.53:0,ctx.currentTime,.22);
+      if(layer)layer.gain.setTargetAtTime(action?.66:0,ctx.currentTime,.22);
       playing=target;drumsOn=action;
     }
     if(!failed||!prefs.music||ctx.currentTime<next)return;
