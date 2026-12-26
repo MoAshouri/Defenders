@@ -695,7 +695,7 @@ function deck(){
     button('close',323,y+45,88,30,tr('بستن','Close'),clearChoice,'dark',14);
   }else{
     for(let i=0;i<6;i++){
-      const k=bank*6+i,type=Towers[k],x=6+i*61,can=s.gold>=type.cost;
+      const k=s.trial?.deck?.[i]??bank*6+i,type=Towers[k],x=6+i*61,can=s.gold>=type.cost;
       const selected=card===k||slot>=0&&can;
       rect(x,y+3,57,78,10,'#021124','#011124',2);
       rect(x,y,57,78,10,grad(y,y+76,[type.color+'68','#142f52','#0b1c34']),selected?'#fff799':type.color+'a1',selected?2.8:1.55);
@@ -709,10 +709,15 @@ function deck(){
       label(num(type.cost),x+35,y+65,13,can?gold:'#ff9177',29);
       hit('card'+k,x-1,y-3,60,85,()=>chooseCard(k));
     }
+    if(s.trial?.deck){
+      rect(374,y,40,77,12,navy,gold);relicArt(2,394,y+28,37);
+      label(num(s.trial.deck.length),394,y+56,14,gold);
+    }else{
     button('bank',374,y,40,77,'',flipBank,'blue');
     const d=bank===Math.ceil(Towers.length/6)-1?-1:1;
     path([[394-5*d,y+17],[394+4*d,y+26],[394-5*d,y+35]],white,3);
     label(num(bank+1)+'/'+num(Math.ceil(Towers.length/6)),394,y+56,13,gold,35);
+    }
   }
   const sy=H-59;
   for(let k=0;k<2;k++){
@@ -808,6 +813,7 @@ function modal(){
   const mode=overlay||(page==='battle'&&state.phase);
   if(page==='battle'&&state.trial&&!overlay){
     if(mode==='won'||mode==='lost')return Arena.finish();
+    if(mode==='gift'&&state.trial.pool)return Arena.draft();
     if(mode==='gift'&&state.trial.options)return Arena.choice();
   }
   if(mode==='brief'||mode==='won')return storyPanel(mode==='won');

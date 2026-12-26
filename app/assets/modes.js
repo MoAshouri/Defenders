@@ -10,6 +10,7 @@ const Trials=(()=>{
     [['محاصره','Siege'],['با شکار دشمن مهمات بگیر و پیش از پایان دژ را بزن','Earn ammo from kills and raze the fort by wave six'],2,6,11],
     [['شب بی‌پایان','Night watch'],['در تاریکی برد کمتر است، برج سایه را تقویت کن','Range falls at night. Shadow towers gain power'],16,9,4],
     [['چالش روز','Daily'],['نخستین پیروزی هر روز یک صندوق اضافه دارد','Win today’s challenge for one bonus chest'],0,6,14],
+    [['گزینش برج','Draft'],['در شش انتخاب، دستهٔ برج‌های خود را بساز','Pick one tower per round to build a deck of six'],4,8,2],
   ];
   const boons=[
     [['تیغه‌های سرخ','Red blades'],['۲۲٪ قدرت پایهٔ بیشتر برای برج‌ها','Add 22% of base tower damage'],0],
@@ -46,6 +47,9 @@ const Trials=(()=>{
   }
   function apply(s,spec){
     const t=s.trial={...spec};
+    if(t.id===8){
+      s.phase='gift';t.deck=[];t.pool=shuffle(Array.from({length:18},(_,i)=>i),t.seed);
+    }
     if(t.id===7)s.gold+=180;
     if(t.id===6){s.gold+=260;t.night=true}
     if(t.id===5){t.wall=4;t.ammo=0;s.gold+=190}
@@ -116,6 +120,13 @@ const Trials=(()=>{
     if(t?.id!==5||t.ammo<9||!t.wall||!['prep','fight'].includes(s.phase))return false;
     t.ammo-=9;t.wall--;t.strike=s.clock;return true;
   }
-  return {bombard,escort,modes,boons,init,plan,apply,queue,clear,take,record,shuffle};
+  function draft(s,i){
+    const t=s.trial;
+    if(s.phase!=='gift'||!t?.pool||!Number.isInteger(i)||i<0||i>=3)return false;
+    t.deck.push(t.pool.splice(0,3)[i]);
+    if(!t.pool.length){delete t.pool;s.phase='prep'}
+    return true;
+  }
+  return {draft,bombard,escort,modes,boons,init,plan,apply,queue,clear,take,record,shuffle};
 })();
 if(typeof module!=='undefined')module.exports=Trials;

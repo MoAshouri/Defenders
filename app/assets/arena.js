@@ -52,6 +52,25 @@ const Arena=(()=>{
       confirmBox(tr('چالش تازه؟','New challenge?'),tr('فقط ذخیرهٔ چالش قبلی جایگزین می‌شود','Only the previous challenge will be replaced'),()=>begin(pending),()=>pending=null);
     }
   }
+  function draft(){
+    const t=state.trial,y=(H-480)/2;
+    buttons.length=0;rect(0,0,W,H,0,'#030b1fcf');panel(14,y,392,480);
+    label(tr('گزینش برج','DRAFT')+'   '+num(t.deck.length+1)+' / '+num(6),210,y+39,23,gold);
+    label(tr('یکی از این سه برج را انتخاب کن','Choose one of these three towers'),210,y+76,15,aqua);
+    t.pool.slice(0,3).forEach((k,i)=>{
+      const v=y+102+i*95;
+      tile(33,v,354,82,['purple','green','blue'][i],13);
+      sprite(towerIcon(k),80,v+40,66,65);
+      label(name(Towers[k].name),223,v+24,18,white,164);
+      coin(316,v+23,8);label(num(Towers[k].cost),348,v+23,14,gold,42);
+      label(name(Towers[k].tip),247,v+55,14,white,250);
+      hit('draft'+i,33,v,354,85,()=>{if(Trials.draft(state,i))save()});
+    });
+    for(let i=0;i<6;i++){
+      ellipse(65+i*58,y+429,24,24,navy,'#8aaac4');
+      if(i<t.deck.length)sprite(towerIcon(t.deck[i]),65+i*58,y+429,43,44);
+    }
+  }
   function choice(){
     buttons.length=0;rect(0,0,W,H,0,'#000c22c7');
     const y=H/2-225;panel(18,y,384,450);
@@ -119,5 +138,5 @@ const Arena=(()=>{
   function retry(){
     pick=state.trial.id;begin(spec());
   }
-  return {siegeButton,objective,field,enter,view,back,choice,finish,retry};
+  return {draft,siegeButton,objective,field,enter,view,back,choice,finish,retry};
 })();

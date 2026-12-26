@@ -214,7 +214,7 @@ function buildWheel(){
   ellipse(x,y,59,59,'','#e9c96d6e',1);
   ellipse(x,y,25,25,'#17324f',gold,2);
   label('×',x,y,28);hit('wheelclose',x-21,y-21,42,42,clearChoice);
-  const keys=Array.from({length:6},(_,k)=>bank*6+k);
+  const keys=state.trial?.deck||Array.from({length:6},(_,k)=>bank*6+k);
   keys.forEach((k,i)=>{
     const a=TAU*i/keys.length,px=x+Math.sin(a)*74,py=y-Math.cos(a)*74,t=Towers[k];
     const can=t.cost<=state.gold;

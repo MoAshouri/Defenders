@@ -41,3 +41,8 @@ assert.deepEqual(T.plan(7,20600,17),T.plan(7,20600,35));
 assert.notEqual(T.plan(7,20600,0).level,T.plan(7,20601,0).level);
 const daily=run(7),p={profile:{boxes:0}};T.init(p);
 T.record(p,daily.data,'won');T.record(p,daily.data,'won');assert.equal(p.profile.boxes,1);
+const draft=run(8);
+for(let n=0;n<6;n++)assert(T.draft(draft.data,n%3));
+const deck=draft.data.trial.deck;assert.equal(new Set(deck).size,6);
+assert(!draft.build(0,Array.from({length:18},(_,i)=>i).find(i=>!deck.includes(i))));
+assert(draft.build(0,deck[0]));assert(!T.draft(draft.data,0));

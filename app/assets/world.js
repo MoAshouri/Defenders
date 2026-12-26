@@ -439,6 +439,7 @@ class Battle {
   }
   build(slot,type){
     const s=this.data,t=Towers[type];
+    if(s.trial?.deck&&!s.trial.deck.includes(type))return false;
     if(!t || s.towers[slot]!==null || s.gold<t.cost)return false;
     const [x,y]=this.realm.pads[slot];
     s.gold-=t.cost;
