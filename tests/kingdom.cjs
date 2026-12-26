@@ -34,3 +34,15 @@ const target=battle.spawn(4);assert(battle.spell(0));assert.equal(target.frozen,
 assert.equal(battle.data.spells[0],22);
 const again=new Battle(0,copy(battle.data));
 assert.deepEqual(again.data.realmBonus,battle.data.realmBonus);
+assert(K.raise(town,4));assert(K.raise(town,5));
+const hero={xp:Array(8).fill(0)};hero.xp[1]=2895;
+assert(K.train(town,hero,1));assert.equal(hero.xp[1],2900);
+assert(!K.train(town,hero,1));assert(!K.train(town,hero,9));
+const guard=new Battle(0);K.apply(town,guard.data);
+guard.leak(guard.spawn(0));assert.equal(guard.data.hp,20);
+assert.equal(guard.data.realmBonus.shield,1);
+town.squad=1;const arrows=new Battle(0);K.apply(town,arrows.data);
+arrows.launch();const invader=arrows.spawn(0);
+invader.dist=arrows.lanes[0].length-50;
+const hp=invader.hp;arrows.step(.01);assert.equal(invader.hp,hp-15);
+arrows.step(.01);assert.equal(invader.hp,hp-15);

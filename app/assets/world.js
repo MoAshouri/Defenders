@@ -397,7 +397,13 @@ class Battle {
     return (Math.floor((index-n)/size)+turn)%n;
   }
   leak(m){
-    const s=this.data,i=this.realm.goals[m.lane],loss=Enemies[m.type].leak;
+    const s=this.data,i=this.realm.goals[m.lane],raw=Enemies[m.type].leak;
+    const absorbed=Math.min(raw,s.realmBonus?.shield||0),loss=raw-absorbed;
+    if(absorbed){
+      s.realmBonus.shield-=absorbed;
+      this.emit('block',m.x,m.y,absorbed);
+      if(!loss){m.hp=0;return}
+    }
     if(Enemies[m.type].trait==='raid')s.gold=Math.max(0,s.gold-15);
     s.castles[i]=Math.max(0,s.castles[i]-loss);
     s.hp=Math.min(...s.castles);
@@ -858,6 +864,13 @@ class Battle {
       const speed=m.type===5?bossOf(s.level).speed:e.speed;
       m.dist+=dt*speed*pace*(m.slow>0?1-m.chill:1)*(m.rage?1.39:m.rank===2?1.15:1)*(m.haste>0?1.28:1);
       this.lanes[m.lane].place(m.dist,m);
+      if(s.realmBonus?.archers&&!m.intercepted&&this.lanes[m.lane].length-m.dist<155){
+        m.intercepted=true;
+        const [x,y]=this.realm.keeps[this.realm.goals[m.lane]];
+        this.emit('pierce',x,y-30,m.x,m.y);
+        this.damage(m,s.realmBonus.archers,-4);
+        if(m.hp<=0)continue;
+      }
       if(m.dist>=this.lanes[m.lane].length){
         this.leak(m);continue;
       }

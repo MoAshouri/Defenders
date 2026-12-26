@@ -11,7 +11,7 @@ const City=(()=>{
     else{show(tr('منابع یا شرایط کافی نیست','Requirements not met'));Sound.play('deny')}
   }
   function open(i){
-    site=i;choice=0;sub=0;expiry=0;
+    site=i;choice=i===4?city().squad:i===5?prefs.active:0;sub=0;expiry=0;
   }
   function back(){if(site>=0)open(-1);else page='home'}
   function tick(dt){
@@ -226,6 +226,12 @@ const City=(()=>{
       button('leavePlot',72,y+463,276,47,tr('بازگشت به شهر','Return to town'),back,'blue');
     }
   }
+  function pickHero(y){
+    cycle(y+32,'',Heroes.roster.length);
+    heroArt(choice,135,y+32,63,Heroes.rank(prefs.xp[choice]));
+    label(name(Heroes.roster[choice][0]),244,y+21,17,white,142);
+    label(tr('سطح ','Level ')+num(Heroes.rank(prefs.xp[choice])),244,y+50,15,gold,136);
+  }
   function cycle(y,title,count,second=false){
     const move=d=>{if(second)sub=(sub+d+count)%count;else choice=(choice+d+count)%count;expiry=0};
     const prefix=second?'family':'choice';
@@ -245,10 +251,30 @@ const City=(()=>{
     if(i===1)return n?tr('طلای هر موج  ','Gold per wave  ')+num(14+3*n):tr('تولید بیشتر طلا در شهر و میدان نبرد','Boost gold in town and on the battlefield');
     if(i===2)return tr('ساخت و تقویت تجهیزات در شش مجموعه','Craft and temper gear across six families');
     if(i===3)return tr('پژوهش در جادوی یخبندان و شهاب','Study Blizzard and Meteor');
+    if(i===4)return tr('انتخاب و تقویت مدافعان دروازه','Choose and strengthen a gate squad');
+    if(i===5)return tr('آموزش هشت قهرمان با منابع شهر','Train eight heroes with city resources');
     return name(K.names[i]);
   }
   function actions(i,n,y){
     const k=city();
+    if(i===4){
+      cycle(y+22,choice?tr('تیراندازان','Archers'):tr('سپر‌داران','Shield Guard'),2);
+      line(y+68,choice?tr('ضربهٔ پایانی به هر دشمن در نزدیکی دژ','One shot per enemy approaching the keep'):tr('جذب آسیب دژها در هر نبرد','Absorb damage across all keeps per battle'));
+      line(y+106,(choice?tr('قدرت تیر  ','Arrow power  '):tr('ظرفیت سپر  ','Shield capacity  '))+num(choice?15*n:2*n),gold,18);
+      button('squad',70,y+146,280,46,k.squad===choice?tr('گروه فعال','Active squad'):tr('اعزام به دروازه','Assign to gate'),()=>{
+        k.squad=choice;act(true,tr('گروه آمادهٔ دفاع است','Squad ready'));
+      },k.squad===choice?'dark':'green',16);
+    }
+    if(i===5){
+      pickHero(y);
+      const points=K.lesson(k,prefs,choice);
+      line(y+89,tr('تجربهٔ فعلی  ','Current XP  ')+num(prefs.xp[choice])+tr(' از ۲۹۰۰',' of 2900'),aqua);
+      if(points)amounts(K.tuition,210,y+124,238,true);
+      button('lesson',64,y+149,292,44,points?tr('آموزش برای ','Train for ')+num(points)+tr(' تجربه',' XP'):tr('حداکثر سطح قهرمان','Max hero level'),()=>{
+        if(points)act(K.train(k,prefs,choice),tr('آموزش کامل شد','Training complete'));
+      },points?'purple':'dark',16);
+    }
+
     if(i===2){
       const p=prefs.profile,gear=Treasury.stock(p,sub)[choice];
       const r=K.temperRank(p,sub,choice),cost=K.temperCost(k,r);

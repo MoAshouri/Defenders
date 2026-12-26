@@ -372,6 +372,9 @@ function eventFx(kind,x,y,a,b,c){
       }break;
     case 'heal':effect('float',x,y-66,.56,{text:'+',color:'#9cff60'});break;
     case 'gold':effect('float',x,y-35,.78,{text:prefs.fa?num(a):'+'+num(a),color:gold,coin:true});break;
+    case 'block':
+      effect('ring',x,y,.55,{r:135,color:aqua});
+      effect('float',x,y-118,.9,{text:tr('سپر ','Guard ')+num(a),color:aqua});break;
     case 'leak':flash=.38;shake=5;effect('float',x,y-80,.86,{text:'−'+num(a),color:'#ff7777'});break;
     case 'meteor':shake=7;burst(x,y,'#ff9c2a',24,330);effect('ring',x,y,.51,{r:224,color:'#ff7628'});
       effect('comet',x,y,.29);break;
@@ -621,6 +624,9 @@ function hud(){
   if(two){
     s.castles.forEach((v,i)=>{heart(14+i*38,31,7);label(num(v),32+i*38,31,15,white,20)});
   }else{heart(24,31,11);label(num(s.hp),57,31,19,white,33)}
+  if(s.realmBonus?.shield){
+    rect(26,43,36,16,6,'#234e7d','#90e5ff');label('+'+num(s.realmBonus.shield),44,51,12,aqua,30);
+  }
   rect(86,10,68,42,14,'#051529','#587a96',1.25);
   coin(99,31,8);label(num(s.gold),130,31,16,gold,40);
   const n=s.endless?'∞':num(battle.realm.waves);

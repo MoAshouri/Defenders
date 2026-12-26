@@ -9,7 +9,7 @@ const Kingdom=(()=>{
     ['آزمایشگاه عناصر','Element Lab'],['بازار','Market'],['معبد','Temple'],['بندر','Harbor']
   ];
   const goods=[['طلا','Gold'],['سنگ','Stone'],['بلور','Crystal']];
-  const limit=5,available=4;
+  const limit=5,available=6;
   const int=(x,max=9999999)=>Number.isSafeInteger(x)?Math.max(0,Math.min(x,max)):0;
   function init(p){
     const k=p.kingdom??={};
@@ -18,6 +18,7 @@ const Kingdom=(()=>{
     k.stock=goods.map((_,i)=>int(k.stock?.[i]??starter[i]));
     k.levels=names.map((_,i)=>Math.max(i===0?1:0,int(k.levels?.[i],limit)));
     k.crates=int(k.crates??2,capacity(k));k.seconds=int(k.seconds,29);
+    k.squad=int(k.squad,1);
     k.magic=[0,1].map(i=>int(k.magic?.[i],k.levels[3]));
     return k;
   }
@@ -84,8 +85,16 @@ const Kingdom=(()=>{
   }
   // Capture benefits once, leaving restored or already running battles unchanged.
   function apply(k,s){
-    s.realmBonus={magic:k.magic.slice()};
+    const rank=k.levels[4];
+    s.realmBonus={magic:k.magic.slice(),shield:k.squad?0:2*rank,archers:k.squad?15*rank:0};
   }
-  return {temperRank,temperCost,temper,studyCost,study,apply,init,names,goods,available,limit,price,gate,raise,tick,capacity,collect,yieldOf,reward};
+  const tuition=[70,15,3];
+  const lesson=(k,p,id)=>k.levels[5]&&Number.isInteger(id)&&id>=0&&id<8?Math.min(2900-p.xp[id],25+15*k.levels[5]):0;
+  function train(k,p,id){
+    const xp=lesson(k,p,id);
+    if(!(xp>0)||!pay(k,tuition))return false;
+    p.xp[id]+=xp;return true;
+  }
+  return {lesson,tuition,train,temperRank,temperCost,temper,studyCost,study,apply,init,names,goods,available,limit,price,gate,raise,tick,capacity,collect,yieldOf,reward};
 })();
 if(typeof module!=='undefined')module.exports=Kingdom;
