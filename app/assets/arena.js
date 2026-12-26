@@ -61,12 +61,34 @@ const Arena=(()=>{
       hit('boon'+i,42,v,336,92,()=>{if(Trials.take(state,i)){Sound.play('build');save()}});
     });
   }
+  function objective(t){
+    if(t.id===4)return tr('سلامت کاروان  ','Cargo  ')+num(t.cargo)+' / '+num(14);
+    return name(battle.realm.name);
+  }
+  function field(){
+    const t=state.trial;
+    if(t.id===4){
+      const p={},lane=battle.lanes[0];
+      lane.place(lane.length*(.94-.87*t.travel),p);
+      const x=X(p.x),y=Y(p.y);
+      glow(x,y,38,'#ffe780ad');
+      ellipse(x,y+7,21,6,'#03101d80');
+      rect(x-17,y-10,34,15,4,'#8e411c','#532619',2);
+      for(let j=-1;j<=1;j++)rect(x+11*j-5,y-22,11,17,4,j?'#feedd3':'#b63939','#924723',1.5);
+      for(const d of [-11,11]){
+        ellipse(x+d,y+6,6,6,'#40201b',gold,2);
+        ellipse(x+d,y+6,2,2,white);
+      }
+      rect(x-20,y-31,40,6,3,navy);
+      rect(x-19,y-30,38*t.cargo/14,4,2,'#77f194');
+    }
+  }
   function finish(){
     const s=state,t=s.trial,y=(H-468)/2,won=s.phase==='won';
     buttons.length=0;rect(0,0,W,H,0,'#030b1fcf');panel(24,y,372,468);
     const title=Trials.modes[t.id];
     glow(210,y+88,92,won?'#fdca5b8a':'#ff443c6c');relicArt(title[4],210,y+79,106);
-    label(won?tr('پیروزی','VICTORY'):tr('پایان چالش','RUN ENDED'),210,y+156,26,won?gold:'#ffb194');
+    label(won?tr('پیروزی','VICTORY'):t.cargo===0?tr('کاروان سقوط کرد','CARAVAN LOST'):tr('پایان چالش','RUN ENDED'),210,y+156,26,won?gold:'#ffb194');
     label(name(title[0]),210,y+196,18,aqua);
     label(tr('موج کامل  ','Waves  ')+num(s.cleared)+'   •   '+tr('شکار  ','Kills  ')+num(s.kills),210,y+235,16);
     if(s.cityLoot)City.amounts(s.cityLoot,210,y+275,307);
@@ -76,5 +98,5 @@ const Arena=(()=>{
   function retry(){
     pick=state.trial.id;begin(spec());
   }
-  return {enter,view,back,choice,finish,retry};
+  return {objective,field,enter,view,back,choice,finish,retry};
 })();

@@ -26,3 +26,8 @@ const hard=run(3);
 assert.equal(hard.keepLimit(),1);
 hard.data.phase='gift';hard.choose(2);assert.equal(hard.data.hp,1);
 hard.launch();hard.leak(hard.spawn(0));hard.step(1/60);assert.equal(hard.data.phase,'lost');
+const cart=run(4);cart.launch();
+const raider=cart.spawn(0);raider.dist=cart.path.length*.94;
+T.escort(cart,0);T.escort(cart,0);assert.equal(cart.data.trial.cargo,13);
+cart.data.trial.cargo=1;cart.spawn(0).dist=raider.dist;cart.step(1/60);
+assert.equal(cart.data.phase,'lost');

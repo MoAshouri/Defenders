@@ -933,6 +933,7 @@ class Battle {
     let alive=0;
     for(const m of s.monsters)if(m.hp>0)s.monsters[alive++]=m;
     s.monsters.length=alive;
+    if(s.trial?.id===4)Rules.escort(this,dt);
     if(!s.hp){s.phase='lost';this.emit('lost');return}
     if(s.sent===s.queue.length&&!s.monsters.length){
       s.bolts=[];s.cleared=s.wave;

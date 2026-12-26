@@ -6,6 +6,7 @@ const Trials=(()=>{
     [['نبرد غول‌ها','Boss Rush'],['پنج فرمانروا را پشت سر هم شکست بده','Defeat five different bosses in succession'],1,5,0],
     [['بقا','Survival'],['موج‌های بی‌پایان و یک غول در هر پنج موج','Endless waves with a boss every fifth wave'],3,0,1],
     [['تک‌جان','Hardcore'],['یک جان و بدون سپر، یک نفوذ کافی است','One life and no shields. Stop every breach'],2,7,8],
+    [['دفاع از کاروان','Caravan'],['نگذار مهاجمان به واگن در حال حرکت برسند','Keep raiders away from the moving wagon'],0,6,9],
   ];
   const boons=[
     [['تیغه‌های سرخ','Red blades'],['۲۲٪ قدرت پایهٔ بیشتر برای برج‌ها','Add 22% of base tower damage'],0],
@@ -39,6 +40,7 @@ const Trials=(()=>{
   }
   function apply(s,spec){
     const t=s.trial={...spec};
+    if(t.id===4){t.cargo=14;t.travel=0;s.gold+=200}
     if(t.id===3){
       s.hp=1;s.castles.fill(1);s.difficulty=1;s.gold+=180;
       if(s.realmBonus)s.realmBonus.shield=0;
@@ -56,6 +58,7 @@ const Trials=(()=>{
   }
   function clear(s){
     const t=s.trial;
+    if(t.id===4)t.travel=s.wave/t.waves;
     if(s.wave===t.waves)return 'won';
     if(t.id===0){
       t.options=shuffle(boons.map((_,i)=>i),t.seed+s.wave*911).slice(0,3);
@@ -82,6 +85,17 @@ const Trials=(()=>{
     a.best[t.id]=Math.max(a.best[t.id],s.cleared);
     return true;
   }
-  return {modes,boons,init,plan,apply,queue,clear,take,record,shuffle};
+  function escort(b,dt){
+    const s=b.data,t=s.trial,lane=b.lanes[0];
+    t.travel=Math.min(s.wave/t.waves,t.travel+dt/(18*t.waves));
+    const distance=lane.length*(.94-.87*t.travel);
+    for(const m of s.monsters){
+      if(m.hp<=0||m.raided||m.lane!==0||Math.abs(m.dist-distance)>64)continue;
+      m.raided=true;t.cargo=Math.max(0,t.cargo-(m.type===5?4:1));
+      b.emit('leak',m.x,m.y,1);
+      if(!t.cargo){s.hp=0;return}
+    }
+  }
+  return {escort,modes,boons,init,plan,apply,queue,clear,take,record,shuffle};
 })();
 if(typeof module!=='undefined')module.exports=Trials;

@@ -603,6 +603,7 @@ function field(){
     else tower(item.unit,item.slot);
     item.unit=null;
   }
+  if(s.trial)Arena.field();
   for(const b of s.bolts)projectile(b);
   drawEffects();
   if(detail()&&!prefs.calm){ambient(s.level===1,s.level===0?13:25);weather(r.chapter);storm()}
@@ -773,7 +774,7 @@ function hint(){
   }
   else if(card>=0)message=name(Towers[card].name)+'  •  '+name(Towers[card].tip);
   else if(slot>=0)message=tr('یک برج انتخاب کن','Choose a tower');
-  else if(state.trial)message=name(Trials.modes[state.trial.id][0])+'    •    '+name(battle.realm.name);
+  else if(state.trial)message=name(Trials.modes[state.trial.id][0])+'    •    '+Arena.objective(state.trial);
   else if(state.wave===0)message=state.towers.some(Boolean)?tr('وقتی آماده‌ای، موج اول را شروع کن','Ready? Send the first wave'):tr('جای برج را روی نقشه لمس کن','Tap a building site');
   else if(state.phase==='prep'&&state.wave===1)message=tr('برج را لمس کن و ارتقا بده','Tap a built tower, then Upgrade');
   else if(state.level===0&&state.wave===1&&state.phase==='fight'&&!state.hero.life)
