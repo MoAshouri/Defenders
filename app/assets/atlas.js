@@ -44,13 +44,13 @@ function home(){
   // Anchor the dock, so a held pointer never loses its target during idle motion.
   rect(13,y-71,394,151,24,grad(y-71,y+80,['#071730cf','#0b1c34ac','#040f27db']),'#efc47766',1.3);
   filigree(210,y-71,102);
-  button('roster',51,tag-23,147,40,tr('قهرمانان','Heroes'),openHall,'dark',16);
-  button('treasury',209,tag-23,157,40,tr('خزانه','Treasury'),openVault,'purple',16);
-  relicArt(6,345,tag-5,39);
-  star(71,tag-4,10);
-  if(prefs.profile.boxes){ellipse(363,tag-21,12,12,'#ba3029',gold);label(num(prefs.profile.boxes),363,tag-21,12,white,18)}
+  button('roster',23,tag-23,116,40,tr('قهرمانان','Heroes'),openHall,'dark',16);
+  button('treasury',149,tag-23,116,40,tr('خزانه','Treasury'),openVault,'purple',16);
+  button('shop',275,tag-23,120,40,tr('فروشگاه','Store'),()=>{page='shop';window.DefendersMarket?.restore()},'orange',16);
+  if(prefs.profile.boxes){ellipse(260,tag-21,12,12,'#ba3029',gold);label(num(prefs.profile.boxes),260,tag-21,12,white,18)}
   button('heroes',12,11,45,43,'',openHall,'dark');
   heroArt(prefs.active,34,32,41,Heroes.rank(prefs.xp[prefs.active]));
+  if(skinActive('founders_banner'))standard(82,37,47);
   button('options',364,11,45,43,'',()=>overlay='settings','dark');
   for(let i=0;i<3;i++){
     const hy=24+i*8;path([[375,hy],[398,hy]],aqua,1.8);ellipse(380+i%2*12,hy,3,3,white);

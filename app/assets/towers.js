@@ -46,6 +46,8 @@ const Bastion=(()=>{
     ctx.restore();
   }
   function paint(k,lv,b,x,y,w,kick=0,flip=false,clock=0){
+    const costume=skinActive('ember_towers');
+    if(costume){ctx.save();ctx.filter='sepia(.85) saturate(2.8) hue-rotate(328deg)'}
     const col=b?accent[b]:Towers[k].color;
     if(b)crest(x,y,w,b);
     ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);
@@ -68,6 +70,7 @@ const Bastion=(()=>{
       ctx.restore();
     }
     ctx.restore();
+    if(costume){ctx.restore();skinSeal(x,y-w*.5,w,'#ffb55a')}
     if(b)insignia(x,y-w*.15,b,w/85);
   }
   function preview(k,lv,b,x,y,w){

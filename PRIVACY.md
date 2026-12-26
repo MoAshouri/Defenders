@@ -2,13 +2,13 @@
 
 <div dir="rtl">
 
-نسخه‌ی ۲٫۰٫۰ اندروید • ۱۸ دسامبر ۲۰۲۶
+نسخه‌ی ۳٫۰ اندروید • ۲۶ دسامبر ۲۰۲۶
 
 بازی مدافعان قلعه تک‌نفره و آفلاین است. برای بازی کردن نیازی به ایجاد حساب، نام، شماره تلفن یا ایمیل ندارید.
 
 **چه اطلاعاتی روی گوشی می‌ماند؟**
 
-بازی، زبان و تنظیمات صدا، آخرین سرزمین، تعداد ستاره‌ها، رکورد موج‌ها و وضعیت یک نبرد جاری را در فضای محلی خود روی همان دستگاه نگه می‌دارد. این اطلاعات به سرور سازنده فرستاده نمی‌شوند. بازی از تبلیغات، ابزار تحلیل رفتار، ردیابی و پرداخت درون‌برنامه‌ای استفاده نمی‌کند.
+بازی، زبان و تنظیمات صدا، آخرین سرزمین، تعداد ستاره‌ها، رکورد موج‌ها و وضعیت یک نبرد جاری را در فضای محلی خود روی همان دستگاه نگه می‌دارد. این اطلاعات به سرور سازنده فرستاده نمی‌شوند. بازی از تبلیغات، ابزار تحلیل رفتار، ردیابی استفاده نمی‌کند.
 
 **دسترسی‌ها**
 
@@ -26,8 +26,12 @@
 
 ## Privacy notice
 
-Defenders 2.0.0 for Android • 18 December 2026
+Defenders 3.0 for Android • 26 December 2026
 
-This single-player game works offline without an account. It stores language, audio settings, the last realm, best waves, stars and one active battle locally. No gameplay or personal data is sent to the developer. The APK requests no internet, location, contacts, camera, media library or microphone permission. It includes no analytics, advertising, tracking or purchases.
+This single-player game works offline without an account. It stores language, audio settings, the last realm, best waves, stars and one active battle locally. No gameplay or personal data is sent to the developer. The APK requests no internet, location, contacts, camera, media library or microphone permission. It includes no analytics, advertising, tracking.
 
 Clearing app data or uninstalling the app removes progress. There is no cloud backup. Use the store support channel or [report a bug](https://github.com/MoAshouri/Defenders/issues) without including personal information in public reports. Store and GitHub services have separate privacy practices.
+
+نسخهٔ مستقیم فقط پیش‌نمایش فروشگاه دارد. در نسخه‌های فروشگاهی، خرید اختیاری از طریق برنامهٔ همان فروشگاه انجام می‌شود. شناسهٔ محصول، نام بسته و یک شناسهٔ تصادفی برای درخواست خرید به فروشگاه داده می‌شوند. رسید امضاشده برای بازیابی آفلاین روی گوشی ذخیره می‌شود. اطلاعات کارت بانکی در اختیار بازی قرار نمی‌گیرد.
+
+Direct builds preview cosmetics only. In store builds the selected marketplace handles optional purchases, receiving the package name, product ID and a random request identifier. Signed receipts are cached on the device. The game does not process card details.

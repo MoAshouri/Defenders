@@ -199,6 +199,7 @@ function weather(zone){
 // Shading is world-space. Fast play advances the sky with the combat clock.
 function daylight(r){
   if(!detail()||prefs.calm)return;
+  if(skinActive('founders_banner'))r.keeps.forEach(([x,y])=>standard(X(x)+31,Y(y)-46,33));
   const sun=Tactics.sky(state,r.chapter).dark;
   ctx.save();
   ctx.globalAlpha=.13+.33*sun;

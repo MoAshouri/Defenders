@@ -929,7 +929,7 @@ window.goBack=()=>{
   else if(overlay==='settings')closeSettings();
   else if(overlay==='restart')overlay='pause';
   else if(overlay)overlay='';
-  else if(page==='vault')page='home';
+  else if(page==='vault'||page==='shop')page='home';
   else if(page==='hall')page=returnPage;
   else if(page==='guide')leaveGuide();
   else if(page==='select'&&chart.list){chart.list=false;focusChart(chapter)}
@@ -964,6 +964,7 @@ function render(){
   if(page==='home')home();
   else if(page==='select')stageSelect();
   else if(page==='vault')vaultView();
+  else if(page==='shop')shopView();
   else if(page==='hall')hall();
   else if(page==='guide')guideView();
   else{
@@ -1018,7 +1019,7 @@ const FrameArt=(()=>{
   function needed(){
     if(page==='battle')return [...combat,Realms[state.level].art];
     if(page==='hall')return [heroLand[heroTab]];
-    if(page==='guide')return units;
+    if(page==='guide'||page==='shop')return units;
     if(page!=='select')return [];
     const keys=['worldmap'];
     if(chart.list)keys.push('banner','gates',...chapterIndex(chapter).map(i=>Realms[i].art));
@@ -1079,6 +1080,7 @@ async function boot(){
     splash.addEventListener('pointerup',boot,{once:true});return;
   }
   FrameArt.enter();render();splash.remove();
+  window.DefendersMarket?.restore();
   requestAnimationFrame(frame);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     FrameArt.requireAll(['worldmap']).catch(()=>{});

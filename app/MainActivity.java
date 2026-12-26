@@ -23,11 +23,12 @@ import java.io.IOException;
 public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://defenders.invalid/";
     private WebView game;
+    private Market market;
 
     private WebResourceResponse asset(String url) {
         if (url.startsWith(ORIGIN)) {
             String path = url.substring(ORIGIN.length());
-            if (path.matches("index[.]html|(game|world|sound|terrain|atlas|heroes|hall|rewards|vault|tactics|campaign|chronicle|motion|towers|effects)[.]js|art/[a-z]+[.](png|webp)|royal[.]ttf|(score|crown|jade|dunes|coral|night|sky|drums|siege|voices|foley)[.]ogg")) {
+            if (path.matches("index[.]html|(shop|game|world|sound|terrain|atlas|heroes|hall|rewards|vault|tactics|campaign|chronicle|motion|towers|effects)[.]js|art/[a-z]+[.](png|webp)|royal[.]ttf|(score|crown|jade|dunes|coral|night|sky|drums|siege|voices|foley)[.]ogg")) {
                 boolean image = path.startsWith("art/") || path.endsWith(".ttf") || path.endsWith(".ogg");
                 String type = path.endsWith(".ttf") ? "font/ttf" : path.endsWith(".ogg") ? "audio/ogg" :
                         path.endsWith(".webp") ? "image/webp" : image ? "image/png" : path.endsWith(".js") ? "text/javascript" : "text/html";
@@ -78,6 +79,9 @@ public final class MainActivity extends Activity {
         }
         setContentView(frame);
         fullscreen();
+        try { market=new Market(this,game); }
+        catch(java.io.FileNotFoundException direct) { /* Offline distribution */ }
+        catch(Exception invalid) { android.util.Log.w("Defenders","Store configuration unavailable"); }
         game.loadUrl(ORIGIN+"index.html");
     }
 
@@ -114,7 +118,12 @@ public final class MainActivity extends Activity {
         super.onResume();
         if(game!=null)game.onResume();
     }
+    @Override protected void onActivityResult(int code,int result,android.content.Intent data) {
+        super.onActivityResult(code,result,data);
+        if(market!=null)market.result(code);
+    }
     @Override protected void onDestroy() {
+        if(market!=null)market.close();
         if(game!=null) {
             ((FrameLayout)game.getParent()).removeView(game);
             game.destroy();
