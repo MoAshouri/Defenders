@@ -80,8 +80,8 @@ function hall(){
     hit('pick'+k,x,yy,90,77,()=>{heroTab=k;Sound.voice(k)});
   }
   label(tr('انتخاب برای نبرد تازه','Applies to new battles'),210,H-108,14,aqua);
-  if(prefs.kingdom.trip?.hero===i){
-    button('away',38,H-81,344,55,tr('در مأموریت بندر','On a voyage'),()=>{},'dark',18);
+  if(Capital.away(prefs.kingdom,i)){
+    button('away',38,H-81,344,55,tr('در مأموریت','On a mission'),()=>{},'dark',18);
     return;
   }
   button('choose',38,H-81,344,55,tr('انتخاب قهرمان','Select hero'),()=>{

@@ -52,6 +52,7 @@ const Kingdom=(()=>{
     k.crates=0;credit(k,loot);return loot;
   }
   function reward(k,waves,won){
+    policy.advance(k,waves);
     if(k.trip)k.trip.left=Math.max(0,k.trip.left-waves);
     const loot=[(14+3*k.levels[1])*waves+(won?55:0),6*waves+(won?24:0),waves+(won?7:0)];
     credit(k,loot);return loot;
@@ -104,7 +105,7 @@ const Kingdom=(()=>{
     s.realmBonus={tech:k.tech.slice(),winter:temple&&k.blessing===2?1+temple:0,research:k.research.slice(),magic:k.magic.slice(),shield:(k.squad?0:2*rank)+(k.tech[3]?2:0),archers:k.squad?15*rank:0};
   }
   const tuition=[70,15,3];
-  const lesson=(k,p,id)=>k.levels[5]&&id!==k.trip?.hero&&Number.isInteger(id)&&id>=0&&id<8?Math.min(2900-p.xp[id],25+15*k.levels[5]+(k.tech[10]?20:0)):0;
+  const lesson=(k,p,id)=>k.levels[5]&&!policy.away(k,id)&&Number.isInteger(id)&&id>=0&&id<8?Math.min(2900-p.xp[id],25+15*k.levels[5]+(k.tech[10]?20:0)):0;
   function train(k,p,id){
     const xp=lesson(k,p,id);
     if(!(xp>0)||!pay(k,tuition))return false;
@@ -133,7 +134,7 @@ const Kingdom=(()=>{
     return {loot:[(12+rank*3)*w,(4+rank)*w,(1+Math.floor(rank/2))*w].map(v=>boost?Math.floor(v*1.25):v),xp:10*w};
   }
   function sail(k,p,hero,route,held){
-    if(!k.levels[9]||k.trip||hero===held||hero===p.active||!Number.isInteger(hero)||hero<0||hero>=8||!Number.isInteger(route)||!routes[route])return false;
+    if(!k.levels[9]||k.trip||policy.away(k,hero)||hero===held||hero===p.active||!Number.isInteger(hero)||hero<0||hero>=8||!Number.isInteger(route)||!routes[route])return false;
     k.trip={hero,route,boost:k.tech[11],left:routes[route][1],rank:k.levels[9]};return true;
   }
   function claim(k,p){

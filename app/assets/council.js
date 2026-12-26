@@ -3,10 +3,22 @@ const Council=(()=>{
   const C=Capital,realm=()=>prefs.kingdom;
   const inks=['#ffda75','#8bd6ff','#ddb3ff','#aff89e'];
   let section=-1,selected=0;
-  const labels=[['تحقیقات','Research']];
-  const keys=['tree'],styles=['purple'];
+  const labels=[['تحقیقات','Research'],['اعزام','Missions']];
+  const keys=['tree','missions'],styles=['purple','blue'];
+  let envoy=0;
+  function chooseHero(step){
+    for(let j=0;j<8;j++){
+      envoy=(envoy+8+step)%8;
+      if(C.available(prefs,envoy,saved?.hero?.id))break;
+    }
+  }
   function open(id){
     section=id;selected=0;cancelTouch();
+    if(id===1){
+      const trips=realm().expeditions;
+      selected=(trips.find(t=>!t.left)||trips[0])?.id??0;
+      envoy=-1;chooseHero(1);
+    }
   }
   function back(){
     if(section<0)return false;
@@ -17,6 +29,7 @@ const Council=(()=>{
     labels.forEach((title,i)=>{
       const x=i%2?288:12,y=top+Math.min(29,h*.035)+(i>>1)*50;
       button(keys[i],x,y,120,41,name(title),()=>open(i),styles[i],15);
+      if(i===1&&k.expeditions.some(t=>!t.left))star(x+110,y+3,10);
     });
   }
   function frame(title){
@@ -60,8 +73,60 @@ const Council=(()=>{
       if(!status)keep(C.learn(k,i));
     },status?'dark':'green',16);
   }
+  function missions(){
+    const k=realm(),y=frame(tr('مأموریت‌های زمینی','EXPEDITIONS'));
+    const id=selected,[title,waves,need,experts]=C.routes[id],trip=k.expeditions.find(t=>t.id===id);
+    const hero=trip?trip.hero:envoy;
+    const cargo=trip||C.plan(k,id,hero);
+    ctx.save();rounded(28,y+119,364,170,13);ctx.clip();
+    ctx.drawImage(images.worldmap,0,0,1024,1536,28,y+119,364,170);
+    rect(28,y+119,364,170,0,'#04173550');ctx.restore();
+    const pins=[[71,243],[167,224],[320,246],[244,183],[105,158],[308,147]];
+    path(pins.map(([x,z])=>[x,y+z]),'#1a355e',5);
+    path(pins.map(([x,z])=>[x,y+z]),'#ffdf99',2);
+    pins.forEach(([x,z],i)=>{
+      const active=k.expeditions.find(t=>t.id===i);
+      if(i===id)glow(x,y+z,36,'#ffec7bcc');
+      ellipse(x,y+z,19,19,active?(active.left?'#574394':'#17794e'):k.levels[C.routes[i][2]]?'#17385b':'#4d4c50',i===id?gold:'#fff',i===id?4:1.4);
+      if(active)heroArt(active.hero,x,y+z,34);else label(num(i+1),x,y+z,17,white);
+      if(active&&!active.left)star(x+14,y+z-14,10);
+      hit('route'+i,x-23,y+z-23,46,46,()=>selected=i);
+    });
+    label(name(title)+'   •   '+num(waves)+tr(' موج',' waves'),210,y+315,19,gold,343);
+    heroArt(hero,131,y+373,67,Heroes.rank(prefs.xp[hero]));
+    label(name(Heroes.roster[hero][0]),247,y+359,17,white,136);
+    label(num(waves*12)+tr(' تجربه',' XP'),247,y+387,15,aqua);
+    if(!trip){
+      button('envoyLeft',46,y+351,45,39,'‹',()=>chooseHero(-1),'dark');
+      button('envoyRight',329,y+351,45,39,'›',()=>chooseHero(1),'dark');
+    }
+    City.amounts(cargo.loot,210,y+430,307);
+    if(trip){
+      rect(52,y+456,316,10,4,'#061a34');
+      rect(52,y+456,Math.max(2,316*(1-trip.left/waves)),10,4,'#6beac4');
+      label(trip.left?num(trip.left)+tr(' موج دیگر در نبرد تمام کن',' campaign waves remaining'):tr('مأموریت تمام شد','Mission complete'),210,y+490,15,white,334);
+    }else{
+      label(experts.includes(hero)?tr('تخصص مسیر فعال است • ۲۰٪ غنیمت بیشتر','Route specialist • 20% more cargo'):
+        tr('متخصص‌ها • ','Specialists • ')+experts.map(i=>name(Heroes.roster[i][0])).join('  +  '),210,y+463,14,experts.includes(hero)?gold:aqua,347);
+      label(k.levels[0]<3?tr('قلعهٔ سطح ۳ برای اعزام هم‌زمان دو قهرمان','Citadel level 3 unlocks a second expedition'):
+        num(k.expeditions.length)+tr(' از ۲ گروه در مأموریت',' of 2 parties deployed'),210,y+492,14,white,348);
+    }
+    label(tr('صندوق جایزه پس از هر ۳ بازگشت','Bonus chest every 3 returns')+'  •  '+num(k.returns%3)+'/ '+num(3),210,y+524,13,gold,343);
+    const locked=!k.levels[need],full=k.expeditions.length>=C.slots(k);
+    const txt=trip?(trip.left?tr('بازگشت به شهر','Back to town'):tr('دریافت غنیمت','Claim rewards')):
+      locked?tr('نیاز به ساخت ','Build the ')+name(Kingdom.names[need]):full?tr('گروه آزاد نداری','All parties deployed'):tr('اعزام قهرمان','Dispatch hero');
+    button(trip?'recall':'dispatch',44,y+551,332,46,txt,()=>{
+      if(trip){
+        if(trip.left)return back();
+        keep(C.finish(prefs,id));envoy=hero;
+      }else if(!locked&&!full){
+        keep(C.send(prefs,id,envoy,saved?.hero?.id));chooseHero(1);
+      }
+    },trip?(trip.left?'blue':'green'):locked||full?'dark':'orange',16);
+  }
   function draw(){
     if(section===0)tree();
+    if(section===1)missions();
   }
   return {menu,draw,back,open,active:()=>section>=0};
 })();

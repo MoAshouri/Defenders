@@ -15,3 +15,17 @@ assert.equal(after.data.realmBonus.shield,4);assert.equal(after.data.hero.energy
 after.launch();after.spawn(4);assert(after.spell(0));assert.equal(after.data.spells[0],21);
 assert.deepEqual(K.init(copy(profile)),k);
 console.log('12 city research nodes, prerequisites, stacking and new-battle snapshots passed');
+profile.profile={boxes:0};
+assert(!C.send(profile,0,0));assert(!C.send(profile,0,1,1));
+assert(C.send(profile,0,1));assert(!C.send(profile,2,1));
+assert(!K.train(k,profile,1));assert(!K.sail(k,profile,1,0));
+assert(C.send(profile,1,2));assert(!C.send(profile,4,3));
+assert(K.sail(k,profile,3,1));assert(!C.finish(profile,0));
+K.reward(k,3,false);
+assert.deepEqual(K.init(copy(profile)),k);
+assert.equal(k.trip.left,3);assert(C.finish(profile,0));assert(!C.finish(profile,0));
+assert(!C.send(profile,0,3));assert(C.send(profile,5,6));
+K.reward(k,10,true);assert(C.finish(profile,1));assert(C.finish(profile,5));
+assert.equal(profile.profile.boxes,1);assert.equal(k.returns,3);
+assert(K.claim(k,profile));assert(!K.claim(k,profile));
+console.log('Land and sea dispatch, three concurrent parties, hero locks, expert rewards and one-time claims passed');

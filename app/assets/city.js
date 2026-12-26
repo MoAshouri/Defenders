@@ -12,7 +12,7 @@ const City=(()=>{
   }
   function open(i){
     site=i;choice=i===4?city().squad:i===5?prefs.active:i===8?city().blessing:0;sub=0;expiry=0;
-    if(i===9)choice=Heroes.roster.findIndex((_,j)=>j!==prefs.active&&j!==saved?.hero?.id);
+    if(i===9)choice=Heroes.roster.findIndex((_,j)=>Capital.available(prefs,j,saved?.hero?.id));
   }
   function back(){if(Council.back())return;if(site>=0){if(raised===site)stamp=time;open(-1)}else{write('options',prefs);page='home'}}
   function tick(dt){
@@ -57,7 +57,7 @@ const City=(()=>{
     path([[106,y+12],[116,y+19],[124,y+7],[132,y+19],[142,y+12],[137,y+31],[111,y+31]],grad(y+7,y+31,['#fff3ad','#ffb018','#c5711d']));
     path([[112,y+34],[136,y+34]],gold,3);gem(2,124,y+22,5);
     ellipse(298,y+22,15,15,'#153047','#f9cd69',1.5);label(num(lv(0)),298,y+22,16,gold);
-    if(k.crates>=K.capacity(k)||k.trip?.left===0){
+    if(k.crates>=K.capacity(k)||k.trip?.left===0||k.expeditions.some(t=>!t.left)){
       ellipse(317,y+2,10,10,'#bd3432',gold);label('!',317,y+3,14)
     }
   }
@@ -330,7 +330,7 @@ const City=(()=>{
         pickHero(y);
         cycle(y+86,name(K.routes[route][0])+'   •   '+num(K.routes[route][1])+tr(' موج',' waves'),3,true);
         amounts(loot,174,y+128,238);label(num(xp)+tr(' تجربه',' XP'),338,y+128,13,aqua,74);
-        const held=choice===prefs.active||choice===saved?.hero?.id;
+        const held=!Capital.available(prefs,choice,saved?.hero?.id);
         button('sail',59,y+154,302,41,held?tr('قهرمان دیگری انتخاب کن','Choose a reserve hero'):tr('اعزام تا پایان مأموریت','Send until mission ends'),()=>{
           if(!held)act(K.sail(k,prefs,choice,sub,saved?.hero?.id),tr('کشتی حرکت کرد','Ship departed'));
         },held?'dark':'green',16);
@@ -369,7 +369,7 @@ const City=(()=>{
       const points=K.lesson(k,prefs,choice);
       line(y+89,tr('تجربهٔ فعلی  ','Current XP  ')+num(prefs.xp[choice])+tr(' از ۲۹۰۰',' of 2900'),aqua);
       if(points)amounts(K.tuition,210,y+124,238,true);
-      button('lesson',64,y+149,292,44,points?tr('آموزش برای ','Train for ')+num(points)+tr(' تجربه',' XP'):choice===k.trip?.hero?tr('قهرمان در مأموریت است','Hero at sea'):tr('حداکثر سطح قهرمان','Max hero level'),()=>{
+      button('lesson',64,y+149,292,44,points?tr('آموزش برای ','Train for ')+num(points)+tr(' تجربه',' XP'):Capital.away(k,choice)?tr('قهرمان در مأموریت است','Hero at sea'):tr('حداکثر سطح قهرمان','Max hero level'),()=>{
         if(points)act(K.train(k,prefs,choice),tr('آموزش کامل شد','Training complete'));
       },points?'purple':'dark',16);
     }
