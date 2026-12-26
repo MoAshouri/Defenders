@@ -5,6 +5,7 @@ const Trials=(()=>{
     [['راه سرنوشت','Roguelike'],['پس از هر موج یکی از سه قدرت تصادفی را برگزین','Pick one of three random powers after every wave'],0,7,10],
     [['نبرد غول‌ها','Boss Rush'],['پنج فرمانروا را پشت سر هم شکست بده','Defeat five different bosses in succession'],1,5,0],
     [['بقا','Survival'],['موج‌های بی‌پایان و یک غول در هر پنج موج','Endless waves with a boss every fifth wave'],3,0,1],
+    [['تک‌جان','Hardcore'],['یک جان و بدون سپر، یک نفوذ کافی است','One life and no shields. Stop every breach'],2,7,8],
   ];
   const boons=[
     [['تیغه‌های سرخ','Red blades'],['۲۲٪ قدرت پایهٔ بیشتر برای برج‌ها','Add 22% of base tower damage'],0],
@@ -38,6 +39,10 @@ const Trials=(()=>{
   }
   function apply(s,spec){
     const t=s.trial={...spec};
+    if(t.id===3){
+      s.hp=1;s.castles.fill(1);s.difficulty=1;s.gold+=180;
+      if(s.realmBonus)s.realmBonus.shield=0;
+    }
     if(t.id===2)s.endless=true;
     s.gold+=t.id===1?510:125;
   }

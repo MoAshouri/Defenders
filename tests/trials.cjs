@@ -22,3 +22,7 @@ assert.equal(rush.data.phase,'won');
 const survival=run(2);
 assert(survival.data.endless);assert(survival.forecast(5).includes(5));assert(!survival.forecast(7).includes(5));
 survival.data.wave=survival.realm.waves;assert.notEqual(T.clear(survival.data),'won');
+const hard=run(3);
+assert.equal(hard.keepLimit(),1);
+hard.data.phase='gift';hard.choose(2);assert.equal(hard.data.hp,1);
+hard.launch();hard.leak(hard.spawn(0));hard.step(1/60);assert.equal(hard.data.phase,'lost');

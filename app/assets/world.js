@@ -412,7 +412,7 @@ class Battle {
     m.hp=0;this.emit('leak',m.x,m.y,loss);
 
   }
-  keepLimit(){return Story.keepLimit(this.data,this.realm.chapter)}
+  keepLimit(){return this.data.trial?.id===3?1:Story.keepLimit(this.data,this.realm.chapter)}
   remaining(){const s=this.data;return s.monsters.length+s.queue.length-s.sent+(s.ambush?2:0)}
   stats(type,level=1,branch=0){
     const s=this.data,t=Towers[type],p=s.perks;
