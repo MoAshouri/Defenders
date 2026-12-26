@@ -66,7 +66,7 @@ for(let l=0;l<3;l++){
 
 const {Lanes}=require('../app/assets/world.js');
 const layouts=new Set();
-assert.equal(Realms.length,60);
+assert.equal(Realms.length,80);
 for(let l=3;l<Realms.length;l++){
   const r=Realms[l];
   assert([2,3].includes(r.roads.length));
