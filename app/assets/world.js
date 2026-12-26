@@ -228,6 +228,21 @@ const Bosses=[
  {name:['فرشته سقوط‌کرده','Fallen Angel'],tip:['خود و همراهانش را درمان می‌کند','Restores health to her army'],skill:['نور ممنوع','Forbidden light'],icon:24,hp:2810,speed:84,color:'#ff9bd1',weak:8,resist:7}
 ];
 for(const a of expansions)Bosses.push(a.boss);
+Bosses.push(
+ {name:['ققنوس خون','Blood Phoenix'],tip:['شعله به پرندگان جان می‌دهد','Heals wounded fliers'],skill:['پر سرخ','Red feather'],icon:125,hp:3060,speed:87,color:'#ff7651',weak:12,resist:4},
+ {name:['غول فولادی','Steel Colossus'],tip:['سپر می‌گیرد و برج نزدیک را می‌بندد','Shields itself and jams the nearest tower'],skill:['مشت آهنی','Iron fist'],icon:126,hp:3480,speed:74,color:'#f8cf8a',weak:17,resist:1},
+ {name:['کاهن ابر','Cloud Priest'],tip:['زمان بازیابی جادو را زیاد می‌کند','Extends spell cooldowns'],skill:['دعای طوفان','Storm prayer'],icon:127,hp:3140,speed:85,color:'#91edff',weak:15,resist:3},
+ {name:['مار خلأ','Rift Serpent'],tip:['در مه پنهان می‌شود','Vanishes in a fog bank'],skill:['چشم تاریک','Dark eye'],icon:128,hp:3290,speed:82,color:'#b676ff',weak:7,resist:2},
+ {name:['فرماندهٔ بی‌تاج','Uncrowned'],tip:['نگهبانان را به کمک می‌خواند','Calls two guards to the battle'],skill:['آخرین فرمان','Last order'],icon:129,hp:3540,speed:84,color:'#fe729d',weak:16,resist:8}
+);
+// Rotate subordinate commanders through the opening and middle sectors.
+Realms.forEach(r=>{
+  if(r.chapter>=6){
+    const act=r.chapter-6;
+    if(r.order%5<2&&r.order<15)r.boss=10+act;
+    if(act===3&&r.order>=14&&r.order<19)r.boss=14;
+  }
+});
 const bossOf=level=>Bosses[Realms[level].boss??Realms[level].chapter];
 const enemyOf=(level,k)=>k===5?bossOf(level):Enemies[k];
 // Name, health, speed, bounty, breach, weak tower, resistant tower, special rule.
@@ -268,13 +283,40 @@ const Roster=[
  ['شبح تاریک','Wraith',172,152,11,1,7,8,'jam'],
  ['ارباب دوزخ','Dreadlord',551,85,23,3,2,4,'rush']
 ];
+// Enemy identity, art rig, defensive rules and stats are separate from the old save IDs.
+const frontUnits=[
+ ['شراره','Cinder imp',131,197,2,4,'dash'],['خاکسترخوار','Ash eater',247,138,13,5,'siphon'],
+ ['گرگ آتشین','Fire wolf',154,211,12,4,'dodge'],['دژکوب','Ram brute',542,86,6,0,'escort'],
+ ['پیک دوزخ','Hell courier',177,181,3,13,'raid'],['افعی گداخته','Magma asp',199,138,14,5,'shed'],
+ ['پرندهٔ اخگر','Emberwing',171,183,2,1,'wing'],['قاضی کوره','Forge judge',402,107,17,4,'guard'],
+ ['غول سنگ پا','Pumice giant',601,89,16,1,'rage'],['پیشوای دود','Smoke oracle',239,121,8,7,'veil'],
+ ['کوک‌گر','Winder',245,131,3,12,'rush'],['عروسک فولادی','Iron puppet',332,120,16,0,'guard'],
+ ['پرندهٔ کوکی','Clock lark',154,200,3,14,'wing'],['عقرب ساعت','Dial sting',229,146,15,6,'jam'],
+ ['هستهٔ تباه','Rusted core',502,98,17,5,'regen'],['مهندس','Artificer',314,130,5,2,'escort'],
+ ['ساعت شنی','Hourglass',234,119,12,7,'time'],['سرباز مسی','Brass footman',294,141,3,1,'shed'],
+ ['دزد دقیقه','Minute runner',146,219,14,9,'dodge'],['ماشین محاصره','Siege engine',646,81,1,6,'rage'],
+ ['پرستوی نور','Lightwing',153,205,3,7,'wing'],['کماندار ابر','Cloud bow',235,146,8,0,'dash'],
+ ['شوالیهٔ خورشید','Solar knight',395,113,17,7,'guard'],['پزشک نور','Dawn medic',276,121,4,15,'mend'],
+ ['رصدگر','Sky watcher',254,120,15,12,'siphon'],['نگهبان ماه','Moon guard',420,114,7,8,'escort'],
+ ['پری ستاره','Star sprite',143,222,12,14,'dodge'],['شیردال نقره‌ای','Silver griffin',324,166,3,16,'wing'],
+ ['فانوس‌دار','Lantern bearer',289,123,13,7,'rush'],['غول خورشید','Sun giant',628,92,8,4,'rage'],
+ ['شکارچی مه','Mist hunter',186,162,7,2,'veil'],['عنکبوت خلأ','Void spider',237,142,4,8,'siphon'],
+ ['سایه‌بان','Dark guard',367,115,17,0,'guard'],['کرم شکاف','Rift worm',296,153,16,5,'shed'],
+ ['جادوگر سکوت','Mute witch',259,132,12,15,'jam'],['شب‌خوار','Night eater',373,122,15,8,'regen'],
+ ['مسافر زمان','Time walker',254,155,9,12,'time'],['ستاره‌خوار','Star devourer',604,94,7,3,'rage'],
+ ['شبح تاج','Crown shade',203,192,13,8,'dodge'],['شمشیر سیاه','Black blade',431,122,14,6,'escort']
+];
+for(const [fa,en,hp,speed,weak,resist,trait] of frontUnits)
+  Roster.push([fa,en,hp,speed,Math.round(5+hp/33),hp>480?3:hp>=235?2:1,weak,resist,trait]);
 const TraitNames={
+  siphon:['مکیدن جان','Siphon'],escort:['سپر گروهی','Escort'],shed:['پاکسازی','Cleanse'],
+  rage:['خشم','Frenzy'],dodge:['گریز','Evade'],
   dash:['جهش','Dash'],regen:['بازسازی','Regen'],wing:['پرواز سریع','Flight'],mend:['درمان','Heal'],
   guard:['سپر','Shield'],veil:['استتار','Veil'],raid:['سرقت سکه','Steal'],jam:['اختلال برج','Disrupt'],
   time:['تأخیر جادو','Spell delay'],rush:['شتاب گروهی','Haste']
 };
 Roster.forEach(([fa,en,hp,speed,gold,leak,weak,resist,trait],i)=>{
-  const icon=i<16?28+i:i<28?48+i-16:[20,21,23,25,26,27,11][i-28];
+  const icon=i>=35?80+i-35:i<16?28+i:i<28?48+i-16:[20,21,23,25,26,27,11][i-28];
   const tip=[0,1].map(j=>TraitNames[trait][j]+(j?' • weak to ':' - ضعف ')+Towers[weak].name[j]+(j?' • resists ':' - مقاوم ')+Towers[resist].name[j]);
   Enemies.push({name:[fa,en],tip,hp,speed,gold,leak,weak,resist,trait,icon,size:hp>350?146:hp>190?119:103});
 });
@@ -286,7 +328,10 @@ const factions=[
  [28,18,19,27,30,36,39],
  [20,21,25,29,27,36,40]
 ];
-for(const area of expansions)factions.push(area.pool);
+for(const [j,area] of expansions.entries()){
+  const newcomers=Array.from({length:10},(_,i)=>41+j*10+i);
+  factions.push([...newcomers,...area.pool.slice(0,4)]);
+}
 const Relics=[
  {name:['قلب اژدها','Dragonheart'],tip:['۲۲٪ قدرت بیشتر برای همه‌ی برج‌ها','All towers deal 22% more damage'],icon:4},
  {name:['چشم عقاب','Eagle Eye'],tip:['۱۸٪ برد بیشتر و ۱۰٪ شلیک سریع‌تر','18% more range and 10% faster fire'],icon:0},
@@ -310,9 +355,9 @@ function wavePlan(level,w) {
   const queue=Array.from(list,Number),pool=factions[Realms[level].chapter];
   // Replace regular groups, never the boss or the opening wave of the tutorial.
   if(level!==0||w>1){
-    const n=Math.min(3,(level>=23?2:1)+Math.floor(w/4));
+    const n=level>=23?Math.min(6,3+Math.floor(w/4)):Math.min(3,1+Math.floor(w/4));
     for(let i=0;i<n;i++){
-      const index=[2,7,12][i];
+      const index=[2,7,12,4,9,15][i];
       if(index<queue.length&&queue[index]!==5)queue[index]=pool[(w-1+level+i*3)%pool.length];
     }
   }
@@ -441,7 +486,7 @@ class Battle {
     const m={lane,id:++s.serial,type,max:hp,hp,dist:0,dir:1,slow:0,chill:0,frozen:0,burn:0,fire:0,heal:2.2,hit:0,rage:false};
     this.lanes[lane].place(0,m);s.monsters.push(m);
     if(e.trait==='guard')m.guard=2.4;
-    if(['jam','rush','time'].includes(e.trait))m.timer=2.3;
+    if(['jam','rush','time','escort','shed','siphon'].includes(e.trait))m.timer=2.3;
     if(type===5){
       m.rank=1;m.cast=0;m.timer=3.6;
       this.emit('boss',m.x,m.y,this.realm.boss??this.realm.chapter);
@@ -711,6 +756,24 @@ class Battle {
       shade.dist=Math.min(m.dist*.54,this.lanes[shade.lane].length*.62);
       this.lanes[shade.lane].place(shade.dist,shade);shade.haste=rank;
     }
+    if(c===10){
+      for(const n of s.monsters)if(n.hp>0&&Enemies[n.type].trait==='wing'){
+        n.hp=Math.min(n.max,n.hp+n.max*.3);n.haste=rank;this.emit('heal',n.x,n.y);
+      }
+      m.haste=.75*rank;
+    }
+    if(c===11){
+      m.guard=1.5+rank*.3;
+      const tower=s.towers.filter(Boolean).sort((a,b)=>gap(a,m)-gap(b,m))[0];
+      if(tower){tower.stun=1.25;this.emit('jam',tower.x,tower.y)}
+    }
+    if(c===12)s.spells=s.spells.map(v=>Math.min(26,v+rank*1.3));
+    if(c===13){m.fog=1.15+rank*.42;m.veiled=true}
+    if(c===14)for(let j=0;j<2;j++){
+      const ward=this.spawn(73,(m.lane+j)%this.lanes.length);
+      ward.dist=Math.min(m.dist*.7,this.lanes[ward.lane].length*.62);ward.guard=2;
+      this.lanes[ward.lane].place(ward.dist,ward);
+    }
     if(c===5)for(const n of s.monsters)if(n.hp>0){
       n.hp=Math.min(n.max,n.hp+n.max*(n===m?.015:.095));
       this.emit('heal',n.x,n.y);
@@ -721,6 +784,7 @@ class Battle {
     if(m.action>0)m.action=Math.max(0,m.action-dt);
     if(m.guard>0)m.guard-=dt;
     if(m.haste>0)m.haste-=dt;
+    if(m.fog>0){m.fog-=dt;m.veiled=m.fog>0}
     if(m.type===5){
       if(m.cast>0){m.cast-=dt;if(m.cast<=0)this.skill(m)}
       else if((m.timer-=dt)<=0){m.cast=1.25;this.emit('warn',m.x,m.y,this.realm.boss??this.realm.chapter)}
@@ -730,6 +794,27 @@ class Battle {
     if(e.trait==='regen')m.hp=Math.min(m.max,m.hp+m.max*.014*dt);
     if(e.trait==='veil')m.veiled=m.dist%517>384;
     if(e.trait==='wing'&&m.slow>0)m.slow-=dt;
+    if(e.trait==='rage'&&m.hp<m.max*.45)m.haste=.12;
+    if(e.trait==='dodge'&&!m.evaded&&m.hp<m.max*.6){
+      m.evaded=true;m.haste=1.8;m.slow=0;m.guard=.76;
+    }
+    if(['escort','shed','siphon'].includes(e.trait)&&(m.timer-=dt)<=0){
+      m.timer=4.8;m.action=.3;
+      const allies=s.monsters.filter(n=>n!==m&&n.hp>0&&gap(n,m)<208**2);
+      if(e.trait==='escort'){
+        const target=allies.sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
+        if(target)target.guard=1.7;
+      }else if(e.trait==='shed'){
+        m.venom=m.burn=m.slow=m.curse=m.toxin=m.fire=0;
+        this.emit('heal',m.x,m.y);
+      }else{
+        const donor=allies.find(n=>n.type!==5&&n.hp>n.max*.7);
+        if(donor&&m.hp<m.max){
+          const amount=Math.min(m.max-m.hp,donor.hp*.1);
+          donor.hp-=amount;m.hp+=amount;this.emit('heal',m.x,m.y);
+        }
+      }
+    }
     if(e.trait==='dash'&&m.dist%630<126)m.haste=.13;
     if(['rush','time','jam'].includes(e.trait)&&(m.timer-=dt)<=0){
       m.timer=5.6;m.action=.32;

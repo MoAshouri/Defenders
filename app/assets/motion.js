@@ -80,6 +80,52 @@ const Motion=(()=>{
   for(const id of [66,74])add(id,'dash',hand(32,50,-1,48),hand(69,50,1,48),...feet(34,66,75,9));
   for(const id of [67,75])add(id,'hammer',...feet(38,61,75,10),['staff',72,55,[62,0,100,0,100,100,57,100,65,57,68,46,61,38]],['arm',34,48,[24,43,37,42,45,62,39,71,22,66]]);
 
+  // New battalions share articulated base rigs, then add their own heraldry.
+  const rigs=[6,29,7,10,28,34,31,46,33,35,52,8,42,39,58,53,47,54,30,10,
+    43,23,55,32,21,20,31,42,9,34,56,39,55,29,27,59,35,11,36,8,0,11,52,23,27,45,10,24,46,44];
+  for(const [i,id] of rigs.entries())if(id)types.set(80+i,types.get(id));
+  function costume(id,x,y,w,h,flip,pose){
+    const k=id-80,boss=k>=41,base=rigs[k],j=boss?(k-41)%4:Math.floor(k/10);
+    const c=['#ff662d','#ffca57','#7cfff9','#dc8aff'][j],edge='#240f2e';
+    const size=Math.min(w,h),t=prefs.calm?0:time;
+    ctx.save();ctx.translate(x,y);ctx.scale(size/100,size/100);
+    if(boss){
+      ctx.save();ctx.rotate(t*.4);
+      for(let i=0;i<8;i++){
+        ctx.rotate(TAU/8);path([[-8,-35],[0,-58],[8,-35]],edge);
+        path([[-4,-36],[0,-52],[4,-36]],c);
+      }
+      ctx.restore();
+    }
+    if(k%5===1||k%5===4)for(const d of [-1,1]){
+      ctx.save();ctx.scale(d,1);
+      path([[10,18],[53,-30],[45,7],[38,3],[34,18]],edge);
+      path([[14,15],[49,-23],[41,2],[35,-3],[33,14]],c);
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.filter='hue-rotate('+([325,17,163,265][j]+k%4*13)+'deg) saturate(1.35)';
+    sprite(base,0,0,93,93,flip,pose);ctx.restore();
+    ctx.translate(0,pose?Math.sin(pose.phase)*1.6:0);
+    if(k%5===2||boss){
+      path([[-25,-41],[-10,-34],[0,-51],[10,-34],[25,-41],[15,-23],[-15,-23]],edge);
+      path([[-20,-37],[-9,-30],[0,-46],[9,-30],[20,-37],[13,-26],[-13,-26]],c);
+      spark(0,-33,6,white);
+    }
+    for(const d of [-1,1]){
+      ctx.save();ctx.scale(d,1);
+      if(k%5===0||k%5===3||boss){
+        path([[13,0],[27,-14],[42,-11],[39,7],[25,13]],edge);
+        path([[17,0],[28,-11],[39,-9],[35,3],[25,7]],c);
+        path([[20,-1],[29,-9],[38,-8]],white);
+      }
+      ctx.restore();
+    }
+    if(j===1)ellipse(0,7,8,8,'#302132',c,3);
+    if(j===3)ellipse(0,-32,25,6,'',c,3);
+    if(j===2)star(0,-32,9,true);
+    ctx.restore();
+  }
   function assemble(id,img,box){
     if(cache.has(id))return cache.get(id);
     const parts=joints.get(id),n=id>=60?192:128;
@@ -176,5 +222,5 @@ const Motion=(()=>{
     ctx.rotate(d*t*(float?-.12:bulky?.39:1.04));
     sprite(id,0,0,sz,sz,d<0,{t:e.age,phase:0,gait:0,fall:t,hit:1-t});
   }
-  return {draw,foe,collapse,types};
+  return {costume,draw,foe,collapse,types};
 })();

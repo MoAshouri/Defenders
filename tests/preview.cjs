@@ -90,10 +90,10 @@ const {chromium} = require('playwright-core');
       } finally { sprite=original; }
       return result;
     });
-    assert.equal(frames.length,41);
+    assert.equal(frames.length,81);
     assert.deepEqual(frames.slice(0,6),[6,7,8,9,10,44]);
-    assert.equal(new Set(frames).size,41);
-    assert(frames.every(n=>n>=0&&n<60));
+    assert.equal(new Set(frames).size,81);
+    assert(frames.every(n=>n>=0&&n<130));
     await wait(()=>Sound.hasFoley());
     await wait(()=>Sound.hasScore()&&Sound.current()==='crown');
     await tap('hero');await page.touchscreen.tap(198,394);await wait(()=>state.hero.life>0);

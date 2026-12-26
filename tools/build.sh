@@ -39,7 +39,7 @@ fi
 cp art/crest.png out/res/drawable-nodpi/crest.png
 "$bt/aapt2" compile --dir out/res -o out/res.zip
 "$bt/aapt2" link --manifest out/AndroidManifest.xml -I "$android" -A out/assets \
-    --min-sdk-version 26 --target-sdk-version 35 --version-code "${VERSION_CODE:-306}" \
+    --min-sdk-version 26 --target-sdk-version 35 --version-code "${VERSION_CODE:-307}" \
     -o out/package.apk out/res.zip
 javac -encoding UTF-8 --release 8 -classpath "$android" -d out/classes app/*.java out/IInAppBillingService.java
 jar cf out/classes.jar -C out/classes .

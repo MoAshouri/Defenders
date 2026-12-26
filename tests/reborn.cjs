@@ -42,9 +42,9 @@ for(const [l,realm] of Realms.entries()){
   assert(wavePlan(l,realm.waves+4).includes(5));
 }
 assert.equal(types.size,Enemies.length);
-assert.equal(Enemies.length-1,40);
-assert.equal(Bosses.length,10);
-assert.equal(new Set(Bosses.map(o=>o.icon)).size,10);
+assert.equal(Enemies.length-1,80);
+assert.equal(Bosses.length,15);
+assert.equal(new Set(Bosses.map(o=>o.icon)).size,15);
 for(const [chapter,level] of [0,3,7,11,15,19].entries()){
   const events=[];
   const b=new Battle(level,null,kind=>events.push(kind)),s=b.data;
@@ -77,4 +77,4 @@ for(let k=6;k<Enemies.length;k++){
   b.damage(a,10,e.weak);b.damage(z,10,e.resist);
   assert(a.hp<z.hp,e.name[1]);
 }
-console.log('All 40 regular enemies appear in campaign. Six bosses, phases, skills, saves, hero and endless mode passed.');
+console.log('All 80 regular enemies appear in campaign. Original six bosses, phases, skills, saves, hero and endless mode passed.');

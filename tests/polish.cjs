@@ -29,8 +29,8 @@ const types=vm.runInNewContext(fs.readFileSync('app/assets/motion.js','utf8')+';
 for(const [k,e] of Enemies.entries())if(k!==5)assert(types.has(e.icon??k+6));
 for(const boss of Bosses)assert(types.has(boss.icon));
 for(let cell=0;cell<16;cell++)assert(types.has(cell+60));
-assert.equal(types.size,62);
-console.log('Motion profiles verified for 40 enemies, 6 bosses and 16 hero costumes');
+assert.equal(types.size,111);
+console.log('Motion profiles verified for 80 enemies, 15 bosses and 16 hero costumes');
 // Fixed geometry isolates pierce damage from armor, perks and faction modifiers.
 for(const branch of [0,1,2,3]){
   const b=new Battle(0),s=b.data;

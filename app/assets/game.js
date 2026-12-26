@@ -134,6 +134,7 @@ function heart(x,y,r=12){
   ctx.strokeStyle='#ffd2ad';ctx.stroke();ellipse(-5,-5,2.6,1.7,'#ffdfcc');ctx.restore();
 }
 function sprite(id,x,y,w,h=w,flip=false,pose=null){
+  if(id>=80&&id<130)return Motion.costume(id,x,y,w,h,flip,pose);
   if(id>=150)return Bastion.preview(id-150,1,0,x,y,Math.min(w,h));
   let source=images.sprites,box=crops[id];
   if(id>=28){
