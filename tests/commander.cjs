@@ -17,3 +17,8 @@ C.log(p,{cleared:4,rewardWave:0},'prep');
 assert(C.quest(p,0,0,[],today));assert(!C.quest(p,0,0,[],today));
 assert(C.quest(p,2,0,[{chapter:0}]));assert(!C.quest(p,2,0,[{chapter:0}]));
 C.refresh(p,tomorrow);assert(!C.quest(p,0,0,[],today));
+for(let i=0;i<81;i++)if(i!==5)C.log(p,{},'kill',i);
+for(let i=0;i<15;i++)C.log(p,{},'kill',5,i);
+assert.equal(Object.keys(c.cards).length,95);
+assert(C.master(p,80));assert(!C.master(p,80));assert(!C.master(p,1));
+console.log('Command progression, 120 achievements, calendar rotation and 95 collection cards passed');

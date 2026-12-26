@@ -15,6 +15,7 @@ const Command=(()=>{
     for(const key in fields)c.stats[key]??=0;
     c.login??={last:0,total:0};c.story??=0;
     refresh(p,date);
+    c.cards??={};c.cardPrizes??={};
     c.medals??={};
     c.avatar??=0;c.frame??=0;c.title??=0;
     c.heroWins??=Array(8).fill(0);c.pay??=0;
@@ -28,11 +29,16 @@ const Command=(()=>{
       for(const q of c.periods)q.value[key]=(q.value[key]||0)+n;
     }
   }
-  function log(p,s,kind,type){
+  function log(p,s,kind,type,boss){
     if(!s||s.trial?.id===9)return;
     if(events.has(kind)){
       if(kind==='kill'){
         add(p,'kills');if(type===5)add(p,'bosses');
+        const id=type===5?80+boss:type>5?type-1:type;
+        if(Number.isInteger(id)&&id>=0&&id<95){
+          const cards=p.command.cards;
+          cards[id]=(cards[id]||0)+1;
+        }
       }else add(p,kind==='meteor'||kind==='blizzard'?'spells':kind);
     }
     if(['prep','gift','won'].includes(kind))add(p,'waves',Math.max(0,s.cleared-s.rewardWave));
@@ -97,6 +103,11 @@ const Command=(()=>{
     if(!task||q.claimed[i]||!(q.value[task[0]]>=task[1]))return false;
     q.claimed[i]=true;p.profile.dust+=task[2];p.profile.xp+=tab?45:15;return true;
   }
-  return {titles,daily,weekly,day,refresh,login,quest,badges,claimBadge,frames,ranks,equip,level,fields,init,log,claimLevels};
+  function master(p,id){
+    const c=p.command;
+    if(!(c.cards[id]>=(id>=80?1:5))||c.cardPrizes[id])return false;
+    c.cardPrizes[id]=true;p.profile.dust+=id>=80?15:5;return true;
+  }
+  return {titles,master,daily,weekly,day,refresh,login,quest,badges,claimBadge,frames,ranks,equip,level,fields,init,log,claimLevels};
 })();
 if(typeof module!=='undefined')module.exports=Command;

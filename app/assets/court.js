@@ -7,8 +7,10 @@ const Court=(()=>{
     ['stats',['آمار نبرد','Battle stats'],0,'#82dffa'],
     ['medals',['دستاوردها','Milestones'],10,'#ffd466'],
     ['journal',['مأموریت‌ها','Missions'],13,'#acffc5'],
+    ['album',['کارت‌های دشمن','Bestiary'],8,'#d3b9ff'],
   ];
   function open(key='main'){
+    if(key==='album')cardChoice=0;
     section=key;sheet=0;page='court';overlay='';cancelTouch();
   }
   function back(){if(section==='main')page='home';else open()}
@@ -130,9 +132,31 @@ const Court=(()=>{
     const period=c.periods[sheet];
     (sheet?C.weekly:C.daily).forEach(([key,goal,dust],i)=>row(i,[1,0,4,9,10][i],name(C.fields[key]),period.value[key]||0,goal,num(dust)+tr(' تکه',' shards'),period.claimed[i],()=>C.quest(prefs,sheet,i),285+i*h,h));
   }
+  let cardChoice=0;
+  function album(){
+    const c=realm(),y=92,h=(H-356)/3;
+    label(tr('کارت‌های به‌دست‌آمده  ','Cards found  ')+num(Object.keys(c.cards).length)+' / '+num(95),210,111,16,gold);
+    for(let i=0;i<12;i++){
+      const id=sheet*12+i;if(id>=95)break;
+      const k=id<5?id:id+1,a=id>=80?Bosses[id-80]:Enemies[k];
+      const x=17+i%4*97,z=y+43+Math.floor(i/4)*h,hot=cardChoice===id;
+      rect(x,z,94,h-8,12,grad(z,z+h,id>=80?['#6c2a49','#271a2e']:['#284f70','#071c38']),hot?gold:c.cards[id]?'#8cf8dd':'#496583',hot?2.5:1);
+      ctx.save();if(!c.cards[id])ctx.globalAlpha=.47;
+      sprite(id>=80?a.icon:foeIcon(k),x+47,z+h*.39,82,Math.min(100,h-37));ctx.restore();
+      label(name(a.name),x+47,z+h-24,13,white,87);
+      if(c.cardPrizes[id])star(x+10,z+12,9);
+      hit('monster'+id,x,z,94,h-8,()=>cardChoice=id);
+    }
+    const id=cardChoice,a=id>=80?Bosses[id-80]:Enemies[id<5?id:id+1],n=c.cards[id]||0;
+    label(name(a.name)+'   •   '+tr('جان  ','HP  ')+num(a.hp)+'   •   '+tr('سرعت  ','Speed  ')+num(a.speed),210,H-199,16,gold,362);
+    label(name(a.tip),210,H-166,15,white,368);
+    row(0,8,n?tr('کارت آزاد شد','Card found'):tr('شکار برای کارت','Defeat to unlock'),n,id>=80?1:5,num(id>=80?15:5)+tr(' تکه',' shards'),c.cardPrizes[id],()=>C.master(prefs,id),H-143,76);
+    arrows(H-61,8,i=>{sheet=i;cardChoice=i*12});
+  }
   function view(){
     sceneBase(section==='main'?tr('فرمانده','COMMANDER'):name(entries.find(r=>r[0]===section)[1]),back);
     if(section==='main')main();
+    if(section==='album')album();
     if(section==='journal')journal();
     if(section==='medals')medals();
     if(section==='stats')stats();

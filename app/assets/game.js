@@ -340,7 +340,7 @@ function burst(x,y,color,count=7,velocity=120){
   }
 }
 function eventFx(kind,x,y,a,b,c){
-  Command.log(prefs,state,kind,b);
+  if(kind!=='shot'&&kind!=='impact')Command.log(prefs,state,kind,b,kind==='kill'&&b===5?battle.bossID():0);
   if(kind!=='warn'&&(kind!=='arc'||!c))Sound.play(kind,a,(x-512)/1024);
   if(!prefs.calm&&detail()){
     if((kind==='impact'&&(a===1||a===2))||kind==='meteor'){
