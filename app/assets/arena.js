@@ -62,6 +62,7 @@ const Arena=(()=>{
     });
   }
   function objective(t){
+    if(t.night)return tr('برد ۱۶٪ کمتر   •   سایه ۲۵٪ قوی‌تر','Range −16%   •   Shadow power +25%');
     if(t.id===5)return t.wall?tr('مهمات  ','Ammo  ')+num(t.ammo)+tr('   •   با ۹ مهمات دژ قرمز را بزن','   •   Tap the fort for 9 ammo'):tr('دژ فرو ریخت، زنده بمان','Fort down. Survive the assault');
     if(t.id===4)return tr('سلامت کاروان  ','Cargo  ')+num(t.cargo)+' / '+num(14);
     return name(battle.realm.name);

@@ -1,6 +1,7 @@
 'use strict';
 const Fieldcraft=(()=>{
   function sky(s,zone){
+    if(s.trial?.night)return {dark:1,night:true,rain:false,sand:false};
     const dark=(1-Math.cos(s.clock*.054))*.5,night=dark>.5;
     const rain=(zone===3||zone===4||zone===1)&&(s.clock+zone*7)%52<29;
     const sand=zone===2&&(s.clock+11)%44<19;

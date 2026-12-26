@@ -35,3 +35,5 @@ const siege=run(5),wall=siege.data;siege.launch();
 for(let i=0;i<36;i++)siege.damage(siege.spawn(0),1e6,0);
 assert.equal(wall.trial.ammo,36);wall.wave=6;assert.equal(T.clear(wall),'lost');
 for(let n=0;n<4;n++)assert(T.bombard(wall));assert(!T.bombard(wall));assert.equal(T.clear(wall),'won');
+const night=run(6);assert(night.forecast().includes(28));
+assert(night.stats(0).range<new Battle(16).stats(0).range);assert(night.sky.night);

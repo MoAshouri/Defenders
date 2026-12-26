@@ -205,6 +205,11 @@ function weather(zone){
 
 // Shading is world-space. Fast play advances the sky with the combat clock.
 function daylight(r){
+  if(state.trial?.night){
+    rect(0,fieldTop,W,ground,0,'#0d0e4691');
+    for(const t of state.towers)if(t)glow(X(t.x),Y(t.y),71,'#ffe8ac6e');
+    return;
+  }
   if(skinActive('founders_banner'))r.keeps.forEach(([x,y])=>standard(X(x)+31,Y(y)-46,33));
   if(!detail()||prefs.calm)return;
   const sun=Tactics.sky(state,r.chapter).dark;
