@@ -18,7 +18,18 @@ function moveChapter(n){
 function profileBadge(x,y,size){
   ellipse(x,y,size+3,size+3,'#613315','#050e21',2);
   ctx.save();ctx.beginPath();ctx.arc(x,y,size,0,TAU);ctx.clip();
-  ctx.drawImage(images.crest,x-size,y-size,size*2,size*2);ctx.restore();
+  const c=prefs.command;
+  if(c.avatar)heroArt(c.avatar-1,x,y+size*.18,2.25*size);
+  else ctx.drawImage(images.crest,x-size,y-size,size*2,size*2);
+  ctx.restore();
+  if(c.frame){
+    const color=Command.frames[c.frame];
+    ellipse(x,y,size,size,'',color,4);
+    for(let i=0;i<4+c.frame;i++){
+      const a=i*TAU/(4+c.frame);spark(x+size*Math.cos(a),y+size*Math.sin(a),size*.16,color);
+    }
+    return;
+  }
   ellipse(x,y,size,size,'',grad(y-size,y+size,['#fff7c0','#f09221','#fff6ae']),2.5);
 }
 function rule(x,y,r){

@@ -3,6 +3,7 @@ const Court=(()=>{
   const C=Command,realm=()=>prefs.command;
   let section='main',sheet=0;
   const entries=[
+    ['portrait',['چهره و لقب','Identity'],5,'#ffd692'],
     ['stats',['آمار نبرد','Battle stats'],0,'#82dffa'],
   ];
   function open(key='main'){
@@ -16,7 +17,8 @@ const Court=(()=>{
   function main(){
     const y=92,l=C.level(prefs),p=prefs.profile,c=realm(),d=l-c.pay;
     panel(14,y,392,228);
-    profileBadge(94,y+81,53);
+    profileBadge(94,y+70,46);
+    label(name(C.titles[c.title]),94,y+136,14,white,134);
     label(tr('فرمانده  •  سطح ','Commander  •  Lv. ')+num(l),263,y+47,20,gold,216);
     label(num(p.xp)+tr(' تجربه',' XP'),263,y+80,16,white,207);
     rect(169,y+105,186,11,5,navy);
@@ -35,6 +37,33 @@ const Court=(()=>{
     });
     label(tr('پیشرفت روی همین دستگاه ذخیره می‌شود','Progress is stored on this device'),210,H-21,14,aqua,370);
   }
+  function portrait(){
+    const c=realm(),y=88,h=(H-103)/600;
+    profileBadge(103,y+59,47);
+    label(name(C.titles[c.title]),264,y+44,20,gold,202);
+    label(tr('سطح فرمانده  ','Commander level  ')+num(C.level(prefs)),264,y+81,16,aqua);
+    function option(key,i,x,v,w,b){
+      const locked=key!=='avatar'&&C.level(prefs)<C.ranks[i],chosen=i===c[key];
+      rect(x,v,w,b,10,chosen?'#235764':'#0c2241',chosen?gold:'#416789',chosen?2.5:1);
+      hit(key+i,x,v,w,b,()=>{if(C.equip(prefs,key,i))keep(true);else Sound.play('deny')});
+      if(locked)label(tr('سطح ','Lv. ')+num(C.ranks[i]),x+w/2,v+b-12,12,aqua,w-4);
+      return locked;
+    }
+    for(let i=0;i<9;i++){
+      const x=20+i%5*77,z=y+125+(i>=5?65:0);
+      option('avatar',i,x,z,70,58);
+      if(i)heroArt(i-1,x+35,z+29,56);else ctx.drawImage(images.crest,x+11,z+5,48,48);
+    }
+    C.frames.forEach((col,i)=>{
+      const x=19+64*i,z=y+258;
+      option('frame',i,x,z,60,71);ellipse(x+30,z+25,16,16,navy,col,3);spark(x+30,z+25,9,col);
+    });
+    C.titles.forEach((title,i)=>{
+      const x=20+i%2*194,z=y+344+Math.floor(i/2)*60*h;
+      const locked=option('title',i,x,z,185,54*h);
+      label(name(title),x+92,z+(locked?17:27)*h,15,locked?aqua:white,168);
+    });
+  }
   function stats(){
     const c=realm(),totals={...c.stats,stars:completed()},h=(H-240)/8;
     Object.entries(C.fields).forEach(([key,title],i)=>{
@@ -52,6 +81,7 @@ const Court=(()=>{
     sceneBase(section==='main'?tr('فرمانده','COMMANDER'):name(entries.find(r=>r[0]===section)[1]),back);
     if(section==='main')main();
     if(section==='stats')stats();
+    if(section==='portrait')portrait();
   }
   return {view,entry,back,open};
 })();

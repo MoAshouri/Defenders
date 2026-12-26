@@ -13,6 +13,7 @@ const Command=(()=>{
     const c=p.command??={},old=p.profile.quests[2]?.counts;
     c.stats??={waves:old?.[0]||0,wins:old?.[1]||0};
     for(const key in fields)c.stats[key]??=0;
+    c.avatar??=0;c.frame??=0;c.title??=0;
     c.heroWins??=Array(8).fill(0);c.pay??=0;
     return c;
   }
@@ -42,6 +43,17 @@ const Command=(()=>{
     p.profile.boxes+=Math.floor(l/5)-Math.floor(c.pay/5);
     c.pay=l;return true;
   }
-  return {level,fields,init,log,claimLevels};
+  const titles=[
+    ['نگهبان','Guardian'],['پیشتاز','Vanguard'],['شوالیه','Knight'],['دژبان','Warden'],
+    ['فرمانروای سپیده','Dawnlord'],['شکارچی اژدها','Dragon hunter'],['فاتح','Conqueror'],['اسطوره','Legend']
+  ];
+  const frames=['#ffc35a','#63ffd9','#dc96ff','#ff776a','#94caff','#faffbc'];
+  const ranks=[1,3,7,12,20,35,60,100];
+  function equip(p,key,i){
+    const count=key==='title'?titles.length:key==='frame'?frames.length:key==='avatar'?9:0;
+    if(!Number.isInteger(i)||i<0||i>=count||key!=='avatar'&&level(p)<ranks[i])return false;
+    p.command[key]=i;return true;
+  }
+  return {titles,frames,ranks,equip,level,fields,init,log,claimLevels};
 })();
 if(typeof module!=='undefined')module.exports=Command;

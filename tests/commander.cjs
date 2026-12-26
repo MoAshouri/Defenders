@@ -6,3 +6,5 @@ assert(C.claimLevels(p));assert.equal(p.profile.boxes,1);assert(!C.claimLevels(p
 p.profile.xp=99999;assert.equal(C.level(p),100);
 C.log(p,{trial:{id:9}},'kill',5);assert(!c.stats.kills);
 C.log(p,{},'kill',5);assert.equal(c.stats.bosses,1);
+assert(C.equip(p,'title',7));assert(C.equip(p,'avatar',8));assert(!C.equip(p,'avatar',9));
+p.profile.xp=600;assert(!C.equip(p,'frame',5));assert(C.equip(p,'frame',1));
