@@ -8,3 +8,6 @@ C.log(p,{trial:{id:9}},'kill',5);assert(!c.stats.kills);
 C.log(p,{},'kill',5);assert.equal(c.stats.bosses,1);
 assert(C.equip(p,'title',7));assert(C.equip(p,'avatar',8));assert(!C.equip(p,'avatar',9));
 p.profile.xp=600;assert(!C.equip(p,'frame',5));assert(C.equip(p,'frame',1));
+assert.equal(C.badges.length,120);
+assert.equal(new Set(C.badges.map(b=>b.key+b.goal)).size,120);
+assert(!C.claimBadge(p,0));c.stats.waves=3;assert(C.claimBadge(p,0));assert(!C.claimBadge(p,0));

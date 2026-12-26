@@ -13,6 +13,7 @@ const Command=(()=>{
     const c=p.command??={},old=p.profile.quests[2]?.counts;
     c.stats??={waves:old?.[0]||0,wins:old?.[1]||0};
     for(const key in fields)c.stats[key]??=0;
+    c.medals??={};
     c.avatar??=0;c.frame??=0;c.title??=0;
     c.heroWins??=Array(8).fill(0);c.pay??=0;
     return c;
@@ -54,6 +55,14 @@ const Command=(()=>{
     if(!Number.isInteger(i)||i<0||i>=count||key!=='avatar'&&level(p)<ranks[i])return false;
     p.command[key]=i;return true;
   }
-  return {titles,frames,ranks,equip,level,fields,init,log,claimLevels};
+  const milestones=[1,3,5,10,20,35,50,75,100,150];
+  const badges=Object.keys(fields).slice(0,12).flatMap((key,i)=>
+    milestones.map((n,j)=>({key,rank:j+1,goal:n*[3,1,25,1,3,2,1,2,3,1,1,1][i],dust:2+j,icon:[1,10,0,8,9,2,3,4,11,5,15,12][i]})));
+  function claimBadge(p,i){
+    const c=p.command,b=badges[i];
+    if(!Number.isInteger(i)||!b||c.medals[i]||c.stats[b.key]<b.goal)return false;
+    c.medals[i]=true;p.profile.dust+=b.dust;p.profile.xp+=15;return true;
+  }
+  return {titles,badges,claimBadge,frames,ranks,equip,level,fields,init,log,claimLevels};
 })();
 if(typeof module!=='undefined')module.exports=Command;

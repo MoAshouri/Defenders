@@ -5,6 +5,7 @@ const Court=(()=>{
   const entries=[
     ['portrait',['چهره و لقب','Identity'],5,'#ffd692'],
     ['stats',['آمار نبرد','Battle stats'],0,'#82dffa'],
+    ['medals',['دستاوردها','Milestones'],10,'#ffd466'],
   ];
   function open(key='main'){
     section=key;sheet=0;page='court';overlay='';cancelTouch();
@@ -77,9 +78,33 @@ const Court=(()=>{
       heroArt(i,35+i*50,H-70,47);label(num(v),35+i*50,H-28,15,gold,47);
     });
   }
+  function arrows(y,max,change=i=>sheet=i,at=sheet){
+    for(const d of [-1,1])button('page'+d,d===1?342:22,y,56,41,d===1?'›':'‹',()=>change((at+max+d)%max),'blue');
+    label(num(at+1)+' / '+num(max),210,y+21,16,white,160);
+  }
+  function row(i,icon,title,n,goal,prize,got,action,y,h){
+    const can=!got&&n>=goal;
+    rect(15,y,390,h-9,14,can?'#164739':'#091e37e8',can?'#8be7ac':'#416589');
+    relicArt(icon,52,y+h*.45,Math.min(60,h*.73));
+    label(title,183,y+h*.26,16,white,195);
+    label(num(Math.min(n,goal))+' / '+num(goal)+'   •   '+prize,184,y+h*.55,13,aqua,196);
+    rect(92,y+h*.73,182,5,2,navy);
+    if(n)rect(92,y+h*.73,182*Math.min(1,n/goal),5,2,'#7ad8ae');
+    button('claim'+i,292,y+(h-51)/2,100,41,got?tr('گرفتی','Claimed'):can?tr('دریافت','Claim'):tr('ناتمام','Pending'),()=>{if(can)keep(action())},can?'green':'dark',14);
+  }
+  function medals(){
+    const c=realm(),list=C.badges.map((b,i)=>({...b,i}));
+    const status=b=>c.medals[b.i]?2:c.stats[b.key]>=b.goal?0:1;
+    list.sort((a,b)=>status(a)-status(b)||a.rank-b.rank||a.i-b.i);
+    label(num(Object.keys(c.medals).length)+' / '+num(list.length)+tr(' نشان   •   هر نشان ۱۵ تجربه',' badges   •   15 XP each'),210,109,16,gold,370);
+    const h=(H-207)/6;
+    list.slice(sheet*6,sheet*6+6).forEach((b,i)=>row(i,b.icon,name(C.fields[b.key])+'   •   '+num(b.rank),c.stats[b.key],b.goal,num(b.dust)+tr(' تکه',' shards'),c.medals[b.i],()=>C.claimBadge(prefs,b.i),137+i*h,h));
+    arrows(H-60,Math.ceil(list.length/6));
+  }
   function view(){
     sceneBase(section==='main'?tr('فرمانده','COMMANDER'):name(entries.find(r=>r[0]===section)[1]),back);
     if(section==='main')main();
+    if(section==='medals')medals();
     if(section==='stats')stats();
     if(section==='portrait')portrait();
   }
