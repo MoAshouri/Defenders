@@ -2,6 +2,7 @@
 // Persistent currency is independent of a battle's tower budget.
 // Supply and progression use active play only, never the device clock.
 const Kingdom=(()=>{
+  const policy=typeof module==='undefined'?Capital:require('./capital.js');
   const items=typeof module==='undefined'?Treasury:require('./rewards.js');
   const names=[
     ['قلعهٔ مرکزی','Citadel'],['معدن طلا','Gold Mine'],['آهنگری','Forge'],
@@ -17,6 +18,7 @@ const Kingdom=(()=>{
     const starter=[460+stars*3,190+stars,40+Math.floor(stars/4)];
     k.stock=goods.map((_,i)=>int(k.stock?.[i]??starter[i]));
     k.levels=names.map((_,i)=>Math.max(i===0?1:0,int(k.levels?.[i],limit)));
+    policy.init(k);
     k.crates=int(k.crates??2,capacity(k));k.seconds=int(k.seconds,29);
     k.blessing=int(k.blessing,2);
     const trip=k.trip;
@@ -31,8 +33,8 @@ const Kingdom=(()=>{
     k.magic=[0,1].map(i=>int(k.magic?.[i],k.levels[3]));
     return k;
   }
-  const capacity=k=>3+2*k.levels[0];
-  const yieldOf=k=>[10+8*k.levels[1],4+2*k.levels[0],1+Math.floor(k.levels[0]/2)];
+  const capacity=k=>3+2*k.levels[0]+(k.tech[1]?3:0);
+  const yieldOf=k=>[10+8*k.levels[1]+(k.tech[0]?5:0),4+2*k.levels[0]+(k.tech[2]?4:0),1+Math.floor(k.levels[0]/2)+Number(k.tech[2])];
   function credit(k,items){k.stock=k.stock.map((v,i)=>int(v+items[i]))}
   function pay(k,price){
     if(!price||!price.every((v,i)=>k.stock[i]>=v))return false;
@@ -98,10 +100,11 @@ const Kingdom=(()=>{
     const rank=k.levels[4],temple=k.levels[8];
     if(k.blessing===0)s.gold+=15*temple;
     if(k.blessing===1)s.hero.energy=Math.min(100,s.hero.energy+10*temple);
-    s.realmBonus={winter:temple&&k.blessing===2?1+temple:0,research:k.research.slice(),magic:k.magic.slice(),shield:k.squad?0:2*rank,archers:k.squad?15*rank:0};
+    if(k.tech[9])s.hero.energy=Math.min(100,s.hero.energy+15);
+    s.realmBonus={tech:k.tech.slice(),winter:temple&&k.blessing===2?1+temple:0,research:k.research.slice(),magic:k.magic.slice(),shield:(k.squad?0:2*rank)+(k.tech[3]?2:0),archers:k.squad?15*rank:0};
   }
   const tuition=[70,15,3];
-  const lesson=(k,p,id)=>k.levels[5]&&id!==k.trip?.hero&&Number.isInteger(id)&&id>=0&&id<8?Math.min(2900-p.xp[id],25+15*k.levels[5]):0;
+  const lesson=(k,p,id)=>k.levels[5]&&id!==k.trip?.hero&&Number.isInteger(id)&&id>=0&&id<8?Math.min(2900-p.xp[id],25+15*k.levels[5]+(k.tech[10]?20:0)):0;
   function train(k,p,id){
     const xp=lesson(k,p,id);
     if(!(xp>0)||!pay(k,tuition))return false;
@@ -125,18 +128,18 @@ const Kingdom=(()=>{
     k.stock[from]-=give;k.stock[to]+=get;return true;
   }
   const routes=[[['فانوس','Beacon'],3],[['آب‌سنگ','Reef'],6],[['جزیرهٔ مه','Mist Isle'],10]];
-  function cargo(rank,route){
+  function cargo(rank,route,boost=false){
     const w=routes[route][1];
-    return {loot:[(12+rank*3)*w,(4+rank)*w,(1+Math.floor(rank/2))*w],xp:10*w};
+    return {loot:[(12+rank*3)*w,(4+rank)*w,(1+Math.floor(rank/2))*w].map(v=>boost?Math.floor(v*1.25):v),xp:10*w};
   }
   function sail(k,p,hero,route,held){
     if(!k.levels[9]||k.trip||hero===held||hero===p.active||!Number.isInteger(hero)||hero<0||hero>=8||!Number.isInteger(route)||!routes[route])return false;
-    k.trip={hero,route,left:routes[route][1],rank:k.levels[9]};return true;
+    k.trip={hero,route,boost:k.tech[11],left:routes[route][1],rank:k.levels[9]};return true;
   }
   function claim(k,p){
     const t=k.trip;
     if(!t||t.left!==0)return false;
-    const {loot,xp}=cargo(t.rank,t.route);
+    const {loot,xp}=cargo(t.rank,t.route,t.boost);
     credit(k,loot);p.xp[t.hero]=Math.min(2900,p.xp[t.hero]+xp);k.trip=null;
     return true;
   }

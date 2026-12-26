@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict'),K=require('../app/assets/kingdom.js'),C=require('../app/assets/capital.js');
+const {Battle}=require('../app/assets/world.js');
+const copy=o=>JSON.parse(JSON.stringify(o));
+const profile={stars:[3],xp:Array(8).fill(0),active:0},k=K.init(profile);
+assert.equal(C.gate(k,1),'parent');assert(!C.learn(k,1));assert(!C.learn(k,12));
+assert(C.learn(k,0));assert.equal(C.gate(k,1),'keep');assert(!C.learn(k,0));
+k.stock=[50000,10000,8000];assert(K.raise(k,0));assert.equal(C.gate(k,1),'build');
+for(let i=0;i<10;i++)assert(K.raise(k,i));
+const before=new Battle(1);K.apply(k,before.data);
+for(let i=1;i<12;i++)assert(C.learn(k,i));
+const after=new Battle(1);K.apply(k,after.data);
+assert(after.stats(1).power>before.stats(1).power);assert(after.stats(1).range>before.stats(1).range);
+assert.equal(after.data.realmBonus.shield,4);assert.equal(after.data.hero.energy,15);
+after.launch();after.spawn(4);assert(after.spell(0));assert.equal(after.data.spells[0],21);
+assert.deepEqual(K.init(copy(profile)),k);
+console.log('12 city research nodes, prerequisites, stacking and new-battle snapshots passed');

@@ -430,8 +430,8 @@ class Battle {
     const climate=this.realm.chapter;
     const boost=climate===6&&type===4?1.20:climate===8&&type===7?1.24:climate===9&&type===8?1.32:type===3&&sky.rain?1.32:(type===8&&sky.night||type===7&&!sky.night)?1.25:1;
     return this.statCache[index]=Object.freeze({
-      power:Math.round(t.hit*boost*[1,1.83,3.18][level-1]*(1+p[0]*.22)*(branch?1.28:1)),
-      range:t.range*(this.data.secret&&this.realm.chapter===1?.88:1)*(sky.sand?.9:1)*(1+.075*(level-1))*(1+.18*p[1])*(branch===3&&type===0?1.4:1),
+      power:Math.round(t.hit*(s.realmBonus?.tech?.[5]?1.07:1)*boost*[1,1.83,3.18][level-1]*(1+p[0]*.22)*(branch?1.28:1)),
+      range:t.range*(s.realmBonus?.tech?.[4]?1.05:1)*(this.data.secret&&this.realm.chapter===1?.88:1)*(sky.sand?.9:1)*(1+.075*(level-1))*(1+.18*p[1])*(branch===3&&type===0?1.4:1),
       cd:t.cd*(branch===3&&[0,4].includes(type)?.72:1)/((1+.09*(level-1))*(1+.1*p[1])),
       price:level===3?0:Math.round(t.cost*(level===1?.9:1.38))
     });
@@ -530,12 +530,12 @@ class Battle {
     const s=this.data;if(s.phase!=='fight'||s.spells[i]>0||!s.monsters.length)return false;
     const rank=s.realmBonus?.magic?.[i]||0;
     if(i===0){
-      s.spells[0]=23-rank;
+      s.spells[0]=23-rank-(s.realmBonus?.tech?.[6]?2:0);
       for(const m of s.monsters)m.frozen=(m.type===5?2.1:4)+.3*rank;
       this.emit('blizzard',0,0);
     }else if(i===1&&Number.isFinite(x+y)){
-      s.spells[1]=18-rank;
-      for(const m of s.monsters)if(gap({x,y},m)<224**2)this.damage(m,(145+30*s.wave+m.max*(m.type===5?.08:.19))*(1+.05*rank),-1);
+      s.spells[1]=18-rank-(s.realmBonus?.tech?.[6]?2:0);
+      for(const m of s.monsters)if(gap({x,y},m)<224**2)this.damage(m,(145+30*s.wave+m.max*(m.type===5?.08:.19))*(1+.05*rank)*(s.realmBonus?.tech?.[7]?1.1:1),-1);
       this.emit('meteor',x,y);
     }else return false;
     return true;
@@ -652,7 +652,7 @@ class Battle {
           if(mix===23)this.damage(n,power*.51,-4);else stop(n,.57);
         }
         if(mix===26){fire(m);m.burn=4.5;m.curse=2.2;m.fragile=.48}
-        power*=(mix===3?1.8:1.38)*(1+.06*(s.realmBonus?.research?.[mix]||0));
+        power*=(s.realmBonus?.tech?.[8]?1.1:1)*(mix===3?1.8:1.38)*(1+.06*(s.realmBonus?.research?.[mix]||0));
         this.emit('fusion',m.x,m.y,mix);
         fused=true;m.markUntil=0;delete m.mark;
       }

@@ -14,7 +14,7 @@ const City=(()=>{
     site=i;choice=i===4?city().squad:i===5?prefs.active:i===8?city().blessing:0;sub=0;expiry=0;
     if(i===9)choice=Heroes.roster.findIndex((_,j)=>j!==prefs.active&&j!==saved?.hero?.id);
   }
-  function back(){if(site>=0){if(raised===site)stamp=time;open(-1)}else{write('options',prefs);page='home'}}
+  function back(){if(Council.back())return;if(site>=0){if(raised===site)stamp=time;open(-1)}else{write('options',prefs);page='home'}}
   function tick(dt){
     elapsed+=dt;
     if(elapsed>=1){
@@ -196,6 +196,7 @@ const City=(()=>{
       }
       hit('plot'+i,x-62,y-span*.59,124,span*.96+20,()=>open(i));
     }
+    Council.menu(top,h);
     const y=H-89,full=k.crates>=K.capacity(k);
     rect(0,y,W,90,0,grad(y,H,['#193f63','#06162d']),'#e1bc66',2);
     amounts(K.yieldOf(k).map(v=>v*k.crates),136,y+26,249);
@@ -212,6 +213,7 @@ const City=(()=>{
       rect(px-49,py-12,100,24,9,'#0b2148',gold);
       label(k.trip.left?num(k.trip.left)+tr(' موج مانده',' waves left'):tr('دریافت جایزه','Claim cargo'),px,py,13,gold,94);
     }
+    if(Council.active()){Council.draw();return}
     if(site>=0)details();
     if(time<expiry){
       const z=site<0?H-116:H/2-303;
@@ -312,7 +314,7 @@ const City=(()=>{
     }
     if(i===9){
       const t=k.trip,route=t?t.route:sub;
-      const {loot,xp}=K.cargo(t?t.rank:n,route);
+      const {loot,xp}=K.cargo(t?t.rank:n,route,t?t.boost:k.tech[11]);
       if(t){
         heroArt(t.hero,92,y+34,65,Heroes.rank(prefs.xp[t.hero]));
         label(name(Heroes.roster[t.hero][0])+'   •   '+name(K.routes[route][0]),247,y+17,16,white,223);
@@ -399,5 +401,5 @@ const City=(()=>{
       line(y+175,num(city().levels.filter(Boolean).length)+tr(' ساختمان از ۱۰ ساختمان ساخته شده',' of 10 buildings complete'),white);
     }
   }
-  return {entry,back,draw,tick,amounts,idle:()=>raised<0||site>=0||prefs.calm};
+  return {entry,back,draw,tick,amounts,building,idle:()=>raised<0||site>=0||prefs.calm};
 })();
