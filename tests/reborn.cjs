@@ -43,8 +43,8 @@ for(const [l,realm] of Realms.entries()){
 }
 assert.equal(types.size,Enemies.length);
 assert.equal(Enemies.length-1,40);
-assert.equal(Bosses.length,7);
-assert.equal(new Set(Bosses.map(o=>o.icon)).size,7);
+assert.equal(Bosses.length,8);
+assert.equal(new Set(Bosses.map(o=>o.icon)).size,8);
 for(const [chapter,level] of [0,3,7,11,15,19].entries()){
   const events=[];
   const b=new Battle(level,null,kind=>events.push(kind)),s=b.data;
