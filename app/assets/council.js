@@ -3,8 +3,8 @@ const Council=(()=>{
   const C=Capital,realm=()=>prefs.kingdom;
   const inks=['#ffda75','#8bd6ff','#ddb3ff','#aff89e'];
   let section=-1,selected=0;
-  const labels=[['تحقیقات','Research'],['اعزام','Missions'],['دفاع از شهر','Defend']];
-  const keys=['tree','missions','defense'],styles=['purple','blue','red'];
+  const labels=[['تحقیقات','Research'],['اعزام','Missions'],['دفاع از شهر','Defend'],['طراحی شهر','Design']];
+  const keys=['tree','missions','defense','design'],styles=['purple','blue','red','green'];
   let envoy=0;
   function chooseHero(step){
     for(let j=0;j<8;j++){
@@ -81,7 +81,7 @@ const Council=(()=>{
     const hero=trip?trip.hero:envoy;
     const cargo=trip||C.plan(k,id,hero);
     ctx.save();rounded(28,y+119,364,170,13);ctx.clip();
-    ctx.drawImage(images.worldmap,0,0,1024,1536,28,y+119,364,170);
+    ctx.drawImage(images.worldmap,0,550,1024,478,28,y+119,364,170);
     rect(28,y+119,364,170,0,'#04173550');ctx.restore();
     const pins=[[71,243],[167,224],[320,246],[244,183],[105,158],[308,147]];
     path(pins.map(([x,z])=>[x,y+z]),'#1a355e',5);
@@ -146,7 +146,7 @@ const Council=(()=>{
     const title=won?tr('قلعه نجات یافت','Citadel saved'):lost?tr('دروازه شکست','Gate breached'):
       k.truce?tr('آتش‌بس','Ceasefire'):r?tr('نبرد متوقف شد','Defense paused'):tr('دشمن پشت دروازه است','Invaders at the gates');
     ctx.save();rounded(28,y+118,364,184,15);ctx.clip();
-    ctx.drawImage(images.jade,28,y+118,364,275);
+    ctx.drawImage(City.landscape(),28,y+118,364,275);
     rect(28,y+118,364,184,0,grad(y+118,y+302,['#07124567','#561f319c','#150d22cc']));
     City.building(0,210,y+231,148,k.levels[0]);
     if(!won&&!k.truce)for(const d of [-1,1])sprite(d===1?10:8,210+109*d,y+251,96,98,d===1);
@@ -180,7 +180,7 @@ const Council=(()=>{
   function battlefield(){
     const k=realm(),r=k.raid,gate=189,end=H-162;
     const point=(lane,p)=>[210+(lane-1)*(131-55*p*p),end-p*(end-gate)];
-    ctx.drawImage(images.jade,0,0,W,H);
+    ctx.drawImage(City.landscape(),0,0,W,H);
     rect(0,0,W,H,0,grad(0,H,['#0c1d4a91','#61503340','#2d1126c2']));
     for(let i=0;i<3;i++){
       const pts=Array.from({length:17},(_,j)=>point(i,j/16));
@@ -227,10 +227,25 @@ const Council=(()=>{
       },cd?'dark':['red','blue','green'][i],16);
     }
   }
+  function design(){
+    const k=realm(),y=frame(tr('طراحی شهر','CITY DESIGN'));
+    City.sample(30,y+117,360,145);
+    Kingdom.looks.forEach(([title,...values],i)=>{
+      const v=y+276+49*i,w=273/values.length;
+      label(name(title),71,v+21,14,aqua,79);
+      values.forEach((option,j)=>{
+        button('style'+i+'_'+j,119+j*w,v,w-6,39,name(option),()=>{
+          k.style[i]=j;keep(true);
+        },k.style[i]===j?'green':'dark',13);
+      });
+    });
+    label(tr('ذخیرهٔ خودکار   •   زمان و هوا طبق ساعت گوشی','Auto-saved   •   Auto follows the device clock'),210,y+589,14,gold,355);
+  }
   function draw(){
     if(section===0)tree();
     if(section===1)missions();
     if(section===2)defense();
+    if(section===3)design();
   }
-  return {menu,draw,back,open,pause,update,battlefield,live:()=>fighting,active:()=>section>=0};
+  return {styling:()=>section===3,menu,draw,back,open,pause,update,battlefield,live:()=>fighting,active:()=>section>=0};
 })();

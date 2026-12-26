@@ -951,13 +951,30 @@ window.goBack=()=>{
   }else return false;
   return true;
 };
+// WebView and the browser can both deliver the same transition.
+let suspended=true;
+window.foregroundGame=()=>{
+  if(!suspended||document.hidden)return;
+  suspended=false;last=0;pacing.dirty=true;
+  if(prefs.kingdom.reserve.stamp){
+    Kingdom.arrive(prefs.kingdom,Date.now());
+    write('options',prefs);
+  }
+};
+window.foregroundGame();
 window.backgroundGame=()=>{
+  if(suspended)return;
+  suspended=true;
   cancelTouch();
   if(page==='battle'){pause();save()}
-  if(page==='kingdom'){Council.pause();write('options',prefs)}
+  if(page==='kingdom')Council.pause();
+  Kingdom.depart(prefs.kingdom,Date.now());
+  write('options',prefs);
   Sound.sleep();
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden)window.backgroundGame();else{last=0;pacing.dirty=true}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)window.backgroundGame();else window.foregroundGame()});
+window.addEventListener('pagehide',window.backgroundGame);
+window.addEventListener('pageshow',window.foregroundGame);
 window.addEventListener('resize',resize);
 function update(dt){
   if(page==='kingdom')City.tick(dt);
@@ -1032,8 +1049,9 @@ const FrameArt=(()=>{
   function needed(){
     if(page==='battle')return [...combat,Realms[state.level].art];
     if(page==='hall')return [heroLand[heroTab]];
-    if(page==='kingdom')return ['gates','forts','jade','worldmap','sprites'];
-    if(page==='guide'||page==='shop')return units;
+    if(page==='kingdom')return ['gates','forts','jade','rose','night','worldmap','sprites'];
+    if(page==='shop')return [...units,'gates'];
+    if(page==='guide')return units;
     if(page!=='select')return [];
     const keys=['worldmap'];
     if(chapter>=6)keys.push(...combat,Chapters[chapter][2]);

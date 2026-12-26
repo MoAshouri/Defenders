@@ -6,9 +6,11 @@ for attempt in $(seq 1 12); do
 from PIL import Image, ImageStat
 with Image.open('screenshots/town.png') as frame:
     im = frame.convert('RGB')
-    r,g,b = ImageStat.Stat(im.crop((225, 520, 500, 620))).mean
+    # Weather and local lighting change the grass. Check the fixed town actions.
+    defend = ImageStat.Stat(im.crop((34, 300, 212, 352))).mean
+    design = ImageStat.Stat(im.crop((507, 300, 682, 352))).mean
     top = ImageStat.Stat(im.crop((180, 15, 510, 82))).mean
-    raise SystemExit(0 if g>110 and g>b*1.25 and top[2]>top[0] else 1)
+    raise SystemExit(0 if defend[0]>defend[2]+55 and design[1]>design[2]+50 and top[2]>top[0] else 1)
 PY
   then break; fi
   if [ "$attempt" -eq 12 ]; then echo "Town not ready"; exit 1; fi

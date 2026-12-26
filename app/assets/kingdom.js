@@ -1,6 +1,6 @@
 'use strict';
 // Persistent currency is independent of a battle's tower budget.
-// Supply and progression use active play only, never the device clock.
+// The away reserve is separate from active town production and battle rewards.
 const Kingdom=(()=>{
   const policy=typeof module==='undefined'?Capital:require('./capital.js');
   const items=typeof module==='undefined'?Treasury:require('./rewards.js');
@@ -19,6 +19,10 @@ const Kingdom=(()=>{
     k.stock=goods.map((_,i)=>int(k.stock?.[i]??starter[i]));
     k.levels=names.map((_,i)=>Math.max(i===0?1:0,int(k.levels?.[i],limit)));
     policy.init(k);
+    const a=k.reserve||{};
+    k.reserve={stamp:int(a.stamp,Number.MAX_SAFE_INTEGER),carry:int(a.carry,interval-1),
+      count:int(a.count,32),goods:goods.map((_,i)=>int(a.goods?.[i],int(a.count,32)*[55,18,4][i]))};
+    k.style=looks.map((row,i)=>int(k.style?.[i],row.length-2));
     k.crates=int(k.crates??2,capacity(k));k.seconds=int(k.seconds,29);
     k.blessing=int(k.blessing,2);
     const trip=k.trip;
@@ -33,6 +37,30 @@ const Kingdom=(()=>{
     k.magic=[0,1].map(i=>int(k.magic?.[i],k.levels[3]));
     return k;
   }
+  // Each row starts with the control label, followed by its selectable values.
+  const looks=[
+    [['سرزمین','Terrain'],['یشم','Jade'],['شکوفه','Bloom'],['مهتاب','Moon']],
+    [['قلعه','Citadel'],['اصلی','Classic'],['زمرد','Emerald'],['یاقوت','Ruby']],
+    [['پرچم','Flag'],['آبی','Blue'],['سرخ','Red'],['طلایی','Gold'],['بنفش','Violet']],
+    [['تزئینات','Decor'],['ساده','Plain'],['باغچه','Garden'],['فواره','Fountain'],['فانوس','Lamps']],
+    [['زمان','Time'],['خودکار','Auto'],['روز','Day'],['غروب','Dusk'],['شب','Night']],
+    [['هوا','Sky'],['خودکار','Auto'],['صاف','Clear'],['باران','Rain'],['برف','Snow']]
+  ];
+  const interval=15*60*1000;
+  function depart(k,now){
+    k.reserve.stamp=Math.max(k.reserve.stamp,now);
+  }
+  function arrive(k,now){
+    const a=k.reserve;
+    if(!a.stamp||now<a.stamp)return 0;
+    const delta=now-a.stamp+a.carry;
+    a.stamp=0;
+    const batches=Math.min(32-a.count,Math.floor(delta/interval));
+    a.count+=batches;
+    a.carry=a.count===32?0:delta%interval;
+    a.goods=yieldOf(k).map((v,i)=>a.goods[i]+v*batches);
+    return batches;
+  }
   const capacity=k=>3+2*k.levels[0]+(k.tech[1]?3:0);
   const yieldOf=k=>[10+8*k.levels[1]+(k.tech[0]?5:0),4+2*k.levels[0]+(k.tech[2]?4:0),1+Math.floor(k.levels[0]/2)+Number(k.tech[2])];
   function credit(k,items){k.stock=k.stock.map((v,i)=>int(v+items[i]))}
@@ -46,9 +74,11 @@ const Kingdom=(()=>{
     if(k.seconds<30)return false;
     k.seconds=0;k.crates++;return true;
   }
+  const pending=k=>yieldOf(k).map((n,i)=>n*k.crates+k.reserve.goods[i]);
   function collect(k){
-    if(!k.crates)return false;
-    const loot=yieldOf(k).map(n=>n*k.crates);
+    if(!k.crates&&!k.reserve.count)return false;
+    const loot=pending(k);
+    k.reserve.count=0;k.reserve.goods=[0,0,0];
     k.crates=0;credit(k,loot);return loot;
   }
   function reward(k,waves,won){
@@ -144,6 +174,6 @@ const Kingdom=(()=>{
     credit(k,loot);p.xp[t.hero]=Math.min(2900,p.xp[t.hero]+xp);k.trip=null;
     return true;
   }
-  return {routes,cargo,sail,claim,research,rate,trade,lesson,tuition,train,temperRank,temperCost,temper,studyCost,study,apply,init,names,goods,available,limit,price,gate,raise,tick,capacity,collect,yieldOf,reward};
+  return {looks,depart,arrive,pending,routes,cargo,sail,claim,research,rate,trade,lesson,tuition,train,temperRank,temperCost,temper,studyCost,study,apply,init,names,goods,available,limit,price,gate,raise,tick,capacity,collect,yieldOf,reward};
 })();
 if(typeof module!=='undefined')module.exports=Kingdom;

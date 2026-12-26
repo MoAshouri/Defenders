@@ -5,7 +5,7 @@
   <img alt="Shattered Crown" src="docs/crown.jpg" width="182">
 </div>
 
-# Defenders 3.1.5 • Kingdoms
+# Defenders 3.1.9 • Kingdoms
 
 Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,249 waves
 
@@ -24,6 +24,10 @@ Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,2
 | 3.1.3 | Barracks gate squads and Hero Hall training for eight champions |
 | 3.1.4 | Element Lab research for all 27 fusions and six Market exchanges |
 | 3.1.5 | Temple blessings, Harbor voyages, migration and bilingual touch tests |
+| 3.1.6 | Research tree with 12 advances across four branches |
+| 3.1.7 | Six land expeditions, hero specialties and return rewards |
+| 3.1.8 | Three-wave city defense, adaptive raids, separate checkpoints and ceasefires |
+| 3.1.9 | Town design, weather, day and night, capped away production and Royal Court preview |
 
 ## My Kingdom
 
@@ -33,9 +37,15 @@ Build the Mine and a Barracks to start. Choose a shield or an archer squad, trai
 
 At the Harbor, send a reserve hero on a 3, 6 or 10 wave voyage. Heroes in the active party or a saved battle stay on land. Clear waves, return to the Harbor and claim the cargo and hero XP once. Progress is local and survives an in-place update with the same signing key. Uninstalling clears local progress.
 
+Research the four branches from the town map. Each branch has three tiers with building requirements. City research affects new battles. Spend local supplies to unlock upgrades.
+
+Send one land expedition alongside a voyage. A level 3 Citadel allows a second land expedition. Match a hero to a route for a 20% resource bonus and claim a chest every third land return. The City Defense button starts or resumes a separate siege. Tap a lane to direct your archers and use Volley, Freeze and Repair. A win gives resources and five campaign waves of peace. A breach leaves your town intact.
+
+Design saves the terrain, castle finish, flag, decorations, lighting and weather locally. Automatic lighting uses the device clock and weather is simulated in three-hour blocks. When the app is backgrounded, the town earns one reserve batch every 15 minutes up to 32 batches (eight hours). Open My Kingdom and tap Collect for both supplies. Reserve supplies do not advance missions or award purchases.
+
 ## Distribution
 
-The direct APK works offline and previews all three cosmetics without selling anything. No game server or login is required. Store editions use each marketplace’s Android billing service. See [store setup](store/Billing.md) before enabling payments. No publisher keys are included.
+The direct APK works offline and previews all four cosmetics without selling anything. No game server or login is required. Store editions use each marketplace’s Android billing service. See [store setup](store/Billing.md) before enabling payments. No publisher keys are included.
 
 ## Previous versions
 
@@ -136,7 +146,7 @@ Keep full health at every keep for three stars or at least 60% for two. Sand Tom
 
 ## Android
 
-Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.1.5 has version code 315. Install over the signed 3.0.9 build to preserve progress. If Android reports a certificate conflict, keep your existing installation and check the certificate before proceeding. Store updates must use the same release certificate and a higher version code.
+Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.1.9 has version code 319. Install over the signed 3.1.5 build to preserve progress. If Android reports a certificate conflict, keep your existing installation and check the certificate before proceeding. Store updates must use the same release certificate and a higher version code.
 
 SHA-256 of the public certificate
 

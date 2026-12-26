@@ -10,7 +10,7 @@ module.exports=async function exerciseCity(tab,tap,wait){
   await tab.evaluate(()=>{
     const p=JSON.parse(JSON.stringify(prefs));delete p.kingdom;
     p.fa=true;p.xp[0]=111;p.active=0;p.stars[0]=3;p.profile.dust=32;
-    localStorage.clear();write('options',p);
+    window.backgroundGame();localStorage.clear();write('options',p);
   });
   await tab.reload();await wait(()=>window.goBack&&buttons.some(b=>b.id==='kingdom'));
   await tap('kingdom');await wait(()=>!pacing.dirty&&buttons.some(b=>b.id==='plot1'));
@@ -64,5 +64,51 @@ module.exports=async function exerciseCity(tab,tap,wait){
     await tap('plot9');await capture(fa?'16-harbor':'15-harbor');
     await tab.evaluate(()=>window.goBack());await wait(()=>buttons.some(b=>b.id==='cityBack'));
   }
+  await tap('tree');await tap('node0');await tap('learn');
+  await wait(()=>prefs.kingdom.tech[0]);await capture('17-research');await tap('closeCouncil');
+  await tap('missions');await tap('dispatch');await wait(()=>prefs.kingdom.expeditions.length===1);
+  await capture('18-missions');await tap('closeCouncil');
+  await tab.evaluate(()=>{Kingdom.reward(prefs.kingdom,3,false);write('options',prefs)});
+  await tap('missions');await tap('recall');await wait(()=>prefs.kingdom.returns===1);await tap('closeCouncil');
+  await tap('design');
+  const options=[2,1,1,3,3,3];
+  for(const [i,v] of options.entries())await tap('style'+i+'_'+v);
+  await capture('19-design');await tap('closeCouncil');await capture('20-winter');
+  const campaign=await tab.evaluate(()=>JSON.stringify(saved));
+  await tap('defense');await tap('defend');await tap('lane2');
+  await wait(()=>prefs.kingdom.raid.lane===2);
+  await tap('raidSkill1');await tap('pauseRaid');
+  await tab.evaluate(()=>{
+    window.backgroundGame();
+    prefs.kingdom.reserve.stamp-=9*3600000;
+    write('options',prefs);
+    window.backgroundGame();
+  });
+  await tab.reload();await wait(()=>window.goBack&&buttons.some(b=>b.id==='kingdom'));
+  await tab.evaluate(()=>window.foregroundGame());
+  assert.deepEqual(await tab.evaluate(()=>prefs.kingdom.style),options);
+  assert.equal(await tab.evaluate(()=>prefs.kingdom.reserve.count),32);
+  await tap('kingdom');await tap('collect');
+  await wait(()=>prefs.kingdom.reserve.count===0);
+  await tap('defense');await tap('defend');await wait(()=>Council.live());
+  assert.equal(await tab.evaluate(()=>prefs.kingdom.raid.lane),2);
+  await tab.evaluate(()=>{
+    const r=prefs.kingdom.raid;
+    for(let i=0;i<5000&&r.phase==='fight';i++){
+      if(i%15===0){
+        const lead=r.units.slice().sort((a,b)=>b.pos-a.pos)[0];
+        if(lead)r.lane=lead.lane;
+        if(r.units.length>=3)Raid.skill(r,0);
+        if(r.units.length>1)Raid.skill(r,1);
+        if(r.hp<10)Raid.skill(r,2);
+      }
+      Raid.step(r,1/60);
+    }
+  });
+  await wait(()=>!Council.live()&&prefs.kingdom.raid.phase==='won');
+  await capture('21-defense');await tap('defend');
+  await wait(()=>prefs.kingdom.defenses===1&&prefs.kingdom.truce===5);
+  assert.equal(await tab.evaluate(()=>JSON.stringify(saved)),campaign);
+  console.log('Research, expeditions, style persistence, offline reserve and independent city defense passed');
   console.log('Kingdom touch tests passed • migration, buildings, bonuses, reload, dispatch and claim, FA and EN');
 };

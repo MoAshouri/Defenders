@@ -15,8 +15,13 @@ const City=(()=>{
     if(i===9)choice=Heroes.roster.findIndex((_,j)=>Capital.available(prefs,j,saved?.hero?.id));
   }
   function back(){if(Council.back())return;if(site>=0){if(raised===site)stamp=time;open(-1)}else{write('options',prefs);page='home'}}
+  let nextSky=0;
   function tick(dt){
     if(Council.live()){Council.update(dt);return}
+    if(site<0&&!prefs.calm&&detail()&&time>=nextSky){
+      nextSky=time+.08;
+      if((!Council.active()||Council.styling())&&sky().weather>1)pacing.dirty=true;
+    }
     elapsed+=dt;
     if(elapsed>=1){
       elapsed--;pacing.dirty=true;
@@ -58,16 +63,16 @@ const City=(()=>{
     path([[106,y+12],[116,y+19],[124,y+7],[132,y+19],[142,y+12],[137,y+31],[111,y+31]],grad(y+7,y+31,['#fff3ad','#ffb018','#c5711d']));
     path([[112,y+34],[136,y+34]],gold,3);gem(2,124,y+22,5);
     ellipse(298,y+22,15,15,'#153047','#f9cd69',1.5);label(num(lv(0)),298,y+22,16,gold);
-    if(k.crates>=K.capacity(k)||k.trip?.left===0||k.expeditions.some(t=>!t.left)){
+    if(k.reserve.count||k.crates>=K.capacity(k)||k.trip?.left===0||k.expeditions.some(t=>!t.left)){
       ellipse(317,y+2,10,10,'#bd3432',gold);label('!',317,y+3,14)
     }
   }
   // Project roads and buildings together to keep targets stable across aspect ratios.
   function terrain(top,h){
-    ctx.drawImage(images.jade,0,top,W,h+52);
+    ctx.drawImage(landscape(),0,top,W,h+52);
     const skyline=h*.22;
     const land=images.worldmap;
-    for(let j=0;j<26;j++){
+    if(!city().style[0])for(let j=0;j<26;j++){
       ctx.globalAlpha=Math.min(1,(26-j)/10);
       ctx.drawImage(land,0,1020+12*j,1024,13,0,top+j*skyline/26,W,skyline/26+1);
     }
@@ -106,17 +111,111 @@ const City=(()=>{
     for(let j=0;j<9;j++)rect(311+j*5,515+j*6,39,7,2,j%2?'#96633c':'#bd8252','#71412a');
     ctx.restore();
   }
+  const landscape=()=>images[['jade','rose','night'][city().style[0]]];
+  function sky(){
+    const s=city().style,d=new Date(),h=d.getHours();
+    // Visual weather is local and repeats for the same in-game time slot.
+    const light=s[4]||(h<6||h>=21?3:h<8||h>=18?2:1);
+    const weather=s[5]||[1,2,1,3,1,1,2,1][(d.getDate()+Math.floor(h/3))%8];
+    return {light,weather};
+  }
+  function daylight(x,y,w,h){
+    const {light,weather}=sky();
+    if(light===2||light===3)rect(x,y,w,h,0,grad(y,y+h,
+      light===3?['#021046aa','#18215772','#1c15559e']:['#ff852e91','#ec54254a','#5c225c85']));
+    if(weather>1)rect(x,y,w,h,0,weather===3?'#bcedff37':'#15375a29');
+  }
+  function clouds(x,y,w,h){
+    const {weather,light}=sky();
+    if(weather===1&&light!==3)return;
+    const t=prefs.calm||!detail()?0:time;
+    ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+    for(let i=1;i<=(h>300?74:28);i++){
+      const p=x+(i*127.2+9*Math.sin(i))%w,q=(i*97.1+19*Math.cos(i))%h;
+      if(weather===1){if(i%2) spark(p,y+q,1.6+i%3,'#fff9bece')}
+      else if(weather===2){
+        const v=(q+t*(290+i%3*25))%h;
+        path([[p-v*.09,y+v],[p-v*.09-1,y+v+10]],'#d4faffbe',1.1);
+      }else ellipse(p+7*Math.sin(t+i),y+(q+t*(22+i%4*6))%h,1+i%3*.47,1+i%3*.47,'#ffffffd9');
+    }
+    ctx.restore();
+  }
+  function decor(x,y,scale){
+    const id=city().style[3];
+    if(!id)return;
+    ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+    ellipse(0,9,20,6,'#13261858');
+    if(id===1){
+      ellipse(0,5,19,9,'#795338','#edbc82',2);
+      for(const j of [-10,0,10]){
+        ellipse(j,j?0:-5,9,9,'#296743','#184c2b',1.5);
+        ellipse(j-1,j?-3:-8,7,5,'#7dbd41');
+        for(let i=0;i<3;i++){
+          const u=j+i*4-5,v=(j?1:-4)-i*3;
+          ellipse(u,v,2.9,3,['#ff4982','#fff9db','#ffba3c'][i]);ellipse(u,v,1,1,'#ffcf52');
+        }
+      }
+    }else if(id===2){
+      ellipse(0,5,18,8,'#9383a1','#fff4c6',2);
+      ellipse(0,3,16,6,'#25bed2','#c4feff',1.6);
+      rect(-4,-10,8,15,3,'#fff2ba','#bb883e');
+      ellipse(0,-9,10,4,'#37cde4','#fff8d5',2);
+      for(const d of [-1,1]){
+        path([[0,-10],[d*3,-18],[d*8,-21],[d*12,-17],[d*14,1]],'#acf8ff',1.8);
+        spark(d*8,-20,4,white);
+      }
+    }else{
+      rect(-8,5,16,6,2,'#b88035','#ffe59b');
+      rect(-2,-13,4,20,1,'#50223e');
+      glow(0,-15,32,'#ffab1dfc');
+      rect(-8,-23,16,19,6,'#ff6436','#ffc448',2);
+      ellipse(0,-14,4,9,'#ffe876');
+      path([[-12,-22],[0,-30],[12,-22]],'#502141');
+      ellipse(0,-29,2.8,2.8,gold);spark(0,-13,6,white);
+    }
+    ctx.restore();
+  }
+  function sample(x,y,w,h){
+    ctx.save();rounded(x,y,w,h,13);ctx.clip();
+    ctx.drawImage(landscape(),x,y,w,h*1.65);daylight(x,y,w,h);
+    for(const d of [-1,1])decor(x+w/2+99*d,y+h*.73,1.5);
+    building(0,x+w/2,y+h*.585,h*.90,lv(0));
+    clouds(x,y,w,h);ctx.restore();
+    rect(x,y,w,h,13,'#00000000','#ffd885',1.5);
+  }
   function flag(x,y,c){
     path([[x,y],[x,y+27]],'#754820',2);ellipse(x,y,2.6,2.6,gold);
     path([[x,y+2],[x+18,y+7],[x+13,y+10],[x+18,y+16],[x,y+13]],c);
     path([[x+1,y+3],[x+16,y+7]],'#ffea9c',1.2);
   }
+  // Cache only the selected livery. Leave gold trim, masonry and windows intact.
+  let roof=null;
+  function citadel(n,skin,w){
+    const sx=256*(Math.max(1,n)-1);
+    if(!skin){ctx.drawImage(images.gates,sx,256,256,256,-w/2,37-w,w,w);return}
+    if(!roof||roof.skin!==skin||roof.n!==n){
+      const image=document.createElement('canvas');
+      image.width=image.height=256;
+      const brush=image.getContext('2d');
+      brush.drawImage(images.gates,sx,256,256,256,0,0,256,256);
+      const pixels=brush.getImageData(0,0,256,256),data=pixels.data;
+      for(let i=0;i<data.length;i+=4){
+        const r=data[i],g=data[i+1],b=data[i+2];
+        if(b<=r+12||b<=g+5)continue;
+        if(skin===1){data[i]=r*.65;data[i+1]=b;data[i+2]=g*1.15}
+        else{data[i]=b*1.16;data[i+1]=r*.78;data[i+2]=g*.80}
+      }
+      brush.putImageData(pixels,0,0);roof={skin,n,image};
+    }
+    ctx.drawImage(roof.image,-w/2,37-w,w,w);
+  }
   function building(i,x,y,size,n){
     ctx.save();ctx.translate(x,y);ctx.scale(size/100,size/100);
     ellipse(0,31,48,14,'#19232063');
     ellipse(0,28,43,13,n?'#c6a357':'#956843',n?'#ffe6a6':'#eac27d',2);
-    if(n>=2)flag(-39,-15,n>=4?'#ed3049':'#226bcb');
-    if(n>=3)flag(33,-19,n>=4?'#ed3049':'#226bcb');
+    const colors=['#1976e2','#ed3049','#fcb622','#a547e8'],banner=colors[city().style[2]];
+    if(n>=2||!i)flag(-44,-29,banner);
+    if(n>=3||!i)flag(39,-29,banner);
     if(!n)ctx.globalAlpha=.62;
     const w=88+n*3;
     if(i===1){
@@ -139,7 +238,15 @@ const City=(()=>{
       for(let j=0;j<2+n;j++)coin(-31+4*j,21+(j%2)*5,7);
       for(let j=0;j<3;j++)coin(26+j*6,25-5*(j%2),7);
       spark(-16,-30,8,'#fffec4');
-    }else if(!i)ctx.drawImage(images.gates,256*(Math.max(1,n)-1),256,256,256,-w/2,37-w,w,w);
+    }else if(!i){
+      const skin=city().style[1];
+      citadel(n,skin,w);
+      if(skin){
+        const c=skin===1?'#00bc87':'#dc2044';
+        path([[0,5],[10,10],[7,19],[0,25],[-7,19],[-10,10]],gold);
+        path([[0,8],[7,11],[5,18],[0,22],[-5,18],[-7,11]],c);spark(0,14,5,white);
+      }
+    }
     else{
       const id=[0,1,4,3,6,11,5,0,7,9][i]+(n>=3?12:0);
       ctx.drawImage(images.forts,id%4*192,Math.floor(id/4)*192,192,192,-w/2,35-w,w,w);
@@ -166,12 +273,20 @@ const City=(()=>{
     }
     if(n>=4){spark(-32,-27,8,'#fffca7');spark(21,-44,7,'#fff');}
     if(n===5)star(0,-49,10);
+    if(n&&skinActive('royal_court')){
+      skinSeal(0,-2,110,'#f8b02c');
+      ellipse(0,29,13,11,'#6a1442',gold,2);star(0,29,9);
+      spark(-40,18,7,white);spark(40,18,7,white);
+    }
     ctx.restore()
   }
   function draw(){
     if(Council.live()){Council.battlefield();return}
     const k=city(),top=94,h=H-top-92;
     terrain(top,h);
+    daylight(0,top,W,h);
+    for(const x of [146,274])for(const ratio of [.285,.526,.766])decor(x,top+h*ratio,Math.min(1,h/630));
+    if(sky().light===3)for(const [x,f] of plots)glow(x,top+f*h,63,'#ffb53c9e');
     rect(0,0,W,top,0,grad(0,top,['#203f63','#07172d']),'#d2aa56',2);
     button('cityBack',13,8,47,39,'‹',back,'dark');
     button('cityHelp',360,8,47,39,'?',()=>open(10),'dark');
@@ -193,23 +308,26 @@ const City=(()=>{
       ellipse(x-48,base+5,13,13,n?'#20446c':locked?'#453e36':'#337b38',gold,1.4);
       label(n?num(n):locked?'…':'+',x-48,base+5,16,n?gold:white,21);
       if(ready(i)||i===9&&k.trip?.left===0){
-        ellipse(x+45,y-22,10,10,'#287b35','#ffed96',1.3);
-        label(i===9&&k.trip?.left===0?'!':'↑',x+45,y-22,15,white,18);
+        const arrow=y-(i?22:7);
+        ellipse(x+45,arrow,10,10,'#287b35','#ffed96',1.3);
+        label(i===9&&k.trip?.left===0?'!':'↑',x+45,arrow,15,white,18);
       }
       hit('plot'+i,x-62,y-span*.59,124,span*.96+20,()=>open(i));
     }
+    clouds(0,top,W,h);
     Council.menu(top,h);
     const y=H-89,full=k.crates>=K.capacity(k);
     rect(0,y,W,90,0,grad(y,H,['#193f63','#06162d']),'#e1bc66',2);
-    amounts(K.yieldOf(k).map(v=>v*k.crates),136,y+26,249);
+    amounts(K.pending(k),136,y+26,249);
     rect(22,y+47,229,7,3,'#011529');
     rect(22,y+47,229*(full?1:k.seconds/30),7,3,'#79ddbd');
-    label(num(k.crates)+tr(' از ',' of ')+num(K.capacity(k))+'   •   '+(full?tr('انبار پر است','Storage full'):num(30-k.seconds)+tr(' ثانیه تا تولید','s to next batch')),136,y+69,13,aqua,245);
+    const notice=k.reserve.count?tr('آفلاین  ','Away  ')+num(k.reserve.count)+' / '+num(32):full?tr('انبار پر است','Storage full'):num(30-k.seconds)+tr(' ثانیه تا تولید','s to next batch');
+    label(num(k.crates)+tr(' از ',' of ')+num(K.capacity(k))+'   •   '+notice,136,y+69,13,aqua,245);
     button('collect',272,y+17,134,49,tr('برداشت','Collect'),()=>{
       const loot=K.collect(k);
       if(loot)act(true,tr('محصول به انبار منتقل شد','Supplies collected'));
       else show(tr('یک نوبت تولید صبر کن','Wait for a fresh batch'));
-    },k.crates?'green':'dark');
+    },k.crates||k.reserve.count?'green':'dark');
     if(k.trip){
       const px=331,py=top+.855*h-Math.min(59,h*.104);
       rect(px-49,py-12,100,24,9,'#0b2148',gold);
@@ -237,13 +355,14 @@ const City=(()=>{
         ['هر موج دفاع، منابع را مستقیم به انبار می‌فرستد.','Clear waves to earn supplies immediately.'],
         ['پیروزی جایزهٔ بیشتری دارد.','Win battles for a larger reward.'],
         ['در شهر هر ۳۰ ثانیه یک محموله تولید می‌شود.','A batch arrives every 30 seconds in town.'],
-        ['قبل از پر شدن انبار، برداشت را بزن.','Collect your batches before storage fills.'],
+        ['آفلاین هر ۱۵ دقیقه یک محموله تا سقف ۸ ساعت.','Away supply comes every 15 min for up to 8 h.'],
+        ['برداشت هر دو ذخیره را به انبار می‌فرستد.','Collect moves both supplies to storage.'],
         ['علامت مثبت یعنی زمین آمادهٔ ساخت است.','A plus marks an empty building site.'],
         ['فلش سبز یعنی منابع و سطح لازم را داری.','Green arrows show affordable upgrades.'],
         ['اثر ارتقاها از نبرد تازه آغاز می‌شود.','Upgrades take effect in new battles.'],
         ['طلای شهر از سکه‌های نبرد جداست.','City gold is separate from battle coins.']
       ];
-      guide.forEach((g,j)=>line(y+168+j*35,name(g),j%2?aqua:white));
+      guide.forEach((g,j)=>line(y+159+j*30,name(g),j%2?aqua:white));
       button('understood',91,y+475,238,46,tr('متوجه شدم','Got it'),back,'green');return;
     }
     building(i,77,y+69,84,n);
@@ -371,7 +490,7 @@ const City=(()=>{
       const points=K.lesson(k,prefs,choice);
       line(y+89,tr('تجربهٔ فعلی  ','Current XP  ')+num(prefs.xp[choice])+tr(' از ۲۹۰۰',' of 2900'),aqua);
       if(points)amounts(K.tuition,210,y+124,238,true);
-      button('lesson',64,y+149,292,44,points?tr('آموزش برای ','Train for ')+num(points)+tr(' تجربه',' XP'):Capital.away(k,choice)?tr('قهرمان در مأموریت است','Hero at sea'):tr('حداکثر سطح قهرمان','Max hero level'),()=>{
+      button('lesson',64,y+149,292,44,points?tr('آموزش برای ','Train for ')+num(points)+tr(' تجربه',' XP'):Capital.away(k,choice)?tr('قهرمان در مأموریت است','Hero on mission'):tr('حداکثر سطح قهرمان','Max hero level'),()=>{
         if(points)act(K.train(k,prefs,choice),tr('آموزش کامل شد','Training complete'));
       },points?'purple':'dark',16);
     }
@@ -403,5 +522,5 @@ const City=(()=>{
       line(y+175,num(city().levels.filter(Boolean).length)+tr(' ساختمان از ۱۰ ساختمان ساخته شده',' of 10 buildings complete'),white);
     }
   }
-  return {entry,back,draw,tick,amounts,building,idle:()=>!Council.live()&&(raised<0||site>=0||prefs.calm)};
+  return {sample,landscape,entry,back,draw,tick,amounts,building,idle:()=>!Council.live()&&(raised<0||site>=0||prefs.calm)};
 })();

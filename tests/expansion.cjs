@@ -10,6 +10,8 @@ module.exports=async function expansion(tab,tap,wait){
   await tap('shop');await tap('sku2');await capture('09-store');
   await tap('buy');
   assert(await tab.evaluate(()=>market.original&&market.owned.length===0&&!prefs.skins));
+  await tap('sku3');await tap('buy');
+  assert(await tab.evaluate(()=>market.original&&market.owned.length===0&&!skinActive('royal_court')));
   await tap('back');await tap('treasury');await tap('tab1');await tap('set1');
   await tap('forge');await capture('10-gear');
   assert(await tab.evaluate(()=>prefs.profile.collections[0][0][0]===1));
@@ -63,7 +65,7 @@ module.exports=async function expansion(tab,tap,wait){
     old.records=old.records.slice(0,23);old.ratings=old.ratings.map(row=>row.slice(0,23));
     old.discovered=old.discovered.slice(0,23);old.portals=old.portals.map(row=>row.slice(0,6));
     delete old.profile.family;delete old.profile.collections;
-    write('options',old);
+    window.backgroundGame();write('options',old);
   });
   await tab.reload();await wait(()=>window.goBack&&buttons.some(b=>b.id==='heroes'));
   assert(await tab.evaluate(()=>prefs.stars[22]===2&&prefs.ratings.every(row=>row[99]===0)&&

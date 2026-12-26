@@ -116,7 +116,10 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onResume() {
         super.onResume();
-        if(game!=null)game.onResume();
+        if(game!=null){
+            game.onResume();
+            game.evaluateJavascript("window.foregroundGame && window.foregroundGame()",null);
+        }
     }
     @Override protected void onActivityResult(int code,int result,android.content.Intent data) {
         super.onActivityResult(code,result,data);
