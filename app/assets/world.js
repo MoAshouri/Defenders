@@ -651,7 +651,7 @@ class Battle {
           if(mix===23)this.damage(n,power*.51,-4);else stop(n,.57);
         }
         if(mix===26){fire(m);m.burn=4.5;m.curse=2.2;m.fragile=.48}
-        power*=mix===3?1.8:1.38;
+        power*=(mix===3?1.8:1.38)*(1+.06*(s.realmBonus?.research?.[mix]||0));
         this.emit('fusion',m.x,m.y,mix);
         fused=true;m.markUntil=0;delete m.mark;
       }

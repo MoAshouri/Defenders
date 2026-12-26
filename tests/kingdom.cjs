@@ -46,3 +46,20 @@ arrows.launch();const invader=arrows.spawn(0);
 invader.dist=arrows.lanes[0].length-50;
 const hp=invader.hp;arrows.step(.01);assert.equal(invader.hp,hp-15);
 arrows.step(.01);assert.equal(invader.hp,hp-15);
+assert(K.raise(town,6));assert(K.raise(town,7));
+const hit=k=>{
+  const b=new Battle(0);K.apply(k,b.data);const target=b.spawn(4);
+  target.mark=2;target.markUntil=3;
+  b.strike(target,40,3);return target.max-target.hp;
+};
+const base=hit(town);assert(K.research(town,0));assert(!K.research(town,0));
+assert(Math.abs(hit(town)-base*1.06)<1e-7);
+for(let id=1;id<27;id++)assert(K.research(town,id));
+assert(!K.research(town,27));assert(!K.trade(town,7));
+const value=k=>k.stock[0]+k.stock[1]*2.5+k.stock[2]*10;
+for(let lvl=1;lvl<=5;lvl++){
+  if(lvl>1)assert(K.raise(town,7));
+  for(let i=0;i<6;i++){
+    const v=value(town);assert(K.trade(town,i));assert(value(town)<v);
+  }
+}

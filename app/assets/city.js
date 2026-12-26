@@ -131,6 +131,15 @@ const City=(()=>{
       const id=[0,1,4,3,6,11,5,0,7,9][i]+(n>=3?12:0);
       ctx.drawImage(images.forts,id%4*192,Math.floor(id/4)*192,192,192,-w/2,35-w,w,w);
     }
+    if(i===7){
+      rect(-34,9,68,23,3,'#613920','#d08c3b',2);
+      for(let z=0;z<7;z++){
+        const a=z*10-35,c=z%2?'#fff3b1':'#be3024';
+        path([[a,6],[a*.77,-9],[(a+10)*.77,-9],[a+10,6]],c);
+        ellipse(a+5,6,5,4,c);rect(a+1,25,9,6,1,'#ad6328');
+      }
+      for(let j=0;j<3;j++)gem(j,j*19-18,18,6);
+    }
     if(n>=4){spark(-32,-27,8,'#fffca7');spark(21,-44,7,'#fff');}
     if(n===5)star(0,-49,10);
     ctx.restore()
@@ -253,10 +262,31 @@ const City=(()=>{
     if(i===3)return tr('پژوهش در جادوی یخبندان و شهاب','Study Blizzard and Meteor');
     if(i===4)return tr('انتخاب و تقویت مدافعان دروازه','Choose and strengthen a gate squad');
     if(i===5)return tr('آموزش هشت قهرمان با منابع شهر','Train eight heroes with city resources');
+    if(i===6)return tr('تقویت ضربهٔ ۲۷ ترکیب عنصری','Boost 27 elemental reactions');
+    if(i===7)return tr('مبادله با نرخ بهتر در هر سطح','Exchange resources at better rates each level');
     return name(K.names[i]);
   }
   function actions(i,n,y){
     const k=city();
+    if(i===6){
+      const [a,b,title]=Fusions[choice],r=k.research[choice];
+      cycle(y+21,name(title),Fusions.length);
+      line(y+66,name(Towers[a].name)+'    +    '+name(Towers[b].name),white,16);
+      line(y+97,tr('افزایش قدرت ترکیب  ','Fusion hit bonus  ')+num(r*6)+'%    •    '+tr('سطح ','Lv. ')+num(r),gold);
+      study(y,r,()=>K.research(k,choice));
+    }
+    if(i===7){
+      const {from,to,give,get}=K.rate(k,choice);
+      cycle(y+21,tr('پیشنهاد ','Offer ')+num(choice+1)+tr(' از ۶',' of 6'),6);
+      label(tr('پرداخت','Give'),124,y+66,14,aqua);label(tr('دریافت','Receive'),296,y+66,14,aqua);
+      for(const [x,j,v] of [[124,from,give],[296,to,get]]){
+        gem(j,x-53,y+104,13);
+        label(num(v)+' '+name(K.goods[j]),x+13,y+104,17,colors[j],94);
+      }
+      path([[188,y+103],[230,y+103],[221,y+96],[230,y+103],[221,y+110]],gold,2.5);
+      button('trade',74,y+146,272,46,tr('انجام معامله','Trade'),()=>act(K.trade(k,choice),tr('معامله انجام شد','Trade complete')),k.stock[from]>=give?'green':'dark');
+    }
+
     if(i===4){
       cycle(y+22,choice?tr('تیراندازان','Archers'):tr('سپر‌داران','Shield Guard'),2);
       line(y+68,choice?tr('ضربهٔ پایانی به هر دشمن در نزدیکی دژ','One shot per enemy approaching the keep'):tr('جذب آسیب دژها در هر نبرد','Absorb damage across all keeps per battle'));

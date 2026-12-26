@@ -9,7 +9,7 @@ const Kingdom=(()=>{
     ['آزمایشگاه عناصر','Element Lab'],['بازار','Market'],['معبد','Temple'],['بندر','Harbor']
   ];
   const goods=[['طلا','Gold'],['سنگ','Stone'],['بلور','Crystal']];
-  const limit=5,available=6;
+  const limit=5,available=8;
   const int=(x,max=9999999)=>Number.isSafeInteger(x)?Math.max(0,Math.min(x,max)):0;
   function init(p){
     const k=p.kingdom??={};
@@ -18,6 +18,7 @@ const Kingdom=(()=>{
     k.stock=goods.map((_,i)=>int(k.stock?.[i]??starter[i]));
     k.levels=names.map((_,i)=>Math.max(i===0?1:0,int(k.levels?.[i],limit)));
     k.crates=int(k.crates??2,capacity(k));k.seconds=int(k.seconds,29);
+    k.research=Array.from({length:27},(_,i)=>int(k.research?.[i],k.levels[6]));
     k.squad=int(k.squad,1);
     k.magic=[0,1].map(i=>int(k.magic?.[i],k.levels[3]));
     return k;
@@ -86,7 +87,7 @@ const Kingdom=(()=>{
   // Capture benefits once, leaving restored or already running battles unchanged.
   function apply(k,s){
     const rank=k.levels[4];
-    s.realmBonus={magic:k.magic.slice(),shield:k.squad?0:2*rank,archers:k.squad?15*rank:0};
+    s.realmBonus={research:k.research.slice(),magic:k.magic.slice(),shield:k.squad?0:2*rank,archers:k.squad?15*rank:0};
   }
   const tuition=[70,15,3];
   const lesson=(k,p,id)=>k.levels[5]&&Number.isInteger(id)&&id>=0&&id<8?Math.min(2900-p.xp[id],25+15*k.levels[5]):0;
@@ -95,6 +96,23 @@ const Kingdom=(()=>{
     if(!(xp>0)||!pay(k,tuition))return false;
     p.xp[id]+=xp;return true;
   }
-  return {lesson,tuition,train,temperRank,temperCost,temper,studyCost,study,apply,init,names,goods,available,limit,price,gate,raise,tick,capacity,collect,yieldOf,reward};
+  function research(k,id){
+    if(!Number.isInteger(id)||id<0||id>=k.research.length||k.research[id]>=k.levels[6]||!pay(k,studyCost(k.research[id])))return false;
+    k.research[id]++;return true;
+  }
+  function rate(k,id){
+    const n=k.levels[7];
+    if(!n||!Number.isInteger(id)||id<0||id>5)return null;
+    const [from,to,give,get]=[[0,1,60,17+n],[1,0,30,45+5*n],[0,2,80,2+n],
+      [2,0,6,38+4*n],[1,2,32,2+n],[2,1,6,16+n]][id];
+    return {from,to,give,get};
+  }
+  function trade(k,id){
+    const offer=rate(k,id);if(!offer)return false;
+    const {from,to,give,get}=offer;
+    if(k.stock[from]<give||k.stock[to]+get>9999999)return false;
+    k.stock[from]-=give;k.stock[to]+=get;return true;
+  }
+  return {research,rate,trade,lesson,tuition,train,temperRank,temperCost,temper,studyCost,study,apply,init,names,goods,available,limit,price,gate,raise,tick,capacity,collect,yieldOf,reward};
 })();
 if(typeof module!=='undefined')module.exports=Kingdom;
