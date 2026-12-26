@@ -47,7 +47,9 @@ const City=(()=>{
     glow(210,y+23,108,'#ffdd785a');
     button('kingdom',101,y,218,46,'',()=>{open(-1);page='kingdom'},'green');
     label(tr('قلمرو من','MY KINGDOM'),221,y+23,18,white,128);
-    ctx.drawImage(images.crest,99,y-7,59,59);
+    ellipse(124,y+22,26,26,grad(y-5,y+47,['#285995','#081b3b']),gold,2);
+    path([[106,y+12],[116,y+19],[124,y+7],[132,y+19],[142,y+12],[137,y+31],[111,y+31]],grad(y+7,y+31,['#fff3ad','#ffb018','#c5711d']));
+    path([[112,y+34],[136,y+34]],gold,3);gem(2,124,y+22,5);
     ellipse(298,y+22,15,15,'#153047','#f9cd69',1.5);label(num(lv(0)),298,y+22,16,gold);
     if(k.crates>=K.capacity(k)||k.trip?.left===0){
       ellipse(317,y+2,10,10,'#bd3432',gold);label('!',317,y+3,14)
@@ -57,11 +59,16 @@ const City=(()=>{
   function terrain(top,h){
     ctx.drawImage(images.jade,0,top,W,h+52);
     const skyline=h*.22;
-    ctx.drawImage(images.worldmap,0,1020,1024,320,0,top,W,skyline);
-    rect(0,top+skyline*.45,W,skyline*.56,0,grad(top+skyline*.45,top+skyline,['#8bb73100','#83ab3bc9']));
+    const land=images.worldmap;
+    for(let j=0;j<26;j++){
+      ctx.globalAlpha=Math.min(1,(26-j)/10);
+      ctx.drawImage(land,0,1020+12*j,1024,13,0,top+j*skyline/26,W,skyline/26+1);
+    }
+    ctx.globalAlpha=1;
     ctx.save();ctx.translate(0,top);ctx.scale(1,h/600);
     for(const [x,y] of [[64,197],[347,180],[165,439],[299,335],[91,468]])glow(x,y,90,'#ffe8896b');
-    for(const [color,width] of [['#537125aa',22],['#d1ab60',17],['#f2ce86',12]]){
+    for(const [color,width] of [['#537125aa',22],['#d1ab60',17],['#f2ce86',12],['#cc9e635e',11]]){
+      if(width===11)ctx.setLineDash([1,8,2,7]);
       ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';
       for(const route of [
         [208,90,141,138,76,165,80,218,111,285,108,313,80,379,45,440,106,470,78,537],
@@ -74,6 +81,7 @@ const City=(()=>{
         ctx.stroke()
       }
     }
+    ctx.setLineDash([]);
     for(let j=0;j<56;j++){
       const x=27+(j*73)%375,y=139+(j*129)%418;
       ellipse(x,y,2+(j%3),2,'#4f772c99');
@@ -104,7 +112,21 @@ const City=(()=>{
     if(n>=3)flag(33,-19,n>=4?'#ed3049':'#226bcb');
     if(!n)ctx.globalAlpha=.62;
     const w=88+n*3;
-    if(!i)ctx.drawImage(images.gates,256*(Math.max(1,n)-1),256,256,256,-w/2,37-w,w,w);
+    if(i===1){
+      for(let j=0;j<2;j++){
+        ctx.save();if(j)ctx.scale(-1,1);
+        path([[-5,23],[-15,-53],[-28,-34],[-34,-36],[-49,12],[-38,28]],'#554549');
+        path([[-15,-51],[-22,-21],[-38,14],[-48,12],[-34,-33],[-28,-30]],'#927369');
+        path([[-20,-39],[-16,-51],[-12,-25],[-24,-11],[-26,-19]],'#ffbe33');
+        ctx.restore()
+      }
+      ellipse(0,6,27,24,'#2d2022','#332022',4);
+      for(const d of [-1,1])path([[d*26,26],[d*23,-12]],'#be783a',7);
+      rect(-32,-19,64,10,2,'#9d5423','#e6b369',2);
+      for(let j=0;j<2+n;j++)coin(-31+7*j,21+(j%2)*5,7);
+      for(let j=0;j<3;j++)coin(26+j*6,25-5*(j%2),7);
+      spark(-16,-30,8,'#fffec4');
+    }else if(!i)ctx.drawImage(images.gates,256*(Math.max(1,n)-1),256,256,256,-w/2,37-w,w,w);
     else{
       const id=[0,1,4,3,6,11,5,0,7,9][i]+(n>=3?12:0);
       ctx.drawImage(images.forts,id%4*192,Math.floor(id/4)*192,192,192,-w/2,35-w,w,w);
@@ -205,8 +227,18 @@ const City=(()=>{
     }
   }
   function description(i,n){
+    if(i===0)return tr('ظرفیت تولید  ','Batch capacity  ')+num(K.capacity(city()))+tr(' محموله',' batches');
+    if(i===1)return n?tr('طلای هر موج  ','Gold per wave  ')+num(14+3*n):tr('تولید بیشتر طلا در شهر و میدان نبرد','Boost gold in town and on the battlefield');
     return name(K.names[i]);
   }
-  function actions(i,n,y){}
+  function actions(i,n,y){
+    if(i<2){
+      line(y+17,tr('تولید هر ۳۰ ثانیه در شهر','Output every 30 seconds in town'),gold,17);
+      amounts(K.yieldOf(city()),210,y+57,300);
+      line(y+103,i?tr('هر سطح معدن، ۸ طلا در شهر و ۳ طلا در موج می‌دهد','Each level adds 8 per batch and 3 per wave'):tr('سطح ساختمان‌ها نمی‌تواند از قلعه بیشتر شود','Buildings cannot exceed your citadel level'));
+      line(y+140,i?tr('طلای شهر را برای ساخت و آموزش خرج کن','Spend gold on construction and training'):tr('ارتقا، ظرفیت انبار و تولید سنگ را بیشتر می‌کند','Upgrade to store more batches and produce more stone'));
+      line(y+175,num(city().levels.filter(Boolean).length)+tr(' ساختمان از ۱۰ ساختمان ساخته شده',' of 10 buildings complete'),white);
+    }
+}
   return {entry,back,draw,tick,amounts};
 })();

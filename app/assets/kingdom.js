@@ -8,7 +8,7 @@ const Kingdom=(()=>{
     ['آزمایشگاه عناصر','Element Lab'],['بازار','Market'],['معبد','Temple'],['بندر','Harbor']
   ];
   const goods=[['طلا','Gold'],['سنگ','Stone'],['بلور','Crystal']];
-  const limit=5,available=0;
+  const limit=5,available=2;
   const int=(x,max=9999999)=>Number.isSafeInteger(x)?Math.max(0,Math.min(x,max)):0;
   function init(p){
     const k=p.kingdom??={};

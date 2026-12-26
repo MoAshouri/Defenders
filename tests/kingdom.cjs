@@ -14,3 +14,11 @@ assert.deepEqual(k.stock,before.map((n,i)=>n+amount[i]));
 assert(!K.raise(k,-1));assert(!K.raise(k,10));
 assert.deepEqual(old.records,[12,7]);assert.deepEqual(old.xp,[80,25]);
 console.log('Kingdom migration, storage and battle income verified');
+const town=K.init({stars:[]});
+town.stock=[0,0,0];const original=copy(town);
+assert(!K.raise(town,1));assert.deepEqual(town,original);
+town.stock=[100000,20000,5000];
+const first=K.yieldOf(town);assert(K.raise(town,1));assert(K.yieldOf(town)[0]>first[0]);
+assert.equal(K.gate(town,1),'castle');
+for(let i=1;i<K.limit;i++){assert(K.raise(town,0));assert(K.raise(town,1))}
+assert(!K.raise(town,0));assert(!K.raise(town,1));
