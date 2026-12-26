@@ -29,3 +29,26 @@ K.reward(k,10,true);assert(C.finish(profile,1));assert(C.finish(profile,5));
 assert.equal(profile.profile.boxes,1);assert.equal(k.returns,3);
 assert(K.claim(k,profile));assert(!K.claim(k,profile));
 console.log('Land and sea dispatch, three concurrent parties, hero locks, expert rewards and one-time claims passed');
+const R=require('../app/assets/raid.js');
+function simulate(guard){
+  const a=K.init({stars:[]});assert(R.start(a));assert(!R.start(a));
+  for(let frame=0;frame<5000&&a.raid.phase==='fight';frame++){
+    const r=a.raid;
+    if(guard&&frame%15===0){
+      const m=r.units.slice().sort((u,v)=>v.pos-u.pos)[0];if(m)r.lane=m.lane;
+      if(r.units.length>=3)R.skill(r,0);
+      if(r.units.length>1)R.skill(r,1);if(r.hp<10)R.skill(r,2);
+    }
+    if(frame===430){
+      const b=copy(a);K.init({stars:[],kingdom:b});assert.deepEqual(b,a);
+      R.step(b.raid,1/60);R.step(r,1/60);assert.deepEqual(r,b.raid);
+    }else R.step(r,1/60);
+  }
+  return a;
+}
+const defended=simulate(true),breach=simulate(false);
+assert.equal(defended.raid.phase,'won');assert.equal(breach.raid.phase,'lost');
+const supplies=breach.stock.slice();assert(R.settle(breach));assert.deepEqual(breach.stock,supplies);
+assert(R.settle(defended));assert(!R.settle(defended));assert(!R.start(defended));
+K.reward(defended,5,false);assert(R.start(defended));
+console.log('City siege, save parity, active victory, idle defeat, truce and one-time rewards passed');

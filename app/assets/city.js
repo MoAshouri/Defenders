@@ -16,6 +16,7 @@ const City=(()=>{
   }
   function back(){if(Council.back())return;if(site>=0){if(raised===site)stamp=time;open(-1)}else{write('options',prefs);page='home'}}
   function tick(dt){
+    if(Council.live()){Council.update(dt);return}
     elapsed+=dt;
     if(elapsed>=1){
       elapsed--;pacing.dirty=true;
@@ -168,6 +169,7 @@ const City=(()=>{
     ctx.restore()
   }
   function draw(){
+    if(Council.live()){Council.battlefield();return}
     const k=city(),top=94,h=H-top-92;
     terrain(top,h);
     rect(0,0,W,top,0,grad(0,top,['#203f63','#07172d']),'#d2aa56',2);
@@ -401,5 +403,5 @@ const City=(()=>{
       line(y+175,num(city().levels.filter(Boolean).length)+tr(' ساختمان از ۱۰ ساختمان ساخته شده',' of 10 buildings complete'),white);
     }
   }
-  return {entry,back,draw,tick,amounts,building,idle:()=>raised<0||site>=0||prefs.calm};
+  return {entry,back,draw,tick,amounts,building,idle:()=>!Council.live()&&(raised<0||site>=0||prefs.calm)};
 })();

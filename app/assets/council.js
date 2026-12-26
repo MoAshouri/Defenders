@@ -3,8 +3,8 @@ const Council=(()=>{
   const C=Capital,realm=()=>prefs.kingdom;
   const inks=['#ffda75','#8bd6ff','#ddb3ff','#aff89e'];
   let section=-1,selected=0;
-  const labels=[['تحقیقات','Research'],['اعزام','Missions']];
-  const keys=['tree','missions'],styles=['purple','blue'];
+  const labels=[['تحقیقات','Research'],['اعزام','Missions'],['دفاع از شهر','Defend']];
+  const keys=['tree','missions','defense'],styles=['purple','blue','red'];
   let envoy=0;
   function chooseHero(step){
     for(let j=0;j<8;j++){
@@ -21,6 +21,7 @@ const Council=(()=>{
     }
   }
   function back(){
+    if(fighting){pause();return true}
     if(section<0)return false;
     open(-1);return true;
   }
@@ -29,6 +30,7 @@ const Council=(()=>{
     labels.forEach((title,i)=>{
       const x=i%2?288:12,y=top+Math.min(29,h*.035)+(i>>1)*50;
       button(keys[i],x,y,120,41,name(title),()=>open(i),styles[i],15);
+      if(i===2&&!k.truce)star(x+110,y+3,10);
       if(i===1&&k.expeditions.some(t=>!t.left))star(x+110,y+3,10);
     });
   }
@@ -124,9 +126,111 @@ const Council=(()=>{
       }
     },trip?(trip.left?'blue':'green'):locked||full?'dark':'orange',16);
   }
+  let fighting=false,checkpoint=0;
+  function pause(){
+    if(!fighting)return;
+    fighting=false;write('options',prefs);cancelTouch();
+  }
+  function update(dt){
+    if(!fighting)return;
+    const r=realm().raid,bolt=r.bolt,health=r.hp;
+    Raid.step(r,dt);
+    if(health>r.hp)Sound.play('deny');
+    else if(r.bolt&&bolt!==r.bolt)Sound.play('shot',0);
+    if(r.phase!=='fight'){pause();Sound.play(r.phase);return}
+    if(time-checkpoint>2){write('options',prefs);checkpoint=time}
+  }
+  function defense(){
+    const k=realm(),r=k.raid,y=frame(tr('دفاع از قلمرو','CITY DEFENSE'));
+    const won=r?.phase==='won',lost=r?.phase==='lost';
+    const title=won?tr('قلعه نجات یافت','Citadel saved'):lost?tr('دروازه شکست','Gate breached'):
+      k.truce?tr('آتش‌بس','Ceasefire'):r?tr('نبرد متوقف شد','Defense paused'):tr('دشمن پشت دروازه است','Invaders at the gates');
+    ctx.save();rounded(28,y+118,364,184,15);ctx.clip();
+    ctx.drawImage(images.jade,28,y+118,364,275);
+    rect(28,y+118,364,184,0,grad(y+118,y+302,['#07124567','#561f319c','#150d22cc']));
+    City.building(0,210,y+231,148,k.levels[0]);
+    if(!won&&!k.truce)for(const d of [-1,1])sprite(d===1?10:8,210+109*d,y+251,96,98,d===1);
+    else for(let j=-1;j<=1;j++)star(210+j*48,y+270+12*Math.abs(j),21);
+    ctx.restore();
+    label(title,210,y+331,21,gold,345);
+    if(won||lost){
+      label(num(r.kills)+tr(' دشمن از ۲۴ دشمن شکست خورد',' of 24 raiders defeated'),210,y+379,17,white);
+      if(won)City.amounts(Raid.spoils(r),210,y+433,300);
+      else label(tr('ساختمان‌ها و منابع تو محفوظ هستند','Your buildings and resources are safe'),210,y+431,15,aqua,344);
+    }else if(k.truce){
+      label(num(k.truce)+tr(' موج تا حملهٔ بعدی',' waves until the next attack'),210,y+387,18,white);
+      label(tr('برای پیشرفت، در نقشهٔ اصلی نبرد کن','Clear campaign waves to progress'),210,y+435,15,aqua);
+    }else{
+      label(tr('از سه راه ورودی در سه موج دفاع کن','Defend three approaches against three waves'),210,y+377,16,white,345);
+      label(tr('برای هدف‌گیری، راه دشمن را لمس کن','Tap a lane to aim your archers'),210,y+413,16,aqua,335);
+      label(tr('از رگبار، یخبندان و ترمیم استفاده کن','Use volley, freeze and repair'),210,y+446,16,aqua,335);
+    }
+    label(tr('دفاع موفق  ','Victories  ')+num(k.defenses)+(r?'    •    '+tr('جان  ','HP  ')+num(r.hp)+'/'+num(r.cap):''),210,y+506,15,gold,340);
+    const action=won?tr('دریافت پاداش','Claim spoils'):lost?tr('تلاش دوباره','Retry'):r?tr('ادامهٔ دفاع','Resume defense'):k.truce?tr('بازگشت به شهر','Back to town'):tr('شروع دفاع','Defend the city');
+    button('defend',43,y+545,334,50,action,()=>{
+      if(k.truce)return back();
+      if(won||lost)Raid.settle(k);
+      if(!won){
+        if(!k.raid)Raid.start(k);
+        fighting=true;checkpoint=time;Sound.play('warn');
+      }
+      write('options',prefs);cancelTouch();
+    },won?'green':k.truce?'blue':'orange',18);
+  }
+  function battlefield(){
+    const k=realm(),r=k.raid,gate=189,end=H-162;
+    const point=(lane,p)=>[210+(lane-1)*(131-55*p*p),end-p*(end-gate)];
+    ctx.drawImage(images.jade,0,0,W,H);
+    rect(0,0,W,H,0,grad(0,H,['#0c1d4a91','#61503340','#2d1126c2']));
+    for(let i=0;i<3;i++){
+      const pts=Array.from({length:17},(_,j)=>point(i,j/16));
+      for(const [c,w] of [['#4735379a',67],['#efd99f',59],[i===r.lane?'#ffc452':'#bc8757',54]])path(pts,c,w);
+      for(let j=0;j<15;j++){
+        const [x,y]=point(i,(j+.5)/16);
+        ellipse(x+Math.sin(j*3.8)*13,y,8,4,'#70442336');
+      }
+    }
+    for(const d of [-1,1])City.building(4,210+d*108,154,81,Math.max(1,k.levels[4]));
+    City.building(0,210,136,130,k.levels[0]);
+    if(r.bolt){
+      const to=point(r.bolt.lane,r.bolt.pos);
+      path([[210,150],to],'#d9531f',5);path([[210,150],to],'#fffab9',2.5);spark(...to,12,gold);
+    }
+    for(const m of r.units){
+      const [x,y]=point(m.lane,m.pos),size=m.id===5?83:m.id===4?67:55;
+      ellipse(x,y+size*.31,size*.39,8,'#25142760');
+      sprite(m.id+6,x,y+(prefs.calm?0:2*Math.sin(76*m.pos)),size,size,m.lane===2);
+      if(m.flash)glow(x,y,33,'#fff595aa');
+      rect(x-22,y-size*.49,44,6,3,'#151832');
+      rect(x-21,y-size*.49+1,42*m.hp/m.max,4,2,r.freeze?'#80edff':'#ff4d46');
+    }
+    if(r.freeze)rect(0,70,W,H-192,0,'#69bdff4d');
+    if(r.flare&&!prefs.calm)for(let j=0;j<17;j++){
+      const x=j*25,y=(H-170)*(1-r.flare/.35)+65+(j%3)*20;
+      path([[x-7,y-46],[x,y]],'#fffba5',3);spark(x,y,9,gold);
+    }
+    if(r.hit&&!prefs.calm)rect(0,0,W,H,0,'#f23c2e53');
+    rect(0,0,W,65,0,grad(0,65,['#183d63','#091329']),gold);
+    button('pauseRaid',12,11,48,40,'II',pause,'dark');
+    heart(89,31,10);label(num(r.hp)+'/'+num(r.cap),142,32,16,white,84);
+    label(tr('موج ','Wave ')+num(Math.max(1,Math.ceil(r.count/8)))+'/'+num(3),239,32,16,gold,94);
+    label(tr('شکار ','Kills ')+num(r.kills),351,32,15,aqua,108);
+    rect(0,H-130,W,130,0,'#07162bf5','#c19a53');
+    for(let i=0;i<3;i++){
+      const x=10+i*136,sel=r.lane===i;
+      hit('lane'+i,x,gate-20,127,H-241,()=>r.lane=i);
+      tile(x,H-121,127,40,sel?'orange':'dark',11);
+      label(name([['چپ','Left'],['مرکز','Center'],['راست','Right']][i]),x+63,H-101,16,white,116);
+      const cd=Math.ceil(r.cool[i]);
+      button('raidSkill'+i,x,H-65,127,48,cd?num(cd)+tr(' ثانیه',' sec'):name([['رگبار','Volley'],['یخبندان','Freeze'],['ترمیم','Repair']][i]),()=>{
+        if(Raid.skill(r,i))Sound.play(i===0?'skill':i===1?'blizzard':'build');
+      },cd?'dark':['red','blue','green'][i],16);
+    }
+  }
   function draw(){
     if(section===0)tree();
     if(section===1)missions();
+    if(section===2)defense();
   }
-  return {menu,draw,back,open,active:()=>section>=0};
+  return {menu,draw,back,open,pause,update,battlefield,live:()=>fighting,active:()=>section>=0};
 })();

@@ -954,7 +954,7 @@ window.goBack=()=>{
 window.backgroundGame=()=>{
   cancelTouch();
   if(page==='battle'){pause();save()}
-  if(page==='kingdom')write('options',prefs);
+  if(page==='kingdom'){Council.pause();write('options',prefs)}
   Sound.sleep();
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)window.backgroundGame();else{last=0;pacing.dirty=true}});
@@ -1032,7 +1032,7 @@ const FrameArt=(()=>{
   function needed(){
     if(page==='battle')return [...combat,Realms[state.level].art];
     if(page==='hall')return [heroLand[heroTab]];
-    if(page==='kingdom')return ['gates','forts','jade','worldmap'];
+    if(page==='kingdom')return ['gates','forts','jade','worldmap','sprites'];
     if(page==='guide'||page==='shop')return units;
     if(page!=='select')return [];
     const keys=['worldmap'];

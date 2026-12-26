@@ -1,6 +1,7 @@
 'use strict';
 // All new progress is nested under the existing kingdom. The save contains only data.
 const Capital=(()=>{
+  const siege=typeof module==='undefined'?Raid:require('./raid.js');
   const branches=[['اقتصاد','Economy'],['دفاع','Defense'],['جادو','Magic'],['قهرمان','Heroes']];
   // Name, effect, required building, icon in the relic atlas.
   const nodes=[
@@ -18,6 +19,7 @@ const Capital=(()=>{
     [['اکتشاف','Explorer'],['پاداش منابع اعزام‌های جدید ۲۵٪ بیشتر است','New expeditions bring 25% more resources'],9,15]
   ];
   function init(k){
+    siege.init(k);
     k.expeditions=(Array.isArray(k.expeditions)?k.expeditions:[]).filter(t=>t&&
       Number.isInteger(t.id)&&routes[t.id]&&Number.isInteger(t.hero)&&t.hero>=0&&t.hero<8&&
       Number.isInteger(t.left)&&t.left>=0&&t.left<=routes[t.id][1]&&Array.isArray(t.loot)&&t.loot.length===3&&
@@ -64,6 +66,7 @@ const Capital=(()=>{
     k.expeditions.push(plan(k,id,hero));return true;
   }
   function advance(k,waves){
+    k.truce=Math.max(0,k.truce-waves);
     for(const t of k.expeditions)t.left=Math.max(0,t.left-waves);
   }
   function finish(p,id){
