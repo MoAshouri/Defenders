@@ -21,7 +21,7 @@ module.exports=async function exerciseCity(tab,tap,wait){
   await tab.evaluate(()=>prefs.kingdom.stock=[4500,1800,480]);
   for(let i=0;i<10;i++){
     await tap('plot'+i);await tap('raise');
-    await tab.waitForFunction(i=>prefs.kingdom.levels[i]===(i?1:2),i);
+    await wait(i=>prefs.kingdom.levels[i]===(i?1:2),i);
     if(i===2){await tap('familyRight');await tap('forge');await tap('temper')}
     if(i===3||i===6)await tap('study');
     if(i===4){await tap('choiceRight');await tap('squad')}

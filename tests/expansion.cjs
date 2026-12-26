@@ -16,7 +16,7 @@ module.exports=async function expansion(tab,tap,wait){
   await tap('back');await tap('select');
   for(let c=6;c<10;c++){
     await tap('chapter'+c);
-    await tab.waitForFunction(c=>chapter===c&&ready&&buttons.some(b=>b.id==='sheet1'),c);
+    await wait(c=>chapter===c&&ready&&buttons.some(b=>b.id==='sheet1'),c);
     for(let j=0;j<5;j++){
       const ok=await tab.evaluate(([c,j])=>chapterIndex(c).slice(4*j,4*j+4)
         .every(i=>buttons.some(b=>b.id==='play'+i)),[c,j]);

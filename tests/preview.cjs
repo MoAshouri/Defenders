@@ -21,10 +21,10 @@ const {chromium} = require('playwright-core');
     const errors=[];
     const page = await browser.newPage({viewport:{width:412,height:892},hasTouch:true,isMobile:true,deviceScaleFactor:1});
     page.on('pageerror',e=>errors.push(String(e)));
-    async function wait(predicate){
+    async function wait(predicate,arg){
       for(let i=0;i<100;i++){
         if(errors.length)throw new Error(errors.join('\\n'));
-        if(await page.evaluate(predicate))return;
+        if(await page.evaluate(predicate,arg))return;
         await page.waitForTimeout(100);
       }
       throw Error('Timed out waiting for '+predicate);
@@ -35,7 +35,7 @@ const {chromium} = require('playwright-core');
     assert(!startup.some(k=>['map','snow','lava','dune','jade','rose','coral','night'].includes(k)));
     console.log('Home available before any battlefield art',startup);
     async function tap(id){
-      await page.waitForFunction(id=>buttons.some(b=>b.id===id),id,{timeout:5000});
+      await wait(id=>buttons.some(b=>b.id===id),id);
       const [x,y]=await page.evaluate(id=>{
         const b=buttons.find(b=>b.id===id);if (!b)throw Error('Missing button '+id);
         const r=canvas.getBoundingClientRect();
@@ -52,7 +52,7 @@ const {chromium} = require('playwright-core');
     await tap('back');await tap('select');
     for(let i=1;i<=5;i++){
       await tap('chapter'+i);
-      await page.waitForFunction(i=>chapter===i&&chapterIndex(i).every(k=>buttons.some(b=>b.id==='play'+k)),i,{timeout:5000});
+      await wait(i=>chapter===i&&chapterIndex(i).every(k=>buttons.some(b=>b.id==='play'+k)),i);
     }
     await tap('atlasZoom');await wait(()=>chart.z>1);
     await tap('chapter0');await tap('gate0');await tap('closeBrief');
