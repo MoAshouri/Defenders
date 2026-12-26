@@ -63,3 +63,30 @@ for(let lvl=1;lvl<=5;lvl++){
     const v=value(town);assert(K.trade(town,i));assert(value(town)<v);
   }
 }
+assert(K.raise(town,8));assert(K.raise(town,9));
+for(let id=0;id<3;id++){
+  town.blessing=id;
+  const b=new Battle(1),s=b.data,g=s.gold;
+  K.apply(town,s);b.launch();
+  assert.equal(s.gold-g,id===0?15:0);
+  assert.equal(s.hero.energy,id===1?10:0);
+  assert.equal(s.winterUntil,id===2?2:undefined);
+  assert.deepEqual(new Battle(1,copy(s)).data.realmBonus,s.realmBonus);
+}
+const profile={active:0,xp:Array(8).fill(0),stars:[3],kingdom:town};
+assert(!K.sail(town,profile,0,0));assert(!K.sail(town,profile,2,0,2));
+assert(K.sail(town,profile,1,2));assert(!K.sail(town,profile,3,1));
+assert(!K.train(town,profile,1));assert(!K.claim(town,profile));
+K.reward(town,4,false);assert.equal(town.trip.left,6);
+const restored=copy(profile);K.init(restored);
+assert.deepEqual(restored.kingdom,town);
+K.reward(town,8,true);
+const hold=town.stock.slice();assert(K.claim(town,profile));
+assert(!K.claim(town,profile));assert.equal(profile.xp[1],100);
+assert.deepEqual(town.stock,hold.map((v,i)=>v+K.cargo(1,2).loot[i]));
+town.stock=[500000,500000,500000];
+for(let i=0;i<10;i++){
+  while(town.levels[i]<5)assert(K.raise(town,i));
+  assert(!K.raise(town,i));
+}
+console.log('All 10 buildings, 5 levels, 27 fusions, 6 trades, 3 blessings and voyage persistence passed');

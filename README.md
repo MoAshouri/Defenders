@@ -5,7 +5,7 @@
   <img alt="Shattered Crown" src="docs/crown.jpg" width="182">
 </div>
 
-# Defenders 3.0.9 • Legends
+# Defenders 3.1.5 • Kingdoms
 
 Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,249 waves
 
@@ -18,6 +18,20 @@ Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,2
 | 3.0.7 | 80 regular enemies and 15 three-phase bosses, including new escort and cleanse behaviors |
 | 3.0.8 | 180 gear combinations across six families, six slots and five qualities |
 | 3.0.9 | Campaign tuning, route variety, save migration, complete stage simulations and touch checks |
+| 3.1.0 | Kingdom map, local town profile and resources from completed waves |
+| 3.1.1 | Citadel level cap, production, Gold Mine and storage |
+| 3.1.2 | Forge crafting and tempering, Academy research for Blizzard and Meteor |
+| 3.1.3 | Barracks gate squads and Hero Hall training for eight champions |
+| 3.1.4 | Element Lab research for all 27 fusions and six Market exchanges |
+| 3.1.5 | Temple blessings, Harbor voyages, migration and bilingual touch tests |
+
+## My Kingdom
+
+Open **My Kingdom** on the home screen. Use **?** for the local guide. Each of ten sites has five levels. The Citadel sets the upgrade ceiling. Gold, stone and crystals are separate from battle coins. Clear waves to earn supplies directly, or collect batches produced every 30 seconds while the town is open. The warehouse limits uncollected batches. No background service or network is required.
+
+Build the Mine and a Barracks to start. Choose a shield or an archer squad, train heroes and spend shards in the Forge. Spells, squad choice, elemental research and blessings are captured on starting a battle. Resuming a saved battle keeps its original effects.
+
+At the Harbor, send a reserve hero on a 3, 6 or 10 wave voyage. Heroes in the active party or a saved battle stay on land. Clear waves, return to the Harbor and claim the cargo and hero XP once. Progress is local and survives an in-place update with the same signing key. Uninstalling clears local progress.
 
 ## Distribution
 
@@ -122,7 +136,7 @@ Keep full health at every keep for three stars or at least 60% for two. Sand Tom
 
 ## Android
 
-Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.0.9 has version code 309. Install over the signed 2.9.9 build to preserve progress. Uninstalling an older test APK is necessary when its certificate differs, and removes local progress. Store updates must use the same release certificate and a higher version code.
+Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.1.5 has version code 315. Install over the signed 3.0.9 build to preserve progress. If Android reports a certificate conflict, keep your existing installation and check the certificate before proceeding. Store updates must use the same release certificate and a higher version code.
 
 SHA-256 of the public certificate
 

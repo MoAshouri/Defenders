@@ -69,7 +69,7 @@ const pacing={
   },
   paint(){
     // Modal backgrounds do not advance. Keep input hit regions while idle.
-    const still=overlay&&overlay!=='brief'?overlay:
+    const still=page==='kingdom'&&City.idle()?'kingdom':overlay&&overlay!=='brief'?overlay:
       page==='battle'&&(state.phase==='lost'||state.phase==='gift')?state.phase:'';
     const changed=this.dirty||!still||this.still!==still||scene!==page||time-sceneTime<.28;
     this.dirty=false;this.still=still;
@@ -78,6 +78,7 @@ const pacing={
 };
 function detail(){return Math.max(0,prefs.quality-pacing.pressure)}
 function resize(){
+  if(page==='kingdom'){cancelTouch();buttons.length=0}
   const w=Math.min(innerWidth,innerHeight/1.61),h=Math.min(innerHeight,w*2.4);
   H=Math.round(W*h/w);pixel=Math.min([1,1.7,3][prefs.quality],(devicePixelRatio||1)*w/W);
   pacing.dirty=true;
@@ -393,7 +394,7 @@ function eventFx(kind,x,y,a,b,c){
     case 'heroHit':effect('ray',x,y,.21,{tx:a,ty:b,id:c,color:Heroes.roster[c][1]});burst(a,b,Heroes.roster[c][1],4);break;
     case 'retreat':burst(x,y,Heroes.roster[a][1],15);break;
     case 'jam':effect('ring',x,y,.26,{r:90,color:'#fa6796'});break;
-    case 'wave':clearChoice();inform(tr('موج ','WAVE ')+num(a),1.1);save();break;
+    case 'wave':if(state.realmBonus?.winter)frost=.62;clearChoice();inform(tr('موج ','WAVE ')+num(a),1.1);save();break;
     case 'lost':case 'won':case 'gift':case 'prep':
       clearChoice();toast='';
       cancelTouch();payout=gainXP(kind);
@@ -953,6 +954,7 @@ window.goBack=()=>{
 window.backgroundGame=()=>{
   cancelTouch();
   if(page==='battle'){pause();save()}
+  if(page==='kingdom')write('options',prefs);
   Sound.sleep();
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)window.backgroundGame();else{last=0;pacing.dirty=true}});

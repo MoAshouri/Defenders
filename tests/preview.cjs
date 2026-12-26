@@ -117,6 +117,7 @@ const {chromium} = require('playwright-core');
     await page.evaluate(()=>{prefs.active=0;write('options',prefs)});
     await require('./marketing.cjs')(page);
     await require('./presentation.cjs')(page);
+    await require('./city.cjs')(page,tap,wait);
     assert.deepEqual(errors,[]);
     console.log('Verified local score, renderer and ten chapters.');
   }finally{

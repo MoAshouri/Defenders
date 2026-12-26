@@ -11,12 +11,18 @@ const City=(()=>{
     else{show(tr('منابع یا شرایط کافی نیست','Requirements not met'));Sound.play('deny')}
   }
   function open(i){
-    site=i;choice=i===4?city().squad:i===5?prefs.active:0;sub=0;expiry=0;
+    site=i;choice=i===4?city().squad:i===5?prefs.active:i===8?city().blessing:0;sub=0;expiry=0;
+    if(i===9)choice=Heroes.roster.findIndex((_,j)=>j!==prefs.active&&j!==saved?.hero?.id);
   }
-  function back(){if(site>=0)open(-1);else page='home'}
+  function back(){if(site>=0){if(raised===site)stamp=time;open(-1)}else{write('options',prefs);page='home'}}
   function tick(dt){
     elapsed+=dt;
-    if(elapsed>=1){elapsed--;if(K.tick(city(),1))write('options',prefs)}
+    if(elapsed>=1){
+      elapsed--;pacing.dirty=true;
+      if(K.tick(city(),1))write('options',prefs);
+    }
+    if(expiry&&time>=expiry){expiry=0;pacing.dirty=true}
+    if(raised>=0&&time-stamp>=1){raised=-1;pacing.dirty=true}
   }
   function gem(i,x,y,r){
     if(i===0){coin(x,y,r);return}
@@ -120,10 +126,16 @@ const City=(()=>{
         path([[-20,-39],[-16,-51],[-12,-25],[-24,-11],[-26,-19]],'#ffbe33');
         ctx.restore()
       }
-      ellipse(0,6,27,24,'#2d2022','#332022',4);
+      for(let j=0;j<7;j++){
+        const a=j*Math.PI/6;
+        ellipse(34*Math.cos(a),8-38*Math.sin(a),10,10,grad(-30,26,['#ead39e','#926748','#4a3839']),'#55361f',1.8);
+      }
+      ellipse(0,6,27,24,grad(-19,27,['#130f1c','#391b13','#d2832d']),'#332022',4);
+      for(const d of [-1,1])path([[d*6,4],[d*19,33]],'#eac877',2);
+      for(let j=0;j<4;j++)path([[-7-j*3,6+j*7],[7+j*3,6+j*7]],'#8a5630',2.5);
       for(const d of [-1,1])path([[d*26,26],[d*23,-12]],'#be783a',7);
       rect(-32,-19,64,10,2,'#9d5423','#e6b369',2);
-      for(let j=0;j<2+n;j++)coin(-31+7*j,21+(j%2)*5,7);
+      for(let j=0;j<2+n;j++)coin(-31+4*j,21+(j%2)*5,7);
       for(let j=0;j<3;j++)coin(26+j*6,25-5*(j%2),7);
       spark(-16,-30,8,'#fffec4');
     }else if(!i)ctx.drawImage(images.gates,256*(Math.max(1,n)-1),256,256,256,-w/2,37-w,w,w);
@@ -139,6 +151,17 @@ const City=(()=>{
         ellipse(a+5,6,5,4,c);rect(a+1,25,9,6,1,'#ad6328');
       }
       for(let j=0;j<3;j++)gem(j,j*19-18,18,6);
+    }
+    if(i===9){
+      const ox=city().trip?.left?9:-29;
+      ctx.save();ctx.translate(ox,3);
+      path([[-25,17],[25,17],[14,32],[-12,32]],'#783c1d');
+      path([[-22,20],[23,20],[16,25],[-17,25]],'#e5a942');
+      path([[0,15],[0,-24]],'#533b31',3);
+      path([[-2,13],[-22,13],[-2,-21]],'#fff8c3');
+      path([[2,11],[24,11],[2,-18]],'#ffb233');
+      path([[3,9],[15,9],[3,-8]],'#ad3428');
+      ellipse(1,33,23,2,'#aff9f9');ctx.restore();
     }
     if(n>=4){spark(-32,-27,8,'#fffca7');spark(21,-44,7,'#fff');}
     if(n===5)star(0,-49,10);
@@ -184,9 +207,14 @@ const City=(()=>{
       if(loot)act(true,tr('محصول به انبار منتقل شد','Supplies collected'));
       else show(tr('یک نوبت تولید صبر کن','Wait for a fresh batch'));
     },k.crates?'green':'dark');
+    if(k.trip){
+      const px=331,py=top+.855*h-Math.min(59,h*.104);
+      rect(px-49,py-12,100,24,9,'#0b2148',gold);
+      label(k.trip.left?num(k.trip.left)+tr(' موج مانده',' waves left'):tr('دریافت جایزه','Claim cargo'),px,py,13,gold,94);
+    }
     if(site>=0)details();
     if(time<expiry){
-      const z=site<0?H-116:H/2-223;
+      const z=site<0?H-116:H/2-303;
       rect(32,z-18,356,36,14,'#061629fc','#f3cc74');
       label(message,210,z,15,gold,334);
     }
@@ -264,10 +292,49 @@ const City=(()=>{
     if(i===5)return tr('آموزش هشت قهرمان با منابع شهر','Train eight heroes with city resources');
     if(i===6)return tr('تقویت ضربهٔ ۲۷ ترکیب عنصری','Boost 27 elemental reactions');
     if(i===7)return tr('مبادله با نرخ بهتر در هر سطح','Exchange resources at better rates each level');
+    if(i===8)return tr('یک موهبت برای شروع نبرد انتخاب کن','Choose one blessing for new battles');
+    if(i===9)return tr('اعزام قهرمان ذخیره برای جمع‌آوری منابع','Send a reserve hero to gather supplies');
     return name(K.names[i]);
   }
   function actions(i,n,y){
     const k=city();
+    if(i===8){
+      const buffs=[[['خزانهٔ خورشید','Sun Treasury'],['سکهٔ آغاز نبرد','Starting coins'],15*n],
+        [['شوق نبرد','Battle Spirit'],['انرژی آغازین قهرمان','Starting hero energy'],10*n],
+        [['یخ ابدی','Permafrost'],['درصد کندی دشمن در آغاز هر موج','% slow at the start of each wave'],25]];
+      const [title,what,amount]=buffs[choice];
+      cycle(y+20,name(title),3);
+      line(y+74,name(what)+'   '+num(amount),gold,17);
+      line(y+110,choice===2?num(1+n)+tr(' ثانیه در هر موج',' seconds per wave'):tr('این موهبت برای نبرد تازه فعال می‌شود','Applies at the start of a fresh battle'));
+      button('bless',67,y+145,286,46,k.blessing===choice?tr('موهبت فعال','Active blessing'):tr('انتخاب موهبت','Select blessing'),()=>{
+        k.blessing=choice;act(true,tr('موهبت انتخاب شد','Blessing selected'))
+      },k.blessing===choice?'dark':'purple',16);
+    }
+    if(i===9){
+      const t=k.trip,route=t?t.route:sub;
+      const {loot,xp}=K.cargo(t?t.rank:n,route);
+      if(t){
+        heroArt(t.hero,92,y+34,65,Heroes.rank(prefs.xp[t.hero]));
+        label(name(Heroes.roster[t.hero][0])+'   •   '+name(K.routes[route][0]),247,y+17,16,white,223);
+        rect(142,y+42,210,10,5,'#051a32');
+        rect(142,y+42,Math.max(1,210*(1-t.left/K.routes[route][1])),10,5,'#6ce1c3');
+        line(y+86,t.left?num(t.left)+tr(' موج دیگر در نبرد تمام کن',' more waves to clear in battle'):tr('کشتی به بندر برگشت','Ship returned to port'),gold);
+        amounts(loot,174,y+119,238);label(num(xp)+tr(' تجربه',' XP'),338,y+119,13,aqua,74);
+        button('claimTrip',63,y+147,294,45,t.left?tr('بازگشت به شهر','Back to town'):tr('دریافت پاداش','Claim cargo'),()=>{
+          if(t.left){back();return}
+          if(K.claim(k,prefs)){open(9);act(true,tr('محموله و تجربه دریافت شد','Cargo and experience claimed'))}
+        },t.left?'blue':'green',16);
+      }else{
+        pickHero(y);
+        cycle(y+86,name(K.routes[route][0])+'   •   '+num(K.routes[route][1])+tr(' موج',' waves'),3,true);
+        amounts(loot,174,y+128,238);label(num(xp)+tr(' تجربه',' XP'),338,y+128,13,aqua,74);
+        const held=choice===prefs.active||choice===saved?.hero?.id;
+        button('sail',59,y+154,302,41,held?tr('قهرمان دیگری انتخاب کن','Choose a reserve hero'):tr('اعزام تا پایان مأموریت','Send until mission ends'),()=>{
+          if(!held)act(K.sail(k,prefs,choice,sub,saved?.hero?.id),tr('کشتی حرکت کرد','Ship departed'));
+        },held?'dark':'green',16);
+      }
+    }
+
     if(i===6){
       const [a,b,title]=Fusions[choice],r=k.research[choice];
       cycle(y+21,name(title),Fusions.length);
@@ -300,7 +367,7 @@ const City=(()=>{
       const points=K.lesson(k,prefs,choice);
       line(y+89,tr('تجربهٔ فعلی  ','Current XP  ')+num(prefs.xp[choice])+tr(' از ۲۹۰۰',' of 2900'),aqua);
       if(points)amounts(K.tuition,210,y+124,238,true);
-      button('lesson',64,y+149,292,44,points?tr('آموزش برای ','Train for ')+num(points)+tr(' تجربه',' XP'):tr('حداکثر سطح قهرمان','Max hero level'),()=>{
+      button('lesson',64,y+149,292,44,points?tr('آموزش برای ','Train for ')+num(points)+tr(' تجربه',' XP'):choice===k.trip?.hero?tr('قهرمان در مأموریت است','Hero at sea'):tr('حداکثر سطح قهرمان','Max hero level'),()=>{
         if(points)act(K.train(k,prefs,choice),tr('آموزش کامل شد','Training complete'));
       },points?'purple':'dark',16);
     }
@@ -309,7 +376,8 @@ const City=(()=>{
       const p=prefs.profile,gear=Treasury.stock(p,sub)[choice];
       const r=K.temperRank(p,sub,choice),cost=K.temperCost(k,r);
       cycle(y+19,name(Treasury.sets[sub]),6,true);
-      cycle(y+70,name(itemNames[choice]),6);
+      cycle(y+70,'',6);
+      label(name(itemNames[choice]),230,y+70,16,white,146);
       relicArt(choice,123,y+69,44);
       line(y+112,tr('تکه‌ها ','Shards ')+num(p.dust)+'   •   '+(r<0?tr('وسیلهٔ قابل تقویت نداری','No gear to temper'):name(qualityNames[r])+' × '+num(gear[r])+'   •   '+tr('بعدی ','Next ')+name(qualityNames[r+1])),r<0?aqua:qualityColors[r]);
       button('forge',39,y+146,153,46,tr('ساخت با ۸ تکه','Craft · 8 shards'),()=>act(Treasury.craft(p,choice,sub),tr('به خزانه اضافه شد','Added to treasury')),p.dust>=8?'blue':'dark',15);
@@ -330,6 +398,6 @@ const City=(()=>{
       line(y+140,i?tr('طلای شهر را برای ساخت و آموزش خرج کن','Spend gold on construction and training'):tr('ارتقا، ظرفیت انبار و تولید سنگ را بیشتر می‌کند','Upgrade to store more batches and produce more stone'));
       line(y+175,num(city().levels.filter(Boolean).length)+tr(' ساختمان از ۱۰ ساختمان ساخته شده',' of 10 buildings complete'),white);
     }
-}
-  return {entry,back,draw,tick,amounts};
+  }
+  return {entry,back,draw,tick,amounts,idle:()=>raised<0||site>=0||prefs.calm};
 })();

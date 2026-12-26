@@ -1,0 +1,31 @@
+# First-run town check on the offline 720x1560 emulator. Build the gold mine.
+tap 360 1060
+for attempt in $(seq 1 12); do
+  snap town
+  if python3 - <<'PY'
+from PIL import Image, ImageStat
+with Image.open('screenshots/town.png') as frame:
+    im = frame.convert('RGB')
+    r,g,b = ImageStat.Stat(im.crop((225, 520, 500, 620))).mean
+    top = ImageStat.Stat(im.crop((180, 15, 510, 82))).mean
+    raise SystemExit(0 if g>110 and g>b*1.25 and top[2]>top[0] else 1)
+PY
+  then break; fi
+  if [ "$attempt" -eq 12 ]; then echo "Town not ready"; exit 1; fi
+  sleep 1
+done
+tap 137 625
+snap mine
+tap 360 774
+snap built-mine
+python3 - <<'PY'
+from PIL import Image, ImageChops, ImageStat
+with Image.open('screenshots/mine.png') as a, Image.open('screenshots/built-mine.png') as b:
+    diff = ImageChops.difference(a.convert('RGB'),b.convert('RGB'))
+    assert sum(ImageStat.Stat(diff.crop((102,740,615,808))).mean)>60, 'Mine construction did not change the action button'
+print('Offline town opened and Gold Mine constructed')
+PY
+adb shell input keyevent 4
+sleep 1
+adb shell input keyevent 4
+sleep 2

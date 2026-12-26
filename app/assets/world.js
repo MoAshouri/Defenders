@@ -470,6 +470,7 @@ class Battle {
     const s=this.data;
     if(s.phase!=='prep')return false;
     s.phase='fight';s.wave++;s.sent=0;s.delay=.14;
+    if(s.realmBonus?.winter)s.winterUntil=s.clock+s.realmBonus.winter;
     s.queue=Story.waves(s,this.realm.chapter,wavePlan(s.level,s.wave));
     s.ambush=(s.secret&&this.realm.chapter===3||s.wave>2&&s.wave!==this.realm.waves&&(s.wave+s.level)%4===0)?Math.floor(s.queue.length*.56):0;
     s.waveTotal=this.remaining();
@@ -851,7 +852,7 @@ class Battle {
       this.spawn(k);
       s.delay=(k===5?1.85:k===1?.57:k===4?1.18:.83)*Math.max(.61,1-s.wave*.019);
     }
-    const pace=Story.pace(s,this.realm.chapter);
+    const pace=Story.pace(s,this.realm.chapter)*(s.clock<s.winterUntil ? .75 : 1);
     for(const m of s.monsters){
       if(m.hp<=0)continue;
       const e=Enemies[m.type];
