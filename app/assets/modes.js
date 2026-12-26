@@ -48,6 +48,10 @@ const Trials=(()=>{
   }
   function apply(s,spec){
     const t=s.trial={...spec};
+    if(t.season!=null){
+      s.gold+=125;
+      if(t.legendary)s.difficulty=2;
+    }
     if(t.id===9){
       s.gold=9999;s.endless=true;t.enemy??=0;t.count??=8;
     }

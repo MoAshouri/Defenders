@@ -39,3 +39,18 @@ assert(S.claim(p,1));S.progress(p,'waves',8);C.init(p);assert.equal(c.active,oth
 assert.equal(S.tier(c.seasons[other]),2);assert(S.select(p,previous));
 assert(c.seasons[previous].skin);assert(!S.claim(p,1));assert(S.select(p,null,today));
 console.log('Four 50-level tracks, permanent entitlement scope, unique rewards and archive persistence passed');
+for(let season=0;season<4;season++){
+  assert(S.select(p,season));const all=[S.products[season]];
+  assert(!S.chapter(p,1,false,[]));assert(!S.chapter(p,0,true,[]));
+  for(let part=0;part<3;part++){
+    for(const premium of [false,true]){
+      const node=S.chapter(p,part,premium,all);
+      assert(node);assert(S.complete(p,node));assert(!S.complete(p,node));
+    }
+  }
+  for(const [i,[key,n]] of S.missions[season].entries()){
+    S.progress(p,key,n);if(!c.seasons[season].claims[i])assert(S.eventGift(p,i));
+  }
+  assert(c.seasons[season].skin);
+}
+console.log('12 season chapters with separate standard and legendary clears passed');

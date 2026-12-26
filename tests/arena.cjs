@@ -37,5 +37,7 @@ module.exports=async function(tab,tap,wait){
   await tap('resumeTrial');await wait(()=>state?.trial?.id===9&&ready);
   await tap('pause');await tap('menu');
   assert.equal(await tab.evaluate(()=>JSON.stringify(saved)),original);
+  await tap('arena');await tap('dropTrial');await tap('no');await tap('dropTrial');await tap('yes');
+  assert(await tab.evaluate(()=>!prefs.arena.save&&!!saved));await tap('back');
   console.log('10 trials, drafting, randomized picks, siege fire, sandbox and separate slot passed');
 };

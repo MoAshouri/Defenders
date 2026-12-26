@@ -1,6 +1,6 @@
 # Royal Store
 
-نسخهٔ مستقیم ۳.۱.۹ را روی ۳.۱.۵ نصب کنید تا پیشرفت قبلی حفظ شود. برای فروش واقعی، کلید عمومی پرداخت همان برنامه را از هر فروشگاه جداگانه بگیرید. این کلید ارتباطی با فایل خصوصی امضای اندروید ندارد. هشت محصول دائمی و غیرمصرفی زیر را با همین شناسه‌ها ثبت کنید. قیمت از فروشگاه خوانده می‌شود.
+نسخهٔ مستقیم ۳.۳.۹ را روی ۳.۱.۹ نصب کنید تا پیشرفت قبلی حفظ شود. برای فروش واقعی، کلید عمومی پرداخت همان برنامه را از هر فروشگاه جداگانه بگیرید. این کلید ارتباطی با فایل خصوصی امضای اندروید ندارد. هشت محصول دائمی و غیرمصرفی زیر را با همین شناسه‌ها ثبت کنید. قیمت از فروشگاه خوانده می‌شود.
 
 | Product ID | عنوان | Effect |
 | --- | --- | --- |
@@ -13,7 +13,7 @@
 | `pass_sun` | جشن آفتاب | Permanent Solstice pass |
 | `pass_moon` | ماه هالووین | Permanent Halloween pass |
 
-The seasonal premium tracks appear in Commander → Season pass. Each product enables only its matching season. The store supplies the localized price.
+The seasonal premium tracks appear in Commander → Season pass. Each product enables the premium rewards and three Legendary story variants for its matching season only. The store supplies the localized price.
 
 ## Build channels
 

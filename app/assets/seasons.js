@@ -48,7 +48,7 @@ const Seasons=(()=>{
     const c=p.command,a=c.seasons[c.active],goal=missions[c.active][i];
     if(!goal||a.claims[i]||!(a.goals[goal[0]]>=goal[1]))return false;
     a.claims[i]=true;p.profile.boxes++;a.xp=Math.min(2940,a.xp+90);
-    if(Object.keys(a.claims).length===4)a.skin=true;
+    if(missions[c.active].every((_,j)=>a.claims[j]))a.skin=true;
     return true;
   }
   function wear(p){
@@ -56,6 +56,37 @@ const Seasons=(()=>{
     if(!c.seasons[c.active].skin)return false;
     c.worn=c.worn===c.active?null:c.active;return true;
   }
-  return {select,missions,eventGift,wear,products,catalog,current,tier,init,progress,gift,claim};
+  // Each chapter is built on a different trial rule and a fixed campaign map.
+  const tales=[
+    [[4,1,'کاروان هدیه را از میان برف عبور بده','Guide the gift wagon through the snow'],
+     [5,2,'دیوار دزدهای فانوس را بشکن','Breach the lantern thieves’ fort'],
+     [1,19,'پنج فرمانروا راه ستاره را بسته‌اند','Five rulers guard the winter star']],
+    [[0,3,'راه باغ سلطنتی را باز کن','Enter the royal garden'],
+     [8,6,'برای دفاع از جوانه‌ها شش برج برگزین','Draft six towers to shield the saplings'],
+     [1,16,'پنج نگهبان زمستان را شکست بده','Break the grip of five winter guards']],
+    [[5,8,'باروی خورشید را ویران کن','Break the sun fortress'],
+     [0,12,'برکت‌های بندر را جمع کن','Gather the blessings of the port'],
+     [8,14,'برای حفاظت از شعله شش برج برگزین','Draft six towers to shield the flame']],
+    [[6,15,'در روشنایی ماه دوام بیاور','Endure the haunted moonlight'],
+     [5,17,'دروازهٔ ارواح را بشکن','Breach the spirit gate'],
+     [1,18,'نفرین پنج فرمانروا را بشکن','End the curse of five rulers']]
+  ];
+  function chapter(p,i,legendary,owned){
+    const index=p.command.active,a=p.command.seasons[index],node=tales[index][i];
+    if(!node||!Number.isInteger(i)||i>(a.story||0))return null;
+    if(legendary&&!owned.includes(products[index]))return null;
+    const [id,level]=node;
+    return {season:index,part:i,legendary,level,id};
+  }
+  function complete(p,t){
+    if(t?.season==null)return false;
+    const a=p.command.seasons[t.season];
+    if(!a||t.part>(a.story||0))return false;
+    const key=(t.legendary?'legend':'tale')+t.part;
+    if(a.claims[key])return false;
+    a.story=Math.max(a.story||0,t.part+1);a.claims[key]=true;
+    a.xp=Math.min(2940,a.xp+(t.legendary?120:60));p.profile.boxes++;return true;
+  }
+  return {chapter,complete,tales,select,missions,eventGift,wear,products,catalog,current,tier,init,progress,gift,claim};
 })();
 if(typeof module!=='undefined')module.exports=Seasons;

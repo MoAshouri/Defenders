@@ -516,7 +516,7 @@ class Battle {
   damage(m,dmg,kind){
     if(m.hp<=0)return;
     const s=this.data;
-    const info=enemyOf(s.level,m.type);
+    const info=m.type===5?Bosses[this.bossID()]:Enemies[m.type];
     if(kind===info.weak)dmg*=1.45;
     if(kind===info.resist)dmg*=.62;
     if(m.guard>0)dmg*=.59;

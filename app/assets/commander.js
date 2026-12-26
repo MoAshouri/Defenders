@@ -46,6 +46,7 @@ const Command=(()=>{
     if(['prep','gift','won'].includes(kind))add(p,'waves',Math.max(0,s.cleared-s.rewardWave));
     if(kind==='lost')add(p,'losses');
     if(kind==='won'){
+      cycle.complete(p,s.trial);
       add(p,'wins');p.command.heroWins[s.hero.id]++;
       if(s.trial)add(p,'trials');
       if(s.hp>=20)add(p,'clean');

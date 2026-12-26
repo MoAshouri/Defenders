@@ -69,7 +69,7 @@ const pacing={
   },
   paint(){
     // Modal backgrounds do not advance. Keep input hit regions while idle.
-    const still=page==='kingdom'&&City.idle()?'kingdom':overlay&&overlay!=='brief'?overlay:
+    const still=page==='court'||page==='arena'?page:page==='kingdom'&&City.idle()?'kingdom':overlay&&overlay!=='brief'?overlay:
       page==='battle'&&(state.phase==='lost'||state.phase==='gift')?state.phase:'';
     const changed=this.dirty||!still||this.still!==still||scene!==page||time-sceneTime<.28;
     this.dirty=false;this.still=still;
@@ -1080,7 +1080,7 @@ const FrameArt=(()=>{
     if(page==='hall')return [heroLand[heroTab]];
     if(page==='kingdom')return ['gates','forts','jade','rose','night','worldmap','sprites'];
     if(page==='shop')return [...units,'gates'];
-    if(page==='guide'||page==='court')return units;
+    if(page==='guide'||page==='court'||page==='arena')return units;
     if(page!=='select')return [];
     const keys=['worldmap'];
     if(chapter>=6)keys.push(...combat,Chapters[chapter][2]);

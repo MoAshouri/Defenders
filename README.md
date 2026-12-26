@@ -5,7 +5,7 @@
   <img alt="Shattered Crown" src="docs/crown.jpg" width="182">
 </div>
 
-# Defenders 3.1.9 • Kingdoms
+# Defenders 3.3.9 • Seasons
 
 Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,249 waves
 
@@ -28,6 +28,34 @@ Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,2
 | 3.1.7 | Six land expeditions, hero specialties and return rewards |
 | 3.1.8 | Three-wave city defense, adaptive raids, separate checkpoints and ceasefires |
 | 3.1.9 | Town design, weather, day and night, capped away production and Royal Court preview |
+| 3.2.0 | Roguelike with seven random powers and independent save slot |
+| 3.2.1 | Five-round Boss Rush drawn from 15 bosses |
+| 3.2.2 | Endless survival with boss intervals and a personal best |
+| 3.2.3 | One-life Hardcore with no shield or health overflow |
+| 3.2.4 | Moving caravan with a separate cargo health bar |
+| 3.2.5 | Siege ammunition and destructible enemy walls |
+| 3.2.6 | Night watch, wraiths and limited visibility |
+| 3.2.7 | Deterministic daily map and featured tower |
+| 3.2.8 | Draft a team of six towers from 18 |
+| 3.2.9 | Sandbox for 100 maps with configurable enemies and no earnings |
+| 3.3.0 | Commander level cap of 100, stats and level rewards |
+| 3.3.1 | Nine portraits, six frames and eight titles |
+| 3.3.2 | 120 ranked achievements in 12 categories |
+| 3.3.3 | Login gifts, daily, weekly and campaign objectives |
+| 3.3.4 | 95 collectible enemy cards and mastery rewards |
+| 3.3.5 | Four seasonal tracks with 50 reward levels each |
+| 3.3.6 | Store-specific permanent premium tracks |
+| 3.3.7 | Seasonal missions with four unique liveries |
+| 3.3.8 | Calendar selection and offline seasonal archive |
+| 3.3.9 | Twelve seasonal chapters, Legendary variants, UX fixes and integration tests |
+
+## Trials and seasons
+
+Tap Trials beside My Kingdom. Campaign, trial and city defense each have a separate save slot. A new trial requires confirmation before replacing an unfinished trial. Use Clear on the trial screen to release that slot and its hero. Only normal campaign play earns campaign stars. The Sandbox has unlimited funds and does not grant rewards, unlock cards or affect progress.
+
+Open Profile for level rewards, identity, combat stats, milestones, missions, the bestiary and seasons. Existing XP, stars and available lifetime wave and victory totals carry over. New counters begin with this update. Calendar tasks use the device date and weekly missions roll over on Monday. Seven collected login gifts earn a double chest on day seven. Each bestiary card unlocks on the first defeat.
+
+Calendar mode follows the season at launch or resume. Select a different season in All seasons to keep it active across restarts. Each wave earns 10 season XP, a boss adds 10 and a victory adds 40. Each tier above the first requires 60 XP. Finish four festival missions for a gate and tower livery. Each festival has three normal story battles. The corresponding store pass adds its permanent premium track and Legendary replays. The direct build offers free tracks, normal stories and previews only. All data is local to this installation.
 
 ## My Kingdom
 
@@ -146,7 +174,7 @@ Keep full health at every keep for three stars or at least 60% for two. Sand Tom
 
 ## Android
 
-Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.1.9 has version code 319. Install over the signed 3.1.5 build to preserve progress. If Android reports a certificate conflict, keep your existing installation and check the certificate before proceeding. Store updates must use the same release certificate and a higher version code.
+Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.3.9 has version code 339. Install over the signed 3.1.9 build to preserve progress. If Android reports a certificate conflict, keep your existing installation and check the certificate before proceeding. Store updates must use the same release certificate and a higher version code.
 
 SHA-256 of the public certificate
 

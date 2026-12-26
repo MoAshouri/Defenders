@@ -16,7 +16,7 @@ const Court=(()=>{
     if(key==='album')cardChoice=0;
     section=key;sheet=0;page='court';overlay='';cancelTouch();
   }
-  function back(){if(section==='main')page='home';else open()}
+  function back(){if(section==='main')page='home';else if(section==='story')open('festival');else open()}
   function entry(y){
     button('commander',329,y,84,46,tr('فرمانده','Profile'),()=>open(),'purple',15);
     if(C.level(prefs)>realm().pay)star(404,y+2,10);
@@ -160,7 +160,7 @@ const Court=(()=>{
     const c=realm(),a=c.seasons[c.active],[title,,color,icon]=Seasons.catalog[c.active];
     const l=Seasons.tier(a);
     rect(15,92,390,112,15,grad(92,203,['#23355b','#0b142d']),color,1.5);
-    glow(70,145,60,color+'66');relicArt(icon,67,146,77);
+    glow(70,145,60,color+'66');relicArt(icon,67,146,77);crest(c.active,91,167,32);
     label(name(title),248,119,19,color,252);
     label(tr('سطح  ','Level  ')+num(l)+' / '+num(50)+'   •   '+num(a.xp)+tr(' تجربه',' XP'),248,151,15,white,254);
     rect(122,176,247,9,5,navy);
@@ -203,7 +203,8 @@ const Court=(()=>{
       row(i,icon,name(C.fields[key]),a.goals[key]||0,count,tr('صندوق','Chest'),a.claims[i],()=>Seasons.eventGift(prefs,i),264+i*h,h);
     });
     const status=a.skin?(c.worn===c.active?tr('حذف ظاهر فصلی','Remove livery'):tr('استفاده از ظاهر فصلی','Equip livery')):tr('برای ظاهر فصلی، هر چهار مأموریت را بگیر','Claim all four missions for the seasonal livery');
-    button('livery',20,H-101,380,44,status,()=>{if(a.skin)keep(Seasons.wear(prefs))},a.skin?'green':'dark',15);
+    button('livery',16,H-101,223,44,a.skin?status:tr('ظاهر ویژه با ۴ مأموریت','Livery after 4 quests'),()=>{if(a.skin)keep(Seasons.wear(prefs))},a.skin?'green':'dark',14);
+    button('seasonStory',247,H-101,157,44,tr('داستان فصل','Season story'),()=>open('story'),'purple',15);
     label(tr('این ظاهر روی دروازه‌ها و برج‌های نبرد دیده می‌شود','Applies to gates and towers in battle'),210,H-27,14,aqua,378);
   }
   function crest(i,x,y,w){
@@ -246,9 +247,29 @@ const Court=(()=>{
     label(tr('با تغییر فصل، جوایز و پیشرفت قبلی حفظ می‌شوند','Switching keeps all earned rewards and progress'),210,H-70,14,aqua,366);
     label(tr('تنها فصل فعال تجربه می‌گیرد','Only the active season earns XP'),210,H-37,14,white,356);
   }
+  function story(){
+    const c=realm(),a=ribbon(),h=(H-310)/3;
+    Seasons.tales[c.active].forEach(([id,index,fa,en],i)=>{
+      const y=220+i*h,open=i<=(a.story||0);
+      rect(16,y,388,h-8,13,'#0a2137ef',open?'#7ab6cc':'#405372');
+      label(tr(fa,en),210,y+19,16,white,354);
+      label(name(Trials.modes[id][0])+'   •   '+name(Realms[index].name),210,y+46,14,aqua,350);
+      for(const legend of [false,true]){
+        const node=Seasons.chapter(prefs,i,legend,market.owned);
+        const got=a.claims[(legend?'legend':'tale')+i];
+        const text=!open?tr('قفل','Locked'):!node?tr('نیاز به مسیر ویژه','Premium only'):legend?tr('افسانه‌ای','Legendary'):tr('عادی','Normal');
+        button((legend?'legend':'tale')+i,27+legend*187,y+(h+12)/2,179,41,(got?'★  ':'')+text,()=>{
+          if(node)Arena.tale(node);else if(open)Court.open('pass');
+        },node?(legend?'purple':'green'):'dark',15);
+      }
+    });
+    label(tr('اولین برد هر بخش یک صندوق دارد','First clear of each chapter awards a chest'),210,H-65,15,gold,375);
+    label(tr('عادی ۶۰   •   افسانه‌ای ۱۲۰ تجربهٔ فصل','Normal +60   •   Legendary +120 season XP'),210,H-34,14,aqua,367);
+  }
   function view(){
-    sceneBase(section==='main'?tr('فرمانده','COMMANDER'):name(entries.find(r=>r[0]===section)[1]),back);
+    sceneBase(section==='main'?tr('فرمانده','COMMANDER'):section==='story'?tr('داستان فصل','Season story'):name(entries.find(r=>r[0]===section)[1]),back);
     if(section==='main')main();
+    if(section==='story')story();
     if(section==='archive')archive();
     if(section==='festival')festival();
     if(section==='pass')pass();
