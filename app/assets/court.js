@@ -9,6 +9,7 @@ const Court=(()=>{
     ['journal',['مأموریت‌ها','Missions'],13,'#acffc5'],
     ['album',['کارت‌های دشمن','Bestiary'],8,'#d3b9ff'],
     ['pass',['مسیر فصل','Season pass'],6,'#9bffdb'],
+    ['festival',['رویداد فصل','Festival'],14,'#fdc9cf'],
   ];
   function open(key='main'){
     if(key==='album')cardChoice=0;
@@ -194,9 +195,44 @@ const Court=(()=>{
       if(buy&&market.status==='ready'){market.status='loading';window.DefendersMarket.purchase(sku)}
     },buy?'orange':'dark',15);
   }
+  function festival(){
+    const c=realm(),a=ribbon(),h=(H-380)/4;
+    label(tr('هر مأموریت یک صندوق و ۹۰ تجربهٔ فصل می‌دهد','Each mission awards one chest and 90 season XP'),210,236,15,aqua,362);
+    Seasons.missions[c.active].forEach(([key,count,icon],i)=>{
+      row(i,icon,name(C.fields[key]),a.goals[key]||0,count,tr('صندوق','Chest'),a.claims[i],()=>Seasons.eventGift(prefs,i),264+i*h,h);
+    });
+    const status=a.skin?(c.worn===c.active?tr('حذف ظاهر فصلی','Remove livery'):tr('استفاده از ظاهر فصلی','Equip livery')):tr('برای ظاهر فصلی، هر چهار مأموریت را بگیر','Claim all four missions for the seasonal livery');
+    button('livery',20,H-101,380,44,status,()=>{if(a.skin)keep(Seasons.wear(prefs))},a.skin?'green':'dark',15);
+    label(tr('این ظاهر روی دروازه‌ها و برج‌های نبرد دیده می‌شود','Applies to gates and towers in battle'),210,H-27,14,aqua,378);
+  }
+  function crest(i,x,y,w){
+    const col=Seasons.catalog[i][2];
+    ctx.save();ctx.translate(x,y);ctx.scale(w/42,w/42);
+    path([[-16,-16],[16,-16],[15,7],[0,20],[-15,7]],['#194386','#941954','#a94814','#452663'][i]);
+    path([[-16,-16],[16,-16],[15,7],[0,20],[-15,7],[-16,-16]],col,2);
+    if(!i){
+      for(let j=0;j<6;j++){ctx.rotate(TAU/6);path([[0,0],[0,12]],white,2);path([[-4,6],[0,9],[4,6]],col,1.5)}
+    }else if(i===1){
+      for(let j=0;j<5;j++){ctx.rotate(TAU/5);ellipse(0,7,4,5,col)}ellipse(0,0,4,4,gold);
+    }else if(i===2){
+      for(let j=0;j<8;j++){ctx.rotate(TAU/8);path([[0,7],[0,12]],gold,2)}ellipse(0,0,6,6,col);
+    }else{
+      ellipse(0,0,11,10,'#ff8c31');rect(-2,-14,4,6,1,'#99d442');
+      for(const d of [-1,1])path([[3*d,0],[8*d,-5],[8*d,1]],navy);
+      path([[-5,4],[0,6],[5,4]],navy,2);
+    }
+    ctx.restore();
+  }
+  function livery(){
+    const i=realm().worn;
+    if(i==null||!realm().seasons[i]?.skin)return;
+    for(const [x,y] of battle.realm.keeps)crest(i,X(x)-26,Y(y)-29,32);
+    for(const t of state.towers)if(t)crest(i,X(t.x)+12,Y(t.y)-9,17);
+  }
   function view(){
     sceneBase(section==='main'?tr('فرمانده','COMMANDER'):name(entries.find(r=>r[0]===section)[1]),back);
     if(section==='main')main();
+    if(section==='festival')festival();
     if(section==='pass')pass();
     if(section==='album')album();
     if(section==='journal')journal();
@@ -204,5 +240,5 @@ const Court=(()=>{
     if(section==='stats')stats();
     if(section==='portrait')portrait();
   }
-  return {view,entry,back,open};
+  return {livery,view,entry,back,open};
 })();

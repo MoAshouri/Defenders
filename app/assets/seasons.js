@@ -17,6 +17,7 @@ const Seasons=(()=>{
   const tier=a=>Math.min(50,1+Math.floor(a.xp/60));
   function progress(p,key,n){
     const c=p.command,a=c.seasons[c.active];
+    if(missions[c.active].some(([target])=>target===key))a.goals[key]=(a.goals[key]||0)+n;
     const amount={waves:10,wins:40,bosses:10}[key]||0;
     a.xp=Math.min(2940,a.xp+n*amount);
   }
@@ -32,6 +33,24 @@ const Seasons=(()=>{
     const [kind,n]=gift(level,premium);
     p.profile[kind]+=n;claimed[level]=true;return true;
   }
-  return {products,catalog,current,tier,init,progress,gift,claim};
+  const missions=[
+    [['waves',12,4],['spells',10,10],['kills',250,0],['bosses',3,8]],
+    [['build',20,9],['upgrade',12,2],['fusion',15,11],['wins',4,10]],
+    [['kills',200,0],['ultimate',4,5],['trials',2,6],['clean',2,15]],
+    [['trap',5,13],['evolve',3,3],['bosses',4,8],['wins',5,10]]
+  ];
+  function eventGift(p,i){
+    const c=p.command,a=c.seasons[c.active],goal=missions[c.active][i];
+    if(!goal||a.claims[i]||!(a.goals[goal[0]]>=goal[1]))return false;
+    a.claims[i]=true;p.profile.boxes++;a.xp=Math.min(2940,a.xp+90);
+    if(Object.keys(a.claims).length===4)a.skin=true;
+    return true;
+  }
+  function wear(p){
+    const c=p.command;
+    if(!c.seasons[c.active].skin)return false;
+    c.worn=c.worn===c.active?null:c.active;return true;
+  }
+  return {missions,eventGift,wear,products,catalog,current,tier,init,progress,gift,claim};
 })();
 if(typeof module!=='undefined')module.exports=Seasons;

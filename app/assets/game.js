@@ -604,6 +604,7 @@ function field(){
     else tower(item.unit,item.slot);
     item.unit=null;
   }
+  Court.livery();
   if(s.trial)Arena.field();
   for(const b of s.bolts)projectile(b);
   drawEffects();

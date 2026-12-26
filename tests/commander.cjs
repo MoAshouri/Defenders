@@ -28,3 +28,8 @@ assert(S.claim(p,1));assert(!S.claim(p,1));assert(!S.claim(p,50));
 S.progress(p,'waves',500);assert.equal(S.tier(c.seasons[c.active]),50);assert(S.claim(p,50));
 const sku=S.products[c.active];assert(!S.claim(p,1,true,[]));assert(!S.claim(p,1,true,['pass_unknown']));
 assert(S.claim(p,1,true,[sku]));assert(!S.claim(p,1,true,[sku]));assert(!S.claim(p,51,true,[sku]));
+c.seasons[c.active].goals={};assert(!S.wear(p));assert(!S.eventGift(p,0));
+for(const [i,[key,goal]] of S.missions[c.active].entries()){
+  S.progress(p,key,goal);assert(S.eventGift(p,i));assert(!S.eventGift(p,i));
+}
+assert(S.wear(p));assert.equal(c.worn,c.active);assert(S.wear(p));
