@@ -22,3 +22,15 @@ const first=K.yieldOf(town);assert(K.raise(town,1));assert(K.yieldOf(town)[0]>fi
 assert.equal(K.gate(town,1),'castle');
 for(let i=1;i<K.limit;i++){assert(K.raise(town,0));assert(K.raise(town,1))}
 assert(!K.raise(town,0));assert(!K.raise(town,1));
+const T=require('../app/assets/rewards.js'),{Battle}=require('../app/assets/world.js');
+const p=T.init(old);
+assert(K.raise(town,2));assert(T.craft(p,3,2));
+assert(K.temper(town,p,2,3));assert.equal(p.worn[3],1);assert.equal(p.family[3],2);
+assert(!K.temper(town,p,2,3));assert.equal(T.stock(p,2)[3][0],0);
+assert(K.raise(town,3));assert(K.study(town,0));assert(!K.study(town,0));
+const battle=new Battle(0);K.apply(town,battle.data);assert(K.study(town,1));
+assert.deepEqual(battle.data.realmBonus.magic,[1,0]);battle.launch();
+const target=battle.spawn(4);assert(battle.spell(0));assert.equal(target.frozen,4.3);
+assert.equal(battle.data.spells[0],22);
+const again=new Battle(0,copy(battle.data));
+assert.deepEqual(again.data.realmBonus,battle.data.realmBonus);

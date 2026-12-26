@@ -226,12 +226,47 @@ const City=(()=>{
       button('leavePlot',72,y+463,276,47,tr('بازگشت به شهر','Return to town'),back,'blue');
     }
   }
+  function cycle(y,title,count,second=false){
+    const move=d=>{if(second)sub=(sub+d+count)%count;else choice=(choice+d+count)%count;expiry=0};
+    const prefix=second?'family':'choice';
+    button(prefix+'Left',46,y-20,46,38,'‹',()=>move(-1),'dark');
+    button(prefix+'Right',328,y-20,46,38,'›',()=>move(1),'dark');
+    line(y,title,white,17);
+  }
+  function study(y,r,start){
+    const can=r<lv(site);
+    if(can)amounts(K.studyCost(r),210,y+127,258,true);
+    button('study',75,y+151,270,42,can?tr('پژوهش','Research'):r===5?tr('بالاترین سطح','Max level'):tr('ابتدا ساختمان را ارتقا بده','Upgrade building first'),()=>{
+      if(can)act(start(),tr('پژوهش کامل شد','Research complete'));
+    },can?'purple':'dark',16);
+  }
   function description(i,n){
     if(i===0)return tr('ظرفیت تولید  ','Batch capacity  ')+num(K.capacity(city()))+tr(' محموله',' batches');
     if(i===1)return n?tr('طلای هر موج  ','Gold per wave  ')+num(14+3*n):tr('تولید بیشتر طلا در شهر و میدان نبرد','Boost gold in town and on the battlefield');
+    if(i===2)return tr('ساخت و تقویت تجهیزات در شش مجموعه','Craft and temper gear across six families');
+    if(i===3)return tr('پژوهش در جادوی یخبندان و شهاب','Study Blizzard and Meteor');
     return name(K.names[i]);
   }
   function actions(i,n,y){
+    const k=city();
+    if(i===2){
+      const p=prefs.profile,gear=Treasury.stock(p,sub)[choice];
+      const r=K.temperRank(p,sub,choice),cost=K.temperCost(k,r);
+      cycle(y+19,name(Treasury.sets[sub]),6,true);
+      cycle(y+70,name(itemNames[choice]),6);
+      relicArt(choice,123,y+69,44);
+      line(y+112,tr('تکه‌ها ','Shards ')+num(p.dust)+'   •   '+(r<0?tr('وسیلهٔ قابل تقویت نداری','No gear to temper'):name(qualityNames[r])+' × '+num(gear[r])+'   •   '+tr('بعدی ','Next ')+name(qualityNames[r+1])),r<0?aqua:qualityColors[r]);
+      button('forge',39,y+146,153,46,tr('ساخت با ۸ تکه','Craft · 8 shards'),()=>act(Treasury.craft(p,choice,sub),tr('به خزانه اضافه شد','Added to treasury')),p.dust>=8?'blue':'dark',15);
+      button('temper',201,y+146,180,46,cost?tr('تقویت','Temper')+'   '+num(cost[0])+tr(' طلا',' gold')+'   '+num(cost[2])+tr(' بلور',' gems'):r>=0?tr('آهنگری را ارتقا بده','Upgrade forge'):tr('تجهیزات بساز','Craft gear first'),()=>act(K.temper(k,p,sub,choice),tr('کیفیت تجهیزات بهتر شد','Equipment upgraded')),cost?'orange':'dark',14);
+    }
+    if(i===3){
+      cycle(y+22,choice?tr('شهاب','Meteor'):tr('یخبندان','Blizzard'),2);
+      const r=k.magic[choice];
+      line(y+68,tr('سطح جادو  ','Spell level  ')+num(r)+tr(' از ۵',' of 5'),gold,17);
+      line(y+99,choice?tr('هر سطح، ۵٪ آسیب بیشتر و ۱ ثانیه بازیابی سریع‌تر','Each level adds 5% damage and cuts cooldown by 1s'):tr('هر سطح، ۰٫۳ ثانیه انجماد بیشتر و ۱ ثانیه بازیابی سریع‌تر','Each level adds 0.3s of frost and cuts cooldown by 1s'));
+      study(y,r,()=>K.study(k,choice));
+    }
+
     if(i<2){
       line(y+17,tr('تولید هر ۳۰ ثانیه در شهر','Output every 30 seconds in town'),gold,17);
       amounts(K.yieldOf(city()),210,y+57,300);

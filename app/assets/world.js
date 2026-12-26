@@ -521,13 +521,14 @@ class Battle {
   }
   spell(i,x,y){
     const s=this.data;if(s.phase!=='fight'||s.spells[i]>0||!s.monsters.length)return false;
+    const rank=s.realmBonus?.magic?.[i]||0;
     if(i===0){
-      s.spells[0]=23;
-      for(const m of s.monsters)m.frozen=m.type===5?2.1:4;
+      s.spells[0]=23-rank;
+      for(const m of s.monsters)m.frozen=(m.type===5?2.1:4)+.3*rank;
       this.emit('blizzard',0,0);
     }else if(i===1&&Number.isFinite(x+y)){
-      s.spells[1]=18;
-      for(const m of s.monsters)if(gap({x,y},m)<224**2)this.damage(m,145+30*s.wave+m.max*(m.type===5?.08:.19),-1);
+      s.spells[1]=18-rank;
+      for(const m of s.monsters)if(gap({x,y},m)<224**2)this.damage(m,(145+30*s.wave+m.max*(m.type===5?.08:.19))*(1+.05*rank),-1);
       this.emit('meteor',x,y);
     }else return false;
     return true;

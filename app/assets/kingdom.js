@@ -2,13 +2,14 @@
 // Persistent currency is independent of a battle's tower budget.
 // Supply and progression use active play only, never the device clock.
 const Kingdom=(()=>{
+  const items=typeof module==='undefined'?Treasury:require('./rewards.js');
   const names=[
     ['قلعهٔ مرکزی','Citadel'],['معدن طلا','Gold Mine'],['آهنگری','Forge'],
     ['آکادمی جادو','Academy'],['سربازخانه','Barracks'],['تالار قهرمانان','Hero Hall'],
     ['آزمایشگاه عناصر','Element Lab'],['بازار','Market'],['معبد','Temple'],['بندر','Harbor']
   ];
   const goods=[['طلا','Gold'],['سنگ','Stone'],['بلور','Crystal']];
-  const limit=5,available=2;
+  const limit=5,available=4;
   const int=(x,max=9999999)=>Number.isSafeInteger(x)?Math.max(0,Math.min(x,max)):0;
   function init(p){
     const k=p.kingdom??={};
@@ -17,6 +18,7 @@ const Kingdom=(()=>{
     k.stock=goods.map((_,i)=>int(k.stock?.[i]??starter[i]));
     k.levels=names.map((_,i)=>Math.max(i===0?1:0,int(k.levels?.[i],limit)));
     k.crates=int(k.crates??2,capacity(k));k.seconds=int(k.seconds,29);
+    k.magic=[0,1].map(i=>int(k.magic?.[i],k.levels[3]));
     return k;
   }
   const capacity=k=>3+2*k.levels[0];
@@ -58,6 +60,32 @@ const Kingdom=(()=>{
     if(gate(k,i)||!pay(k,price(k,i)))return false;
     k.levels[i]++;return true;
   }
-  return {init,names,goods,available,limit,price,gate,raise,tick,capacity,collect,yieldOf,reward};
+  function temperRank(p,set,slot){
+    const gear=items.stock(p,set)?.[slot];
+    if(gear)for(let r=3;r>=0;r--)if(gear[r]>0)return r;
+    return -1;
+  }
+  function temperCost(k,r){
+    if(r<0||r>=4||r>=k.levels[2])return null;
+    return [(r+1)**2*(60-5*k.levels[2]),0,4*(r+1)**2];
+  }
+  function temper(k,p,set,slot){
+    const r=temperRank(p,set,slot);
+    if(!pay(k,temperCost(k,r)))return false;
+    const gear=items.stock(p,set)[slot];
+    gear[r]--;gear[r+1]++;
+    if(p.worn[slot]<r+1)items.equip(p,slot,r+1,set);
+    return true;
+  }
+  const studyCost=r=>[40+20*r,0,5*(r+1)];
+  function study(k,id){
+    if(![0,1].includes(id)||k.magic[id]>=k.levels[3]||!pay(k,studyCost(k.magic[id])))return false;
+    k.magic[id]++;return true;
+  }
+  // Capture benefits once, leaving restored or already running battles unchanged.
+  function apply(k,s){
+    s.realmBonus={magic:k.magic.slice()};
+  }
+  return {temperRank,temperCost,temper,studyCost,study,apply,init,names,goods,available,limit,price,gate,raise,tick,capacity,collect,yieldOf,reward};
 })();
 if(typeof module!=='undefined')module.exports=Kingdom;

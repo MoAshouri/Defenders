@@ -308,7 +308,7 @@ let victoryAt=0,payout=null;
 function start(level,data=null,difficulty=prefs.difficulty,secret=false){
   cancelTouch();zoom(1);acc=0;bank=0;introUntil=0;
   battle=new Battle(level,data,eventFx);state=battle.data;if(!data){
-    equipHero(state);Chronicle.apply(battle,difficulty,secret);
+    equipHero(state);Chronicle.apply(battle,difficulty,secret);Kingdom.apply(prefs.kingdom,state);
   }
   prefs.discovered[level]=true;
   page='battle';overlay='';speed=1;fx.length=0;shake=flash=frost=0;toast='';clearChoice();
