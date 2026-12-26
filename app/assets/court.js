@@ -166,20 +166,33 @@ const Court=(()=>{
     return a;
   }
   function pass(){
-    const a=ribbon();
+    const a=ribbon(),sku=Seasons.products[realm().active],owned=market.owned.includes(sku);
+    label(tr('رایگان','Free'),151,258,15,'#94ffd3');
+    label(tr('ویژه','Premium'),318,258,15,'#e8aaff');
     label(tr('موج ۱۰   •   غول ۱۰   •   پیروزی ۴۰ تجربه','Wave +10   •   Boss +10   •   Win +40 XP'),210,227,15,aqua,367);
     const h=(H-396)/5;
     for(let i=0;i<5;i++){
       const n=sheet*5+i+1,y=278+i*h,can=n<=Seasons.tier(a);
       rect(15,y,390,h-6,12,can?'#1e4263':'#0a1a33','#46638a');
       ellipse(45,y+h/2-3,18,18,navy,can?gold:'#536986');label(num(n),45,y+h/2-2,16,can?gold:white);
-      const [kind,count]=Seasons.gift(n,false);
-      relicArt(kind==='boxes'?6:8,111,y+h/2-3,46);label(num(count),154,y+h/2-3,17,gold);
-      button('free'+n,204,y+(h-46)/2,183,39,a.free[n]?tr('گرفتی','Claimed'):can?tr('دریافت','Claim'):tr('قفل','Locked'),()=>{
-        if(can&&!a.free[n])keep(Seasons.claim(prefs,n));
-      },can&&!a.free[n]?'green':'dark',14);
+      for(const premium of [false,true]){
+        const [kind,count]=Seasons.gift(n,premium),x=premium?237:73;
+        const done=(premium?a.special:a.free)[n],available=can&&(!premium||owned);
+        relicArt(kind==='boxes'?6:8,x+16,y+h/2-3,37);
+        label(num(count),x+44,y+h/2-2,15,gold,26);
+        button((premium?'plus':'free')+n,x+61,y+(h-46)/2,91,39,done?tr('گرفتی','Claimed'):available?tr('دریافت','Claim'):tr('قفل','Locked'),()=>{
+          if(available&&!done)keep(Seasons.claim(prefs,n,premium,market.owned));
+        },available&&!done?(premium?'purple':'green'):'dark',14);
+      }
     }
     arrows(H-111,10);
+    const price=market.status==='ready'&&market.prices[sku],buy=price&&!owned&&window.DefendersMarket;
+    const txt=owned?tr('مسیر ویژهٔ این فصل فعال است','This season’s premium track is active'):buy?
+      tr('خرید دائمی این فصل   ','Unlock this season permanently   ')+price:
+      tr('پیش‌نمایش   •   خرید در دسترس نیست','Preview   •   Purchases unavailable');
+    button('premium',32,H-58,356,40,txt,()=>{
+      if(buy&&market.status==='ready'){market.status='loading';window.DefendersMarket.purchase(sku)}
+    },buy?'orange':'dark',15);
   }
   function view(){
     sceneBase(section==='main'?tr('فرمانده','COMMANDER'):name(entries.find(r=>r[0]===section)[1]),back);

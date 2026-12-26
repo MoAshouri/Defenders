@@ -7,6 +7,7 @@ const Seasons=(()=>{
     [['جشن آفتاب','Solstice'],'dune','#ffdf8a',7],
     [['ماه هالووین','Halloween Moon'],'night','#e6aaff',8]
   ];
+  const products=['pass_yule','pass_nowruz','pass_sun','pass_moon'];
   const current=d=>Math.floor(((d.getMonth()+1)%12)/3);
   function init(p,date=new Date()){
     const c=p.command;
@@ -25,12 +26,12 @@ const Seasons=(()=>{
   function claim(p,level,premium=false,owned=[]){
     const c=p.command,a=c.seasons[c.active];
     if(!Number.isInteger(level)||level<1||level>tier(a))return false;
-    if(premium)return false;
+    if(premium&&!owned.includes(products[c.active]))return false;
     const claimed=premium?a.special:a.free;
     if(claimed[level])return false;
     const [kind,n]=gift(level,premium);
     p.profile[kind]+=n;claimed[level]=true;return true;
   }
-  return {catalog,current,tier,init,progress,gift,claim};
+  return {products,catalog,current,tier,init,progress,gift,claim};
 })();
 if(typeof module!=='undefined')module.exports=Seasons;

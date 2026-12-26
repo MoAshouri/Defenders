@@ -20,7 +20,8 @@ import org.json.*;
 // A live purchase and a restore both go through a full signature-checked inventory.
 final class Market {
     private static final int CHECKOUT = 3071;
-    private static final String[] ITEMS = {"founders_banner","aurora_heroes","ember_towers","royal_court"};
+    private static final String[] ITEMS = {"founders_banner","aurora_heroes","ember_towers","royal_court",
+        "pass_yule","pass_nowruz","pass_sun","pass_moon"};
     private final Activity activity;
     private final WebView view;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();

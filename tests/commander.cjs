@@ -26,3 +26,5 @@ const S=require('../app/assets/seasons.js');
 assert.deepEqual([11,0,1,2,3,4,5,6,7,8,9,10].map(m=>S.current(new Date(2026,m,15))),[0,0,0,1,1,1,2,2,2,3,3,3]);
 assert(S.claim(p,1));assert(!S.claim(p,1));assert(!S.claim(p,50));
 S.progress(p,'waves',500);assert.equal(S.tier(c.seasons[c.active]),50);assert(S.claim(p,50));
+const sku=S.products[c.active];assert(!S.claim(p,1,true,[]));assert(!S.claim(p,1,true,['pass_unknown']));
+assert(S.claim(p,1,true,[sku]));assert(!S.claim(p,1,true,[sku]));assert(!S.claim(p,51,true,[sku]));

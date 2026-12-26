@@ -63,9 +63,9 @@ function shopView(){
     else market.original=!market.original;
   },owned?'green':buy?'orange':'blue',19);
   if(window.DefendersMarket)button('restore',89,H-101,242,42,tr('بازیابی خریدها','Restore purchases'),()=>window.DefendersMarket.restore(),'blue',16);
-  else label(tr('خرید در نسخهٔ مستقیم غیرفعال است','Purchases are disabled in this direct build'),210,H-81,15,aqua,384);
+  else button('seePass',40,H-101,340,43,tr('نمایش فصل‌ها   •   خرید غیرفعال است','View seasons   •   Purchases disabled'),()=>Court.open('pass'),'dark',15);
   const states={direct:tr('بدون پرداخت می‌توانی بازی کنی','All stages are free to play'),loading:tr('در حال اتصال…','Connecting…'),
-    ready:tr('محصولات خریداری‌شده  ','Owned  ')+num(market.owned.length)+' / '+num(products.length),
+    ready:tr('محصولات خریداری‌شده  ','Owned  ')+num(market.owned.length)+' / '+num(products.length+Seasons.products.length),
     unavailable:tr('اتصال به فروشگاه برقرار نشد','Store unavailable')};
   label(states[market.status],210,H-30,15,gold,356);
 }

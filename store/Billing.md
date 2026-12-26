@@ -1,6 +1,6 @@
 # Royal Store
 
-نسخهٔ مستقیم ۳.۱.۹ را روی ۳.۱.۵ نصب کنید تا پیشرفت قبلی حفظ شود. برای فروش واقعی، کلید عمومی پرداخت همان برنامه را از هر فروشگاه جداگانه بگیرید. این کلید ارتباطی با فایل خصوصی امضای اندروید ندارد. چهار محصول دائمی و غیرمصرفی زیر را با همین شناسه‌ها ثبت کنید. قیمت از فروشگاه خوانده می‌شود.
+نسخهٔ مستقیم ۳.۱.۹ را روی ۳.۱.۵ نصب کنید تا پیشرفت قبلی حفظ شود. برای فروش واقعی، کلید عمومی پرداخت همان برنامه را از هر فروشگاه جداگانه بگیرید. این کلید ارتباطی با فایل خصوصی امضای اندروید ندارد. هشت محصول دائمی و غیرمصرفی زیر را با همین شناسه‌ها ثبت کنید. قیمت از فروشگاه خوانده می‌شود.
 
 | Product ID | عنوان | Effect |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | `aurora_heroes` | شفق قطبی | Aurora skin for eight heroes |
 | `ember_towers` | آتش سلطنتی | Copper finish on all towers |
 | `royal_court` | دربار زرین | Gilded wings and seals on constructed town buildings |
+| `pass_yule` | شب کریسمس | Permanent Christmas pass |
+| `pass_nowruz` | شکوفه‌های نوروز | Permanent Nowruz pass |
+| `pass_sun` | جشن آفتاب | Permanent Solstice pass |
+| `pass_moon` | ماه هالووین | Permanent Halloween pass |
+
+The seasonal premium tracks appear in Commander → Season pass. Each product enables only its matching season. The store supplies the localized price.
 
 ## Build channels
 
