@@ -6,6 +6,7 @@ const Court=(()=>{
     ['portrait',['چهره و لقب','Identity'],5,'#ffd692'],
     ['stats',['آمار نبرد','Battle stats'],0,'#82dffa'],
     ['medals',['دستاوردها','Milestones'],10,'#ffd466'],
+    ['journal',['مأموریت‌ها','Missions'],13,'#acffc5'],
   ];
   function open(key='main'){
     section=key;sheet=0;page='court';overlay='';cancelTouch();
@@ -101,9 +102,38 @@ const Court=(()=>{
     list.slice(sheet*6,sheet*6+6).forEach((b,i)=>row(i,b.icon,name(C.fields[b.key])+'   •   '+num(b.rank),c.stats[b.key],b.goal,num(b.dust)+tr(' تکه',' shards'),c.medals[b.i],()=>C.claimBadge(prefs,b.i),137+i*h,h));
     arrows(H-60,Math.ceil(list.length/6));
   }
+  function journal(){
+    C.refresh(prefs);
+    const c=realm(),now=C.day(new Date()),taken=c.login.last>=now;
+    [tr('روزانه','Daily'),tr('هفتگی','Weekly'),tr('داستان','Story')].forEach((v,i)=>
+      button('questTab'+i,15+132*i,93,126,41,v,()=>sheet=i,i===sheet?'purple':'dark',16));
+    const next=c.login.total%7;
+    for(let i=0;i<7;i++){
+      const x=43+56*i;
+      rect(x-24,153,48,60,10,i<next?'#18604c':navy,i===next?gold:'#365b77');
+      relicArt(i===6?6:8,x,173,35);
+      label(num(i===6?2:5+i*2),x,199,13,gold);
+    }
+    button('dailyLogin',36,225,348,40,taken?tr('پاداش امروز دریافت شد','Daily gift claimed'):tr('دریافت هدیهٔ ورود','Claim login reward'),()=>{if(!taken)keep(C.login(prefs))},taken?'dark':'green',15);
+    const h=(H-301)/5;
+    if(sheet===2){
+      const stage=c.story;
+      if(stage===10){label(tr('ده سرزمین آزاد شد','Ten realms liberated'),210,365,20,gold);return}
+      const i=Realms.findIndex(r=>r.chapter===stage);
+      label(name(Chapters[stage][0]),210,310,21,gold);
+      label(name(Chronicle.text[stage][0]),210,350,15,aqua,374);
+      const done=Realms.some((r,j)=>r.chapter===stage&&prefs.stars[j]);
+      sprite(bossOf(i).icon,210,442,131,130);
+      label(tr('یک مرحلهٔ این سرزمین را ببر','Win a stage in this realm'),210,533,16);
+      row(0,6,tr('پاداش داستان','Story reward'),+done,1,tr('یک صندوق','1 chest'),false,()=>C.quest(prefs,2,stage,Realms),565,86);return;
+    }
+    const period=c.periods[sheet];
+    (sheet?C.weekly:C.daily).forEach(([key,goal,dust],i)=>row(i,[1,0,4,9,10][i],name(C.fields[key]),period.value[key]||0,goal,num(dust)+tr(' تکه',' shards'),period.claimed[i],()=>C.quest(prefs,sheet,i),285+i*h,h));
+  }
   function view(){
     sceneBase(section==='main'?tr('فرمانده','COMMANDER'):name(entries.find(r=>r[0]===section)[1]),back);
     if(section==='main')main();
+    if(section==='journal')journal();
     if(section==='medals')medals();
     if(section==='stats')stats();
     if(section==='portrait')portrait();

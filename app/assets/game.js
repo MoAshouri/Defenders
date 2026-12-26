@@ -1078,7 +1078,7 @@ const FrameArt=(()=>{
     if(page==='hall')return [heroLand[heroTab]];
     if(page==='kingdom')return ['gates','forts','jade','rose','night','worldmap','sprites'];
     if(page==='shop')return [...units,'gates'];
-    if(page==='guide')return units;
+    if(page==='guide'||page==='court')return units;
     if(page!=='select')return [];
     const keys=['worldmap'];
     if(chapter>=6)keys.push(...combat,Chapters[chapter][2]);

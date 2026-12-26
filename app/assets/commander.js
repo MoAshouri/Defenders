@@ -9,10 +9,12 @@ const Command=(()=>{
     losses:['شکست','Defeats'],trap:['تلهٔ فعال‌شده','Traps sprung'],stars:['ستاره','Stars'],days:['روز حضور','Login days']
   };
   const events=new Set(['kill','build','upgrade','evolve','trap','fusion','ultimate','meteor','blizzard']);
-  function init(p){
+  function init(p,date=new Date()){
     const c=p.command??={},old=p.profile.quests[2]?.counts;
     c.stats??={waves:old?.[0]||0,wins:old?.[1]||0};
     for(const key in fields)c.stats[key]??=0;
+    c.login??={last:0,total:0};c.story??=0;
+    refresh(p,date);
     c.medals??={};
     c.avatar??=0;c.frame??=0;c.title??=0;
     c.heroWins??=Array(8).fill(0);c.pay??=0;
@@ -21,6 +23,10 @@ const Command=(()=>{
   function add(p,key,n=1){
     const c=p.command;
     c.stats[key]+=n;
+    if(daily.some(q=>q[0]===key)){
+      refresh(p);
+      for(const q of c.periods)q.value[key]=(q.value[key]||0)+n;
+    }
   }
   function log(p,s,kind,type){
     if(!s||s.trial?.id===9)return;
@@ -63,6 +69,34 @@ const Command=(()=>{
     if(!Number.isInteger(i)||!b||c.medals[i]||c.stats[b.key]<b.goal)return false;
     c.medals[i]=true;p.profile.dust+=b.dust;p.profile.xp+=15;return true;
   }
-  return {titles,badges,claimBadge,frames,ranks,equip,level,fields,init,log,claimLevels};
+  const daily=[['waves',3,12],['kills',30,10],['spells',2,9],['build',5,8],['wins',1,15]];
+  const weekly=[['waves',35,40],['kills',480,55],['spells',30,36],['build',60,35],['wins',5,50]];
+  const day=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000;
+  function refresh(p,date=new Date()){
+    const c=p.command,t=day(date);c.periods??=[];
+    [t,Math.floor((t+3)/7)].forEach((id,i)=>{
+      if(!c.periods[i]||c.periods[i].id<id)c.periods[i]={id,value:{},claimed:{}};
+    });
+  }
+  function login(p,d=new Date()){
+    const c=p.command,t=day(d);
+    if(c.login.last>=t)return false;
+    c.login.last=t;c.login.total++;add(p,'days');
+    if(c.login.total%7===0)p.profile.boxes+=2;
+    else p.profile.dust+=5+2*((c.login.total-1)%7);
+    p.profile.xp+=12;return true;
+  }
+  function quest(p,tab,i,realms,d=new Date()){
+    const c=p.command;
+    if(tab===2){
+      if(c.story!==i||i>=10||!realms.some((r,j)=>r.chapter===i&&p.stars[j]>0))return false;
+      c.story++;p.profile.boxes++;p.profile.xp+=50;return true;
+    }
+    refresh(p,d);
+    const q=c.periods[tab],task=[daily,weekly][tab]?.[i];
+    if(!task||q.claimed[i]||!(q.value[task[0]]>=task[1]))return false;
+    q.claimed[i]=true;p.profile.dust+=task[2];p.profile.xp+=tab?45:15;return true;
+  }
+  return {titles,daily,weekly,day,refresh,login,quest,badges,claimBadge,frames,ranks,equip,level,fields,init,log,claimLevels};
 })();
 if(typeof module!=='undefined')module.exports=Command;
