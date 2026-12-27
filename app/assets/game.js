@@ -116,7 +116,15 @@ function path(pts,color,lw=0){
   else{ctx.closePath();ctx.fillStyle=color;ctx.fill()}
 }
 function label(s,x,y,size=16,col=white,width=400,align='center',stroke=true,weight=800){
-  if(prefs.fa)s=String(s).replace(/[•|]/g,'-').replace(/›/g,'«').replace(/‹/g,'»').replace(/ \/ /g,' از ').replace(/\//g,' از ').replace(/ \+ /g,' و ');
+  if(prefs.fa&&String(s)==='+'){plusMark(x,y,size*.3,col);return}
+  if(prefs.fa)s=String(s).replace(/%/g,'٪').replace(/[—−]/g,'-').replace(/[•|]/g,'-').replace(/›/g,'«').replace(/‹/g,'»').replace(/ \/ /g,' از ').replace(/\//g,' از ').replace(/ \+ /g,' و ');
+  if(prefs.fa&&align==='center'&&/^\+[۰-۹0-9.٫٪]+$/.test(s)){
+    const body=s.slice(1),pad=size*.68;
+    ctx.font=weight+' '+size+'px Royal, sans-serif';
+    const measured=Math.min(width-pad,ctx.measureText(body).width);
+    plusMark(x-measured/2,y,size*.23,col);
+    return label(body,x+pad/2,y,size,col,width-pad,align,stroke,weight);
+  }
   ctx.font=weight+' '+size+'px '+(/[a-zA-Z/×✓∞•]/.test(s)&&!/[؀-ۿ]/.test(s)?'sans-serif':'Royal, sans-serif');ctx.textBaseline='middle';ctx.textAlign=align;
   ctx.direction=prefs.fa?'rtl':'ltr';ctx.lineJoin='round';
   if(prefs.fa&&width<400){

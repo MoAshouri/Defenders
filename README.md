@@ -241,3 +241,12 @@ node tests/preview.cjs
 - `app/assets/terrain.js` bakes new roads, gates and keep art directly from lane geometry. `atlas.js` renders the card list and `campaign.js` renders the world map.
 - `tests/` covers winning and losing runs, economics, save round-trips, touch controls, enemy sprites and responsive layouts. The first eight store captures use scripted play with the normal gold and upgrade rules.
 - `device/` checks the published 2.0.0 APK on an Android emulator. Run **Check installed APK** from Actions to repeat the device test.
+
+### Phase two internal validation
+
+This direct build does not enable billing. Open **Ready** in Treasury or the Commander screens to claim rewards. **Kingdom bonuses** on a stage brief compares new bonuses with the previously saved battle. Tap a placed tower's name for the full stat comparison.
+
+- Run `node tests/roles.cjs` for controlled single and crowd encounters plus two winning plans for each sentinel stage. Each team has the same starting budget. The removed tower's cost stays unspent.
+- Run `node tests/regions.cjs` for campaign coverage and timed introductions. Only waves 1, 3 and 6 on stages 24, 41, 61 and 81 change by design.
+- Run `node tests/upgrade.cjs` after extracting the original APKs' assets/*.js and assets/index.html to out/legacy319/ and out/legacy339/. The probe uses synthetic profiles in isolated JavaScript contexts. A real Android update is a separate check.
+- Run `node tests/soak.cjs` for an accelerated fixed-step stress test without drawing. Run `bash tests/device-soak.sh` during a 20-minute play session on each physical device for Android frame, PSS and thermal samples. The on-screen experience, device heat, Bazaar and Myket transactions and signed store callbacks still need physical testing. No payment or store release is performed by these scripts.
