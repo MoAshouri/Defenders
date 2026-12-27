@@ -329,6 +329,11 @@ function eventFx(kind,x,y,a,b,c){
     if(state.lastSettlement===token)return;
     state.lastSettlement=token;
   }
+  if(!state.trial&&!state.practice&&state.level===0){
+    if(kind==='upgrade')state.learnedUpgrade=true;
+    if(kind==='meteor')state.learnedMeteor=true;
+    if(state.learnedUpgrade&&state.learnedMeteor)prefs.trained=true;
+  }
   if(kind!=='shot'&&kind!=='impact')Command.log(prefs,state,kind,b,kind==='kill'&&b===5?battle.bossID():0,battle.keepLimit());
   if(kind!=='warn'&&(kind!=='arc'||!c))Sound.play(kind,a,(x-512)/1024);
   if(!prefs.calm&&detail()){
@@ -760,6 +765,7 @@ function deck(){
 function hint(){
   let message='';
   if(toast&&time<until&&toast===tr('سکه کافی نیست','Not enough gold'))message=toast;
+  else if(lesson()&&!(toast&&time<until))message=lesson()[0];
   else if(aim==='hero')message=tr('محل استقرار یا حرکت قهرمان را لمس کن','Tap the field to deploy or move your hero');
   else if(aim==='spike'||aim==='snare')message=tr('برای تله جاده را لمس کن','Tap a road to place a trap');
   else if(aim)message=tr('برای شهاب، روی دشمن‌ها بزن','Tap the enemy pack to strike');
@@ -1031,7 +1037,7 @@ function render(){
     if(interactive())Arena.siegeButton();
     if(interactive()){
       if(slot!==-1&&!state.towers[slot])buildWheel();
-      if(!aim)coach();
+      coach();
     }
     if(drag&&card>=0&&drag.moved&&drag.y>=fieldTop&&drag.y<dock&&interactive()){
       ctx.globalAlpha=.82;sprite(towerIcon(card),drag.x,Math.max(fieldTop+34,drag.y-33),59,68);ctx.globalAlpha=1;

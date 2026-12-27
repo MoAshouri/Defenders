@@ -5,7 +5,7 @@
   <img alt="Shattered Crown" src="docs/crown.jpg" width="182">
 </div>
 
-# Defenders 3.3.12 • Seasons
+# Defenders 3.3.13 • Seasons
 
 Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,249 waves
 
@@ -51,6 +51,7 @@ Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,2
 | 3.3.10 | Atomic checkpoints, backup recovery and a skippable resume countdown |
 | 3.3.11 | Fair build credit, perfect victories and a battle-wide earnings receipt |
 | 3.3.12 | Story-scoped XP, calendar rollover and four illustrated event banners |
+| 3.3.13 | Adaptive home, recommended campaign route and three interactive lessons |
 
 ## Trials and seasons
 

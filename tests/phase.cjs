@@ -52,3 +52,13 @@ assert(r('prefs.command.pinned==null'));
 r('prefs.command.periods=[];const sun=new Date(2026,11,27,23,59),mon=new Date(2026,11,28);Command.refresh(prefs,sun);let wk=prefs.command.periods[1].id;Command.refresh(prefs,mon)');
 assert(r('prefs.command.periods[1].id===wk+1'));
 console.log('Season affinity, calendar and week rollover passed');
+
+r=boot();
+assert.equal(r("recommendedStage()"),0);
+assert.equal(r("start(0);Array.isArray(lesson()[1])"),true);
+assert.equal(r("slot=2;lesson()[1]"),'wheel0');
+assert.equal(r("tryBuild(2,0);lesson()[1]"),'go');
+assert.equal(r("state.wave=1;slot=2;lesson()[1]"),'upgrade');
+assert.equal(r("battle.upgrade(2);battle.launch();battle.spawn(1);lesson()[1]"),'spell1');
+assert.equal(r("battle.spell(1,100,120);prefs.trained"),true);
+console.log('Interactive construction, upgrade and meteor passed');

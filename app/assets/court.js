@@ -20,8 +20,8 @@ const Court=(()=>{
   }
   function back(){if(section==='main')page='home';else if(section==='story')open('festival');else open()}
   function entry(y){
-    button('commander',329,y,84,46,tr('فرمانده','Profile'),()=>open(),'purple',15);
-    if(C.level(prefs)>realm().pay)star(404,y+2,10);
+    button('commander',329,y,84,46,tr('فرمانده','Profile'),()=>open(),'dark',15);
+    readyBadge(402,y+2,C.level(prefs)-realm().pay);
   }
   function main(){
     const y=92,l=C.level(prefs),p=prefs.profile,c=realm(),d=l-c.pay;

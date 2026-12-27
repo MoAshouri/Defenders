@@ -56,15 +56,15 @@ const City=(()=>{
   }
   function entry(y){
     const k=city();
-    glow(210,y+23,108,'#ffdd785a');
-    button('kingdom',101,y,218,46,'',()=>{open(-1);page='kingdom'},'green');
+    
+    button('kingdom',101,y,218,46,'',()=>{open(-1);page='kingdom'},'blue');
     label(tr('قلمرو من','MY KINGDOM'),221,y+23,18,white,128);
     ellipse(124,y+22,26,26,grad(y-5,y+47,['#285995','#081b3b']),gold,2);
     path([[106,y+12],[116,y+19],[124,y+7],[132,y+19],[142,y+12],[137,y+31],[111,y+31]],grad(y+7,y+31,['#fff3ad','#ffb018','#c5711d']));
     path([[112,y+34],[136,y+34]],gold,3);gem(2,124,y+22,5);
     ellipse(298,y+22,15,15,'#153047','#f9cd69',1.5);label(num(lv(0)),298,y+22,16,gold);
     if(k.reserve.count||k.crates>=K.capacity(k)||k.trip?.left===0||k.expeditions.some(t=>!t.left)){
-      ellipse(317,y+2,10,10,'#bd3432',gold);label('!',317,y+3,14)
+      readyBadge(308,y+2,Number(!!k.reserve.count)+Number(k.crates>=K.capacity(k))+Number(k.trip?.left===0)+k.expeditions.filter(t=>!t.left).length)
     }
   }
   // Project roads and buildings together to keep targets stable across aspect ratios.
