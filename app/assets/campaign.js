@@ -22,6 +22,11 @@ function boundChart(){
 function focusChart(c){
   if(c>=6)return;
   const ids=chapterIndex(c);
+  const visit=prefs.mapVisits?.[c];
+  if(ids.includes(visit)&&landmarks[visit]){
+    chart.x=landmarks[visit][0];chart.y=landmarks[visit][1]-chartHeight()/(2*chart.z);
+    boundChart();return;
+  }
   chart.x=512;
   chart.y=(landmarks[ids[0]][1]+landmarks[ids[ids.length-1]][1]-chartHeight()/chart.z)/2;
   boundChart();
@@ -70,6 +75,7 @@ function marker(i,x,y){
   const r=Realms[i],c=r.chapter,last=i===22||Realms[i+1]?.chapter!==c;
   const stars=prefs.ratings[prefs.difficulty][i],active=chapter===c;
   const tick=prefs.calm?0:time,dy=Math.sin(tick*2+i);
+  if(prefs.mapVisits?.[c]===i)ellipse(x,y,30,30,'#39280982','#ffdb7f',2);
   const radius=active?22:17,ink=stars?gold:active?aqua:'#a2acbc';
   if(!prefs.discovered[i]&&i&&!prefs.stars[i-1])mist(x+dy*6,y,.71,active?.34:.53);
   if(active&&!stars&&chapterIndex(c).find(n=>!prefs.ratings[prefs.difficulty][n])===i){
@@ -171,54 +177,96 @@ function realmBar(){
     hit('chapter'+i,cx-step/2,fy+5,step,62,()=>{chart.z=1;moveChapter(i)});
   });
 }
-// Each expansion is a paged route with four individually selectable battlefields.
+function remember(i){
+  const c=Realms[i].chapter;
+  const visits=prefs.mapVisits??={};
+  if(visits[c]!==i){visits[c]=i;write('options',prefs)}
+}
+function areaSigil(c,x,y,r){
+  ctx.save();ctx.translate(x,y);ctx.scale(r/16,r/16);
+  const col=Chapters[c][3];
+  ellipse(0,0,15,15,'#081a31ef',col,1.4);
+  if(c===6){
+    rect(-9,-5,7,14,1,'#bb6140',gold);rect(1,-8,7,17,1,'#d37642',gold);
+    for(const i of [-6,4])path([[i,-7],[i-2,-10],[i+1,-12]],'#fbe2ba',2);
+  }else if(c===7){
+    path([[-9,-10],[9,-10]],gold,2);path([[0,-9],[-4,7]],white,2);coin(-4,7,5);
+  }else if(c===8){
+    path([[-11,-2],[0,1],[11,-2]],aqua,3);
+    for(let i of [-9,9])path([[i-1,5],[i,-8],[i+2,-5]],gold,2.5);
+    path([[-6,8],[6,8]],aqua,1.8);
+  }else path([[4,-13],[-5,0],[2,0],[-5,13],[8,-3],[1,-3]],'#e6b0ff');
+  ctx.restore();
+}
+function turnSheet(d){
+  const ids=chapterIndex(chapter),max=Math.ceil(ids.length/4);
+  chart.sheet=(chart.sheet+d+max)%max;remember(ids[chart.sheet*4]);
+}
 function frontierSelect(){
   const ids=chapterIndex(chapter),area=Regions[chapter-6],pages=Math.ceil(ids.length/4);
   const group=ids.slice(chart.sheet*4,chart.sheet*4+4),color=area.title[3];
   backdrop(images[area.title[2]],0,0,W,H);
-  ctx.fillStyle=grad(0,H,['#071a34ed','#09153196','#071428ef']);ctx.fillRect(0,0,W,H);
-  button('back',13,17,44,43,'',()=>page='home','dark');
-  path([[39,29],[29,39],[39,49]],white,3);
-  label(name(area.title),184,38,22,color,222);modeButton(303,19,104);
-  label(name(area.rule),210,88,15,white,380);
-  const height=Math.min(137,(H-282)/4),start=111;
-  const centers=group.map((_,i)=>[i%2?346:73,start+height*(i+.49)]);
-  for(let i=1;i<centers.length;i++)drawPass(centers[i],centers[i-1],!!prefs.stars[group[i-1]]);
-  group.forEach((stage,j)=>{
-    const [x,y]=centers[j],r=Realms[stage],left=j%2?26:128,v=prefs.ratings[prefs.difficulty][stage];
-    const h=Math.min(height-8,102),w=264;
-    rect(left,y-h/2,w,h,16,grad(y-h/2,y+h/2,['#1b385fea','#07142af5']),v?gold:color,1.3);
-    const size=Math.min(h-10,82);
-    ctx.save();rounded(left+7,y-size/2,size,size,10);ctx.clip();
-    backdrop(terrain(stage,true),left+7,y-size/2,size,size);ctx.restore();
-    const mid=left+(w+size+8)/2;
-    label(name(r.name),mid,y-18,17,white,w-size-19);
-    label(num(r.waves)+tr(' موج  •  ',' waves  •  ')+num(r.keeps.length)+tr(' دژ',' keeps'),mid,y+3,13,aqua,148);
-    for(let i=0;i<3;i++)star(mid+(i-1)*20,y+23,9,i<v);
-    ellipse(x,y,29,29,'#0b1b39',color,2.5);ellipse(x,y,24,24,'',color+'70',1);
-    label(num(stage+1),x,y,22,v?gold:white,47);
-    hit('play'+stage,21,y-h/2,378,h,()=>brief(stage,false));
-  });
-  if(group.length===1){
-    const remaining=H-153-start-height,cy=start+height+remaining*.48;
-    const boss=bossOf(group[0]);
-    glow(210,cy,remaining*.45,boss.color+'8a');
-    sprite(boss.icon,210,cy-15,Math.min(remaining*.65,204));
-    label(name(boss.name),210,cy+remaining*.31,20,gold);
+  ctx.fillStyle=grad(0,H,['#071a34fa','#08193388','#06172cef']);ctx.fillRect(0,0,W,H);
+  button('back',10,10,49,46,'',()=>page='home','dark');
+  path([[39,22],[29,33],[39,44]],white,3);
+  label(name(area.title),185,33,21,color,227);modeButton(306,14,104);
+  button(chart.list?'map':'list',11,66,93,42,chart.list?tr('نقشه','Map'):tr('فهرست','List'),()=>chart.list=!chart.list,'blue',15);
+  label(name(area.rule),258,87,14,white,288);
+  const y=H-188,available=y-121;
+  if(chart.list){
+    ids.forEach((stage,j)=>{
+      const x=12+(j%4)*101,h=Math.min(91,available/5-6),top=119+Math.floor(j/4)*(h+6);
+      const v=prefs.ratings[prefs.difficulty][stage];
+      tile(x,top,92,h,'dark',11,prefs.mapVisits?.[chapter]===stage);
+      label(num(stage+1),x+46,top+h*.37,18,v?gold:white,69);
+      for(let s=0;s<3;s++)star(x+46+(s-1)*17,top+h*.75,7,v>s);
+      hit('play'+stage,x,top,92,h,()=>{chart.sheet=Math.floor(j/4);chart.list=false;brief(stage,false)});
+    });
+  }else{
+    const step=Math.min(150,available/4);
+    const pts=group.map((_,j)=>[j%2?301:116,120+step*(j+.46)]);
+    for(let j=1;j<pts.length;j++)drawPass(pts[j-1],pts[j],!!prefs.stars[group[j-1]]);
+    group.forEach((stage,j)=>{
+      const [x,cy]=pts[j],r=Realms[stage],left=j%2?22:216,v=prefs.ratings[prefs.difficulty][stage];
+      const picked=prefs.mapVisits?.[chapter]===stage;
+      const h=Math.min(step-10,85),w=182;
+      const size=Math.min(56,h-10);
+      rect(left,cy-h/2,w,h,13,'#06182bf2',picked?gold:color,1.3);
+      ctx.save();rounded(left+6,cy-size/2,size,size,10);ctx.clip();
+      backdrop(terrain(stage,true),left+6,cy-size/2,size,size);ctx.restore();
+      areaSigil(chapter,left+6+size-6,cy+size/2-7,11);
+      const mid=left+(w+size+6)/2;
+      label(name(r.name),mid,cy-11,15,white,w-size-15);
+      label(num(r.waves)+tr(' موج  •  ',' waves  •  ')+num(r.keeps.length)+tr(' دژ',' keeps'),mid,cy+14,12,aqua,w-size-11);
+      if(picked)ellipse(x,cy,34,34,'#181d39aa',gold,2);
+      ellipse(x,cy,26,26,grad(cy-26,cy+26,v?['#c3761f','#602111']:['#235a83','#081933']),v?gold:aqua,2);
+      ellipse(x,cy,22,22,'','#e8fbff55',1);
+      label(num(stage+1),x,cy-1,19,white,44);
+      areaSigil(chapter,x-25,cy-16,14);
+      rect(x-28,cy+18,56,16,7,navy,color);
+      for(let n=0;n<3;n++)star(x+(n-1)*16,cy+26,6.5,n<v);
+      hit('play'+stage,13,cy-step*.45,394,step*.91,()=>brief(stage,false));
+    });
+    if(group.length===1){
+      const boss=bossOf(group[0]),cy=120+available*.60;
+      glow(210,cy,102,boss.color+'8a');sprite(boss.icon,210,cy-8,146);
+      label(name(boss.name),210,cy+82,19,gold);
+    }
   }
-  const y=H-153;
-  for(const d of [-1,1]){
-    const x=d===-1?14:346;
-    button('sheet'+d,x,y,60,53,d===-1?'‹':'›',()=>{chart.sheet=(chart.sheet+pages+d)%pages},'blue',29);
+  if(!chart.list)for(const d of [-1,1]){
+    const x=d<0?11:346;
+    button('sheet'+d,x,y,63,59,'',()=>turnSheet(d),'blue');
+    path([[x+32-5*d,y+19],[x+32+5*d,y+29],[x+32-5*d,y+39]],white,3);
   }
-  button('gate'+chapter,84,y,252,53,'',()=>brief(ids[ids.length-1],true),'purple');
-  label(name(area.challenge[0])+'  •  '+num(tally(chapter))+' ★',210,y+17,15,gold,226);
-  const earned=prefs.portals[prefs.difficulty][chapter];
-  label(tr('صفحه ','Page ')+num(chart.sheet+1)+' / '+num(pages),210,y+36,13,white,221);
-  for(let j=0;j<earned;j++)star(290+j*11,y+36,5.5);
+  button('gate'+chapter,83,y,254,59,'',()=>brief(ids[ids.length-1],true),'purple');
+  relicArt(15,114,y+29,47);
+  label(name(area.challenge[0])+'  •  '+num(tally(chapter))+' ★',231,y+18,15,gold,193);
+  label(tr('صفحه ','Page ')+num(chart.sheet+1)+' / '+num(pages),231,y+40,13,white,173);
+  for(let j=0;j<prefs.portals[prefs.difficulty][chapter];j++)star(292+j*11,y+41,5.5);
   realmBar();
 }
 function brief(i,secret){
+  if(!secret)remember(i);
   chart.stage=i;chart.secret=secret;overlay='brief';
 }
 function retryBattle(){if(state.practice)return practiceWave();if(state.trial)return Arena.retry();start(state.level,null,state.difficulty,state.secret)}

@@ -8,7 +8,8 @@ function moveChapter(n){
   chart.sheet=0;
   if(page==='select'){
     const ids=chapterIndex(chapter);
-    const current=saved&&ids.indexOf(saved.level);
+    const last=prefs.mapVisits?.[chapter];
+    const current=last!=null?ids.indexOf(last):saved&&ids.indexOf(saved.level);
     const pos=current!=null&&current>=0?current:ids.findIndex(i=>!prefs.ratings[prefs.difficulty][i]);
     chart.sheet=Math.floor(Math.max(0,pos)/4);
     if(chapter<6)focusChart(chapter);

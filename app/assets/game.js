@@ -298,7 +298,7 @@ function start(level,data=null,difficulty=prefs.difficulty,secret=false,trial=nu
     if(trial)Trials.apply(state,trial);
   }
   if(!state.trial&&!state.practice){
-    battle.beforeWave=captureWave;prefs.discovered[level]=true;
+    battle.beforeWave=captureWave;prefs.discovered[level]=true;if(!state.secret)remember(level);
   }
   page='battle';overlay='';speed=1;fx.length=0;shake=flash=frost=0;toast='';clearChoice();
   if(!state.trial&&!state.practice)moveChapter(battle.realm.chapter);if(!data)save();
@@ -1114,7 +1114,7 @@ const FrameArt=(()=>{
     if(page!=='select')return [];
     const keys=['worldmap'];
     if(chapter>=6)keys.push(...combat,Chapters[chapter][2]);
-    if(chart.list)keys.push('banner','gates',...chapterIndex(chapter).map(i=>Realms[i].art));
+    if(chart.list&&chapter<6)keys.push('banner','gates',...chapterIndex(chapter).map(i=>Realms[i].art));
     if(overlay==='brief'||overlay==='new')keys.push(...combat,Realms[chart.stage].art);
     return keys;
   }

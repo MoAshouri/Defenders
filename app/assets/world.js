@@ -339,7 +339,19 @@ const Relics=[
  {name:['خزانه‌ی شاه','Royal Mint'],tip:['۲۲۰ سکه و ترمیم ۴ جان قلعه','Gain 220 gold and repair 4 hearts'],icon:5}
 ];
 const gap=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
-function wavePlan(level,w) {
+// Three lessons at each frontier. First isolate a local foe, then add its
+// escort, finally a resistant or disruptive unit. Keep other stages intact.
+const introductions=[
+ [41,44,4,11], [53,56,54,10], [61,64,63,10], [71,80,75,9]
+];
+function wavePlan(level,w,scripted=true) {
+  const realm=Realms[level],scene=introductions[realm.chapter-6];
+  if(scripted&&scene&&realm.order===0&&[1,3,6].includes(w)){
+    const [foe,escort,counter,size]=scene;
+    if(w===1)return Array(size).fill(foe);
+    if(w===3)return [foe,foe,escort,0,1,foe,0,foe,foe,escort,0,1,foe,foe];
+    return [foe,foe,counter,escort,2,foe,1,0,foe,3,counter,foe,escort,0,1,foe,foe,2];
+  }
   const last=Realms[level].waves;
   const sets=['00000000','00100100100','00200200200','1100110011011','0203020203020','2014130120102','01121031121103112','20243020243022','13114113211341122','43021244112230232','21133221142234113122','42134421032411430242','41214433141214433122','443221343241432214324'];
   const tier=Math.min(13,w-1+(level<3?level:level<23?Math.floor(level/7)+1:3+Math.floor(Realms[level].order/8)));
@@ -477,7 +489,7 @@ class Battle {
   }
   forecast(w=this.data.wave+1){
     const s=this.data;
-    return Rules.queue(s,w,Story.waves(s,this.realm.chapter,wavePlan(s.level,w)));
+    return Rules.queue(s,w,Story.waves(s,this.realm.chapter,wavePlan(s.level,w,!s.secret&&!s.trial)));
   }
   ambushAt(w,count){
     const s=this.data,secret=s.secret&&this.realm.chapter===3;
