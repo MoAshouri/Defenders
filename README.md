@@ -5,7 +5,7 @@
   <img alt="Shattered Crown" src="docs/crown.jpg" width="182">
 </div>
 
-# Defenders 3.3.15 • Seasons
+# Defenders 3.3.16 • Seasons
 
 Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,249 waves
 
@@ -54,6 +54,16 @@ Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,2
 | 3.3.13 | Adaptive home, recommended campaign route and three interactive lessons |
 | 3.3.14 | Truthful ambush forecasts, paged threats and traceable routes to both keeps |
 | 3.3.15 | Explain the breach and retry the exact campaign wave in isolated practice |
+| 3.3.16 | Preview royal gifts on the battlefield and verify the full phase on touch screens |
+
+## Playing the first update
+
+- The home portrait opens your current hero. Next stage suggests the first unbeaten mission at your current difficulty. Use Campaign to choose freely.
+- A running battle resumes after three seconds. Tap Resume now to skip the countdown. Reduced motion also skips it. The tick follows a successful local save.
+- Tap a keep or its HUD symbol to isolate its lanes. Scout separates known troops and ambushes. The group button cycles through the remaining threats.
+- Tap a gift to compare power, range, shot interval and upgrade price. Select another tower on the field or use Next tower. Confirm applies once. Cancel leaves the gift available.
+- After a campaign defeat, Practice replays the saved start of that wave. It never writes rewards or replaces the campaign. A 3.3.9 battle already under way needs to reach a new wave to create this boundary.
+- The combined save imports legacy progress. Install over a build signed with the same key and keep app data intact.
 
 ## Trials and seasons
 
@@ -180,7 +190,7 @@ Keep full health at every keep for three stars or at least 60% for two. Sand Tom
 
 ## Android
 
-Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.3.9 has version code 339. Install over the signed 3.1.9 build to preserve progress. If Android reports a certificate conflict, keep your existing installation and check the certificate before proceeding. Store updates must use the same release certificate and a higher version code.
+Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.3.16 has version code 346. Install over the signed 3.1.9 build to preserve progress. If Android reports a certificate conflict, keep your existing installation and check the certificate before proceeding. Store updates must use the same release certificate and a higher version code.
 
 SHA-256 of the public certificate
 

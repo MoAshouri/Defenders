@@ -56,7 +56,7 @@ const City=(()=>{
   }
   function entry(y){
     const k=city();
-    
+
     button('kingdom',101,y,218,46,'',()=>{open(-1);page='kingdom'},'blue');
     label(tr('قلمرو من','MY KINGDOM'),221,y+23,18,white,128);
     ellipse(124,y+22,26,26,grad(y-5,y+47,['#285995','#081b3b']),gold,2);

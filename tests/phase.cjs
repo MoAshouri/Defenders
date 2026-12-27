@@ -104,3 +104,34 @@ assert.equal(r('mainMenu();JSON.stringify(prefs)'),profile);
 assert.equal(JSON.stringify(isolated),frozen);
 assert.equal(boot(isolated)('saved===null'),true);
 console.log('Stage 80 final wave, practice, retries, progress isolation and reload passed');
+
+r=boot();
+assert.equal(r(`(()=>{
+  let checks=0;
+  for(const id of [79,86,94,95])for(const i of [0,1,2])for(const [level,branch] of [[1,0],[2,0],[3,1],[3,2],[3,3]]){
+    start(id);state.gold=99999;state.clock=29;state.wave=7;state.perks=[1,1,0];
+    state.castles[0]=battle.keepLimit()-3;
+    for(let k=0;k<Towers.length;k++){
+      state.towers[0]=null;battle.build(0,k);
+      Object.assign(state.towers[0],{level,branch});
+      state.phase='gift';const before=JSON.stringify(state);
+      inspectGift(i);const row=giftView.rows[0],v=giftView;
+      window.goBack();
+      if(giftView||before!==JSON.stringify(state)||saved.phase==='gift')throw Error('preview changed save');
+      inspectGift(i);acceptGift();acceptGift();
+      const actual=battle.stats(k,level,branch);
+      for(const key of ['price','power','range','cd'])if(row.next[key]!==actual[key])throw Error(key);
+      if(state.phase!=='prep'||v.gold!==state.gold||String(v.castles)!==String(state.castles))throw Error('payout');
+      Object.assign(state,JSON.parse(before));state.phase='prep';checks++;
+    }
+  }
+  return checks;
+})()`),1080);
+assert.equal(r('start(0);state.phase="gift";giftStudy(1).rows[0].t.sample'),true);
+console.log('1080 gift combinations, cancellation, exact stats, repair cap and single confirmation passed');
+
+const newer=JSON.parse(store[k]);
+newer.rev+=1;newer.options.command.stats.kills=70;delete newer.battle.queue;
+const restored=boot({...store,[k]:JSON.stringify(newer)});
+assert(restored('prefs.command.stats.kills===8&&saved.kills===8'));
+console.log('Complete previous revision selected over a newer damaged battle');

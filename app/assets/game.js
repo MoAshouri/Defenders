@@ -292,7 +292,7 @@ function save(){
 }
 let victoryAt=0,payout=null;
 function start(level,data=null,difficulty=prefs.difficulty,secret=false,trial=null){
-  advice=null;defeatUntil=0;savingUntil=0;returnUntil=0;resetRoute();cancelTouch();zoom(1);acc=0;bank=0;introUntil=0;
+  giftView=null;advice=null;defeatUntil=0;savingUntil=0;returnUntil=0;resetRoute();cancelTouch();zoom(1);acc=0;bank=0;introUntil=0;
   battle=new Battle(level,data,eventFx);state=battle.data;if(!data){
     equipHero(state);Chronicle.apply(battle,difficulty,secret);Kingdom.apply(prefs.kingdom,state);
     if(trial)Trials.apply(state,trial);
@@ -833,6 +833,7 @@ function modal(){
   }
   if(page==='battle'&&!overlay){
     if(state.practice&&state.rehearsed)return practiceResult();
+    if(mode==='gift'&&giftView)return giftPreview();
     if(mode==='lost'&&time<defeatUntil){buttons.length=0;hit('skipFall',0,0,W,H,()=>{defeatUntil=0});return}
   }
   if(mode==='brief'||mode==='won')return storyPanel(mode==='won');
@@ -860,18 +861,7 @@ function modal(){
     button('again',64,y+315,292,48,tr('شروع دوباره','Restart'),()=>overlay='restart','blue');
     button('menu',64,y+383,292,48,state.practice?tr('خروج از تمرین','Exit practice'):tr('ذخیره و خروج','Save & exit'),mainMenu,'dark');
   }else if(mode==='gift'){
-    const y=H/2-229;
-    panel(22,y,376,458);
-    label(tr('هدیه‌ی پادشاه','ROYAL GIFT'),210,y+44,25,gold);
-    label(tr('یک پاداش برای این نبرد انتخاب کن','Choose one boon for this battle'),210,y+81,15,aqua,332);
-    Relics.forEach((r,i)=>{
-      const yy=y+112+i*107;
-      tile(43,yy,334,91,['purple','blue','orange'][i],14,pressed==='gift'+i);
-      sprite(r.icon,88,yy+46,72,76);
-      label(name(r.name),243,yy+29,19,white,213);
-      label(name(r.tip),244,yy+60,14,white,228);
-      hit('gift'+i,43,yy,334,96,()=>{battle.choose(i);Sound.play('build');save()});
-    });
+    giftMenu();
   }else defeatPanel();
 }
 
@@ -979,6 +969,7 @@ window.goBack=()=>{
   else if(page==='select')page='home';
   else if(page==='battle'){
     if(slot>=0||card>=0||aim)clearChoice();
+    else if(giftView)giftView=null;
     else if(state.phase==='gift')mainMenu();
     else if(interactive())pause();else mainMenu();
   }else return false;

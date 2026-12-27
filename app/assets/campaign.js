@@ -266,24 +266,28 @@ function storyPanel(ending){
     const next=!secret&&i+1<Realms.length;
     const line=secret?name(Chronicle.zones[c][1]):!next||Realms[i+1].chapter!==c?name(Chronicle.text[c][2]):
       tr('مقصد بعدی   •   ','Next stop   •   ')+name(Realms[i+1].name);
-    label(line,210,y+307,15,white,348);
+    label(line,210,y+301,14,white,348);
     const life=state.castles.map(h=>num(h)+' '+tr('از','of')+' '+num(battle.keepLimit())).join('  •  ');
-    label((starsWon()===3?tr('بی‌نقص','Perfect'):tr('جان دژ','Keep HP'))+'   '+life+'    •    '+tr('شکار ','Kills ')+num(state.kills),210,y+332,14,aqua,340);
+    label((starsWon()===3?tr('بی‌نقص','Perfect'):tr('جان دژ','Keep HP'))+'   '+life+'    •    '+tr('شکار ','Kills ')+num(state.kills),210,y+324,14,aqua,340);
     if(age<.72){
       label(tr('برای نمایش پاداش لمس کن','Tap for rewards'),210,y+438,17,gold);
       hit('reveal',0,0,W,H,()=>victoryAt=time-2);return;
     }
     const a=payout;
     if(a){
-      rect(35,y+346,350,51,10,'#041831ed','#b993534d');
+      rect(35,y+337,350,61,10,'#041831ed','#b993534d');
       const u=Math.min(1,(age-.72)*3.1);
       if(u<1){
         hit('reveal',0,0,W,H,()=>victoryAt=time-2);
         glow(56+305*u,y+369,26,'#ffca5575');
       }
-      label(num(a.boxes)+tr(' صندوق',' chests')+'   •   '+num(a.dust)+tr(' تکه',' shards')+'   •   '+num(a.hero)+tr(' تجربهٔ قهرمان',' hero XP')+(a.to>a.from?tr(' • سطح ',' • Lv ')+num(a.to):''),210,y+361,15,gold,340);
-      label(tr('فرمانده ','Hero HQ ')+num(a.xp)+tr(' تجربه',' XP'),115,y+384,13,aqua,143);
-      if(a.goods)City.amounts(a.goods,286,y+384,160);
+      relicArt(6,54,y+353,27);label(num(a.boxes),82,y+353,14,gold,27);
+      relicArt(8,114,y+353,27);label(num(a.dust),144,y+353,14,gold,31);
+      heroArt(id,182,y+353,25,Heroes.rank(prefs.xp[id]));
+      label('+'+num(a.hero),219,y+353,14,white,43);
+      label(tr('تجربهٔ فرمانده ','HQ XP ')+num(a.xp),309,y+353,14,aqua,128);
+      label(tr('سطح قهرمان ','Hero Lv ')+num(a.from)+(a.to>a.from?tr(' به ',' to ')+num(a.to):''),115,y+382,14,a.to>a.from?gold:white,145);
+      if(a.goods)City.amounts(a.goods,286,y+382,164);
     }
     if(next)button('advance',45,y+404,330,52,tr('مرحلهٔ بعد','Next battlefield'),()=>start(i+1,null,d),'green',20);
     else button('stages',45,y+404,330,52,tr('انتخاب مرحله','Campaign'),select,'green',19);
