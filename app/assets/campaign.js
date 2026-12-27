@@ -11,7 +11,7 @@ const landmarks=[
 ];
 const gates=[[676,1138],[327,925],[667,635],[334,531],[328,333],[666,47]];
 const chart={sheet:0,x:512,y:0,z:1,list:false,stage:0,secret:false};
-const chartHeight=()=>H-187;
+const chartHeight=()=>H-236;
 const projectChart=([x,y])=>[210+(x-chart.x)*chart.z*.78,112+(y-chart.y)*chart.z];
 const tally=c=>chapterIndex(c).reduce((a,i)=>a+prefs.stars[i],0);
 function boundChart(){
@@ -104,13 +104,13 @@ function marker(i,x,y){
     path([[u,y-11],[u,y-39]],'#5a2916',3);
     path([[u,y-39],[u+20,y-36+dy*3],[u+13,y-31],[u+20,y-24+dy*3],[u,y-26]],flag);
   }
-  if(y>=132&&y<=H-94&&x>15&&x<405){
+  if(y>=132&&y<=H-149&&x>15&&x<405){
     hit('play'+i,Math.max(0,x-26),y-23,Math.min(52,446-x),50,()=>brief(i,false));
   }
 }
 function drawGate(c,pt){
   const [x,y]=projectChart(pt),n=tally(c),open=n>=3;
-  if(x<24||x>396||y<137||y>H-104)return;
+  if(x<24||x>396||y<137||y>H-154)return;
   if(!open)mist(x,y,.49,.78);
   else glow(x,y,39,'#b241fff0');
   ctx.globalAlpha=open?1:.6;
@@ -137,7 +137,7 @@ function stageSelect(){
   ctx.fillStyle=navy;ctx.fillRect(0,0,W,H);
   ctx.save();ctx.beginPath();ctx.rect(0,112,W,chartHeight());ctx.clip();
   ctx.drawImage(images.worldmap,x,y,1024*chart.z*.78,1536*chart.z);
-  ctx.fillStyle=grad(112,H-75,['#0d152369','#11173404','#101b230c','#0a1a3689']);ctx.fillRect(0,112,W,chartHeight());
+  ctx.fillStyle=grad(112,H-124,['#0d152369','#11173404','#101b230c','#0a1a3689']);ctx.fillRect(0,112,W,chartHeight());
   for(let k=0;k<8;k++){
     const py=145+k*178;
     if(prefs.discovered.some((d,i)=>d&&i<landmarks.length&&Math.abs(landmarks[i][1]-py)<116))continue;
@@ -164,17 +164,18 @@ function stageSelect(){
   realmBar();
 }
 function realmBar(){
-  const fy=H-75,step=400/Chapters.length;
-  ctx.fillStyle=grad(fy,H,['#24496a','#0d2541','#040f27']);ctx.fillRect(0,fy,W,75);
-  path([[0,fy],[420,fy]],gold,2);
+  const top=H-124;
+  ctx.fillStyle=grad(top,H,['#24496a','#0d2541','#040f27']);ctx.fillRect(0,top,W,124);
+  path([[0,top],[420,top]],gold,2);
   Chapters.forEach((data,i)=>{
-    const cx=10+step*(i+.5),cy=fy+36,on=chapter===i,c=data[3];
-    if(on)glow(cx,cy,30,c+'a0');
-    ellipse(cx,cy+2,18,19,'#040f20');
-    ellipse(cx,cy,18,18,grad(cy-18,cy+18,[c+'b0','#08132c']),on?gold:c+'b0',on?2.5:1.1);
-    label(num(i+1),cx,cy,17,on?gold:white,31);
-    if(on)path([[cx-5,cy-28],[cx+5,cy-28],[cx,cy-22]],gold);
-    hit('chapter'+i,cx-step/2,fy+5,step,62,()=>{chart.z=1;moveChapter(i)});
+    const x=6+i%5*82,y=top+4+Math.floor(i/5)*60,on=chapter===i,c=data[3];
+    rect(x,y,78,55,13,grad(y,y+55,on?['#875220','#472410']:['#153558','#06192f']),on?gold:c+'75',on?2.1:1);
+    const cx=x+39;
+    label(num(i+1),cx,y+17,18,on?gold:white,34);
+    const n=tally(i);
+    if(n){star(cx-14,y+39,7);label(num(n),cx+7,y+39,13,gold,32)}
+    else path([[x+21,y+39],[x+56,y+39]],c,2);
+    hit('chapter'+i,x,y,78,58,()=>{chart.z=1;chart.list=false;moveChapter(i)});
   });
 }
 function remember(i){
@@ -212,7 +213,7 @@ function frontierSelect(){
   label(name(area.title),185,33,21,color,227);modeButton(306,14,104);
   button(chart.list?'map':'list',11,66,93,42,chart.list?tr('نقشه','Map'):tr('فهرست','List'),()=>chart.list=!chart.list,'blue',15);
   label(name(area.rule),258,87,14,white,288);
-  const y=H-188,available=y-121;
+  const y=H-192,available=y-121;
   if(chart.list){
     ids.forEach((stage,j)=>{
       const x=12+(j%4)*101,h=Math.min(91,available/5-6),top=119+Math.floor(j/4)*(h+6);

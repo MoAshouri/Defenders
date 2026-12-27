@@ -142,7 +142,7 @@ function select(){chart.list=false;chart.z=1;page='select';overlay='';toast='';m
 function cardSelect(){
   if(chapter>=6)return frontierSelect();
   const data=Chapters[chapter],color=data[3],levels=chapterIndex(chapter);
-  const head=Math.min(190,H*.207),foot=75;
+  const head=Math.min(190,H*.207),foot=124;
   ctx.fillStyle='#071528';ctx.fillRect(0,0,W,H);
   ctx.drawImage(images.banner,0,0,images.banner.width,images.banner.height,0,-18,W,head+75);
   ctx.fillStyle=grad(0,head,['#061125ed','#0b1c3388','#09182bf2']);ctx.fillRect(0,0,W,head+65);
@@ -261,22 +261,25 @@ function forecast(){
 }
 function buildWheel(){
   const [mx,my]=battle.realm.pads[slot];
-  const x=Math.max(107,Math.min(313,210+(X(mx)-210)*camera.z+camera.x));
-  const mid=fieldTop+ground/2;
-  const y=Math.max(fieldTop+110,Math.min(dock-110,mid+(Y(my)-mid)*camera.z+camera.y));
-  ellipse(x,y,78,78,'#041127bc','#ffe199',2);
-  ellipse(x,y,59,59,'','#e9c96d6e',1);
-  ellipse(x,y,25,25,'#17324f',gold,2);
-  label('×',x,y,28);hit('wheelclose',x-21,y-21,42,42,clearChoice);
+  const mid=fieldTop+ground/2,u=210+(X(mx)-210)*camera.z+camera.x,v=mid+(Y(my)-mid)*camera.z+camera.y;
+  const x=Math.max(139,Math.min(281,u)),y=Math.max(fieldTop+139,Math.min(dock-139,v));
+  if(Math.hypot(u-x,v-y)>34){
+    path([[x,y],[u,v]],'#05243b',5);path([[x,y],[u,v]],gold,2);
+    ellipse(u,v,17,17,'#071d3866',gold,2);
+  }
+  ellipse(x,y,111,111,'#071a34be','#dcb264',2);
+  ellipse(x,y,77,77,'#05152cd4','#6983a0',1.2);
+  ellipse(x,y,29,29,'#17324f',gold,2);crossMark(x,y);hit('wheelclose',x-29,y-29,58,58,clearChoice);
   const keys=state.trial?.deck||Array.from({length:6},(_,k)=>bank*6+k);
   keys.forEach((k,i)=>{
-    const a=TAU*i/keys.length,px=x+Math.sin(a)*74,py=y-Math.cos(a)*74,t=Towers[k];
+    const a=TAU*i/keys.length,px=x+Math.sin(a)*100,py=y-Math.cos(a)*100,t=Towers[k];
     const can=t.cost<=state.gold;
-    ellipse(px,py,29,29,grad(py-28,py+29,['#285583','#061528']),can?t.color:'#8b8782',2);
-    ctx.globalAlpha=can?1:.6;sprite(towerIcon(k),px,py-5,46,46);ctx.globalAlpha=1;
-    rect(px-22,py+10,44,18,8,'#071424',t.color);
-    Roles.mark(k,px-21,py-16);coin(px-13,py+19,5); label(num(t.cost),px+6,py+19,12,can?gold:'#ff9f91',28);
-    hit('wheel'+k,px-27,py-28,54,57,()=>chooseCard(k));
+    rect(px-38,py-36,76,72,16,grad(py-36,py+36,['#285583','#061528']),can?t.color:'#778998',2);
+    ctx.globalAlpha=can?1:.65;sprite(towerIcon(k),px,py-18,38,36);ctx.globalAlpha=1;
+    Roles.mark(k,px-25,py-23,8);
+    label(name(t.name),px,py+6,Type.card,white,70);
+    coin(px-14,py+24,6);label(num(t.cost),px+9,py+24,Type.number,can?gold:'#ffa69d',38);
+    hit('wheel'+k,px-37,py-35,74,70,()=>chooseCard(k));
   });
 }
 function lesson(){
@@ -397,4 +400,39 @@ function healthBar(m,sy,x=207,w=205){
   if(hp>0)rect(x+10,sy+29,(w-20)*hp,12,5,grad(sy+29,sy+41,['#ffca6c','#fc5543','#d72748']));
   for(const split of [x+10+(w-20)/3,x+10+2*(w-20)/3])path([[split,sy+28],[split,sy+42]],'#391a30',2);
   if(cue)rect(x+10,sy+44,(w-20)*Math.min(1,cue/1.25),3,1,gold);
+}
+
+const Type=Object.freeze({title:22,body:16,card:14,number:13});
+function plusMark(x,y,r,col){path([[x-r,y],[x+r,y]],col,2.6);path([[x,y-r],[x,y+r]],col,2.6)}
+function crossMark(x,y){path([[x-7,y-7],[x+7,y+7]],white,3);path([[x-7,y+7],[x+7,y-7]],white,3)}
+function questionMark(x,y){
+  ellipse(x,y,10,10,navy,gold,1);
+  path([[x-4,y-3],[x-2,y-5],[x+3,y-5],[x+4,y-2],[x,y+1]],gold,2);
+  ellipse(x,y+5,1.5,1.5,gold);
+}
+function twoLines(text,x,y,w,sz,color){
+  ctx.font='800 '+sz+'px Royal, sans-serif';
+  if(ctx.measureText(text).width<w)return label(text,x,y,sz,color,w);
+  const words=text.split(' ');let split=1;
+  for(;split<words.length&&ctx.measureText(words.slice(0,split+1).join(' ')).width<w;split++);
+  label(words.slice(0,split).join(' '),x,y-sz*.7,sz,color,w);
+  label(words.slice(split).join(' '),x,y+sz*.7,sz,color,w);
+}
+function towerDetails(){
+  buttons.length=0;rect(0,0,W,H,0,'#020d22cf');
+  const t=state.towers[slot],s=battle.stats(t.type,t.level,t.branch),n=t.level<3?battle.stats(t.type,t.level+1):null;
+  const y=H/2-197;
+  panel(26,y,368,394);Bastion.preview(t.type,t.level,t.branch,92,y+64,85);
+  label(name(Towers[t.type].name),250,y+43,Type.title,gold,218);
+  label(Roles.summary(t.type),250,y+79,Type.body,aqua,210);
+  twoLines(name(t.branch?artFor(t.type,t.branch)[1]:Towers[t.type].tip),210,y+135,318,Type.body,white);
+  label(tr('اکنون','Now'),244,y+182,Type.card,aqua);
+  label(tr('بعدی','Next'),326,y+182,Type.card,gold);
+  ['power','range','cd'].forEach((k,i)=>{
+    const v=y+212+34*i;
+    label([tr('قدرت','Power'),tr('برد','Range'),tr('ثانیه بین شلیک','Delay (seconds)')][i],126,v,Type.body,white,145);
+    const fmt=s=>num(+s[k].toFixed(2));
+    label(fmt(s),244,v,Type.body,aqua,70);label(n?fmt(n):'—',326,v,Type.body,gold,70);
+  });
+  button('return',57,y+316,306,55,tr('بازگشت','Back'),()=>overlay='','blue');
 }

@@ -98,16 +98,16 @@ function commandButton(sy){
   if(!active&&h.cool>0){
     rect(154,sy,44,47,10,'#08132fad');label(num(Math.ceil(h.cool)),176,sy+24,18);
   }
-  hit('hero',153,sy,46,50,()=>{
+  hit('hero',148,sy,58,58,()=>{
     if(!active&&h.cool>0){inform(tr('قهرمان در حال بازیابی است','Hero recovering'));return}
     const was=aim;clearChoice();aim=was!=='hero'?'hero':false;
   });
   const col=Heroes.roster[h.id][1];
   if(active){
     const y=sy+2;
-    rect(205,y,46,44,12,'#051932eb',h.energy>=100?gold:col,1.6);
-    star(228,y+14,11,h.energy>=100);label(num(Math.floor(h.energy))+tr('٪','%'),228,y+32,12,gold,41);
-    hit('ultimate',205,y,46,46,()=>{
+    rect(211,y,55,49,12,'#051932eb',h.energy>=100?gold:col,1.6);
+    star(239,y+14,11,h.energy>=100);label(num(Math.floor(h.energy))+tr('٪','%'),239,y+36,12,gold,41);
+    hit('ultimate',210,sy,58,58,()=>{
       if(battle.ultimate())save();
       else inform(name(Heroes.roster[h.id][6])+'  '+num(Math.floor(h.energy))+tr('٪','%'));
     });

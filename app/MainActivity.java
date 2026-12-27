@@ -72,7 +72,7 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
             frame.setOnApplyWindowInsetsListener((view,insets)->{
-                android.graphics.Insets safe = insets.getInsets(WindowInsets.Type.displayCutout());
+                android.graphics.Insets safe = insets.getInsets(WindowInsets.Type.displayCutout() | WindowInsets.Type.mandatorySystemGestures() | WindowInsets.Type.systemBars());
                 view.setPadding(safe.left,safe.top,safe.right,safe.bottom);
                 return WindowInsets.CONSUMED;
             });

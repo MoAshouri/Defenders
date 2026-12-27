@@ -95,6 +95,10 @@ function label(s,x,y,size=16,col=white,width=400,align='center',stroke=true,weig
   if(prefs.fa)s=String(s).replace(/[•|]/g,'-').replace(/›/g,'«').replace(/‹/g,'»').replace(/ \/ /g,' از ').replace(/\//g,' از ').replace(/ \+ /g,' و ');
   ctx.font=weight+' '+size+'px '+(/[a-zA-Z/×✓∞•]/.test(s)&&!/[؀-ۿ]/.test(s)?'sans-serif':'Royal, sans-serif');ctx.textBaseline='middle';ctx.textAlign=align;
   ctx.direction=prefs.fa?'rtl':'ltr';ctx.lineJoin='round';
+  if(prefs.fa&&width<400){
+    const span=ctx.measureText(s).width;
+    if(span>width){size*=width/span;ctx.font=weight+' '+size+'px Royal, sans-serif'}
+  }
   if(stroke){ctx.lineWidth=size*.155;ctx.strokeStyle='#04152bb0';ctx.strokeText(String(s),x,y+1,width)}
   ctx.fillStyle=col;ctx.fillText(String(s),x,y,width);
 }
@@ -640,34 +644,34 @@ function hud(){
   ctx.fillStyle=grad(0,fieldTop,['#204675','#0b2341','#06172c']);ctx.fillRect(0,0,W,fieldTop);
   rect(0,fieldTop-3,W,3,0,grad(fieldTop-3,fieldTop,['#ffe78a','#835026']));
   const two=s.castles.length===2;
-  rect(4,10,78,42,14,'#051529','#587a96',1.25);
-  if(two){
-    s.castles.forEach((v,i)=>{
-      const x=4+39*i;
-      keepSymbol(i,x+10,30,8);heart(x+28,30,10);label(num(v),x+28,30,12,white,17);
-      hit('keep'+i,x,8,39,46,()=>focusKeep(i));
-    });
-  }else{heart(24,31,11);label(num(s.hp),57,31,19,white,33)}
+  const cells=two?s.castles:[s.hp];
+  cells.forEach((v,i)=>{
+    const x=2+i*60;
+    rect(x,5,two?57:116,54,12,'#051529','#507496');
+    if(two)keepSymbol(i,x+28,19,10);
+    heart(x+(two?14:28),two?41:31,9);
+    label(num(v),x+(two?37:66),two?41:31,17,white,31);
+    if(two)hit('keep'+i,x,3,58,58,()=>focusKeep(i));
+  });
   if(s.realmBonus?.shield){
-    rect(26,43,36,16,6,'#234e7d','#90e5ff');label('+'+num(s.realmBonus.shield),44,51,12,aqua,30);
+    rect(44,13,32,17,7,'#174675',aqua);label('+'+num(s.realmBonus.shield),60,21,12,white,29);
   }
-  rect(86,10,68,42,14,'#051529','#587a96',1.25);
-  coin(99,31,8);label(num(s.gold),130,31,16,gold,40);
   const n=s.endless?'∞':num(s.trial?.waves||battle.realm.waves);
-  label(tr('موج ','Wave ')+num(s.wave)+' / '+n,192,21,14,white,70);
-  rect(161,37,62,9,4,'#061528','#446085');
-  const progress=s.phase==='fight'?Math.max(0,1-battle.remaining()/Math.max(1,s.waveTotal||s.queue.length)):s.wave?1:0;
-  if(progress>0)rect(163,39,Math.max(3,58*progress),5,2,grad(39,44,['#fcff94','#72d545']));
-  button('zoom',230,9,43,42,'',()=>zoom(camera.z===1?1.65:1),'dark');
-  ellipse(249,27,10,10,'',aqua,2.4);path([[256,35],[264,43]],aqua,3.8);
-  path([[243,27],[255,27]],white,2);if(camera.z===1)path([[249,21],[249,33]],white,2);
-  button('tactics',278,9,43,42,'',()=>{clearChoice();overlay='tactics'},'dark');
-  relicArt(12,299,30,39);
-  button('speed',326,9,43,42,'',()=>speed=speed%4+1,speed===1?'dark':'orange',18);
-  label(num(speed),341,30,18,white,15);
-  path([[351,26],[359,34]],white,2);path([[359,26],[351,34]],white,2);
-  button('pause',374,9,42,42,'',pause,'blue');
-  for(const x of [387,398])rect(x,20,6,19,2,white);
+  coin(128,16,7);label(num(s.gold),156,16,14,gold,40);
+  label(num(s.wave)+'/'+n,148,39,13,white,55);
+  rect(123,51,51,6,3,'#061528','#446085');
+  const fraction=s.phase==='fight'?Math.max(0,1-battle.remaining()/Math.max(1,s.waveTotal||s.queue.length)):s.wave?1:0;
+  if(fraction>0)rect(124,52,49*fraction,4,2,'#9fe960');
+  button('zoom',181,3,58,54,'',()=>zoom(camera.z===1?1.65:1),'dark');
+  ellipse(207,27,11,11,'',aqua,2.4);path([[215,35],[224,44]],aqua,3.8);
+  path([[201,27],[213,27]],white,2);if(camera.z===1)path([[207,21],[207,33]],white,2);
+  button('tactics',241,3,58,54,'',()=>{clearChoice();overlay='tactics'},'dark');
+  relicArt(12,270,30,43);
+  button('speed',301,3,58,54,'',()=>speed=speed%4+1,speed===1?'dark':'orange',18);
+  label(num(speed),323,30,20,white,16);
+  path([[335,25],[343,35]],white,2);path([[343,25],[335,35]],white,2);
+  button('pause',361,3,58,54,'',pause,'blue');
+  for(const x of [381,393])rect(x,19,6,22,2,white);
 }
 function noGold(){Sound.play('deny');inform(tr('سکه کافی نیست','Not enough gold'))}
 function tryBuild(i,k){
@@ -685,31 +689,32 @@ function deck(){
   rect(0,dock,W,3,0,grad(dock,dock+3,['#ffe399','#855326']));
   if(t){
     const st=battle.stats(t.type,t.level,t.branch),next=t.level<3?battle.stats(t.type,t.level+1):null;
-    const value=k=>num(Math.round(st[k]))+(next?' › '+num(Math.round(next[k])):'');
-    tile(9,y,61,75,'dark',9);
-    Bastion.preview(t.type,t.level,t.branch,39,y+33,51);
-    for(let j=0;j<t.level;j++)star(39+(j-(t.level-1)*.5)*11,y+65,5);
-    label(name(Towers[t.type].name)+'  '+num(t.level),125,y+16,16,gold,94);
-    label(tr('قدرت ','ATK ')+value('power'),125,y+40,13,white,91);
-    label(tr('برد ','RNG ')+value('range'),125,y+62,13,aqua,91);
     const max=t.level===3;
-    button('upgrade',180,y,135,38,max?(t.branch?name(artFor(t.type,t.branch)[0]):tr('تکامل','EVOLVE')):'',()=>{
-      if(max){if(!t.branch)overlay='evolve';else inform(name(artFor(t.type,t.branch)[1]));return}
+    rect(5,y,91,73,11,'#06182e','#417599');
+    label(name(Towers[t.type].name)+' '+num(t.level),50,y+13,Type.card,gold,84);
+    label(Roles.summary(t.type),50,y+36,Type.number,aqua,85);
+    label(num(st.power)+'  •  '+num(Math.round(st.range)),50,y+59,Type.number,white,82);
+    hit('towerInfo',5,y,91,73,()=>overlay='towerInfo');
+    button('upgrade',100,y,123,69,'',()=>{
+      if(max){if(!t.branch)overlay='evolve';else overlay='towerInfo';return}
       if(!battle.upgrade(slot))noGold();else save()
     },max?(t.branch?'dark':'purple'):s.gold<st.price?'dark':'green',16);
-    if(!max){
-      Bastion.preview(t.type,t.level+1,0,200,y+19,34);
-      label(tr('ارتقا','Upgrade'),243,y+19,14,white,47);
-      coin(274,y+19,6);label(num(st.price),296,y+19,14,s.gold>=st.price?gold:'#ffa597',30);
+    if(max)label(t.branch?name(artFor(t.type,t.branch)[0]):tr('تکامل','Evolve'),161,y+34,Type.body,white,111);
+    else{
+      plusMark(121,y+20,7,white);
+      label(tr('ارتقا','Upgrade'),170,y+20,Type.body,white,82);
+      coin(139,y+48,8);label(num(st.price),175,y+48,16,gold,47);
     }
-    button('priority',180,y+45,135,30,[tr('هدف • اول','Target • First'),tr('هدف • قوی','Target • Strong'),tr('هدف • آخر','Target • Last')][t.target],()=>{
-      t.target=(t.target+1)%3;save()
-    },'blue',13);
-    button('sell',323,y,88,38,tr('فروش ','Sell ')+num(Math.floor(t.paid*.75)),()=>overlay='sell','red',14);
-    button('close',323,y+45,88,30,tr('بستن','Close'),clearChoice,'dark',14);
+    button('priority',227,y,65,69,'',()=>{t.target=(t.target+1)%3;save()},'blue');
+    ellipse(259,y+21,10,10,'',white,2);ellipse(259,y+21,4,4,white);
+    label([tr('اول','First'),tr('قوی','Strong'),tr('آخر','Last')][t.target],259,y+49,Type.card,white,59);
+    button('close',295,y,58,69,'',clearChoice,'dark');
+    crossMark(324,y+22);label(tr('بستن','Close'),324,y+49,Type.card,aqua,54);
+    button('sell',359,y,58,69,'',()=>overlay='sell','red');
+    label(tr('فروش','Sell'),388,y+21,Type.card,white,50);label(num(Math.floor(t.paid*.75)),388,y+49,Type.body,gold,50);
   }else{
     for(let i=0;i<6;i++){
-      const k=s.trial?.deck?.[i]??bank*6+i,type=Towers[k],x=6+i*61,can=s.gold>=type.cost;
+      const k=s.trial?.deck?.[i]??bank*6+i,type=Towers[k],x=1+i*60,can=s.gold>=type.cost;
       const selected=card===k||slot>=0&&can;
       rect(x,y+3,57,78,10,'#021124','#011124',2);
       rect(x,y,57,78,10,grad(y,y+76,[type.color+'68','#142f52','#0b1c34']),selected?'#fff799':type.color+'a1',selected?2.8:1.55);
@@ -722,19 +727,19 @@ function deck(){
       rect(x+3,y+55,51,20,9,'#041022e6');
       coin(x+13,y+65,6);
       label(num(type.cost),x+35,y+65,13,can?gold:'#ff9177',29);
-      hit('card'+k,x-1,y-3,60,85,()=>chooseCard(k));
+      hit('card'+k,x,y-1,58,79,()=>chooseCard(k));
     }
     if(s.trial?.deck){
       rect(374,y,40,77,12,navy,gold);relicArt(2,394,y+28,37);
       label(num(s.trial.deck.length),394,y+56,14,gold);
     }else{
-    button('bank',374,y,40,77,'',flipBank,'blue');
+    button('bank',361,y,58,73,'',flipBank,'blue');
     const d=bank===Math.ceil(Towers.length/6)-1?-1:1;
     path([[394-5*d,y+17],[394+4*d,y+26],[394-5*d,y+35]],white,3);
     label(num(bank+1)+'/'+num(Math.ceil(Towers.length/6)),394,y+56,13,gold,35);
     }
   }
-  const sy=H-59;
+  const sy=H-62;
   for(let k=0;k<2;k++){
     const x=9+k*71,cool=s.spells[k],inactive=cool>0||s.phase!=='fight'||!s.monsters.length;
     tile(x,sy,63,48,inactive?'dark':k?'orange':'blue',13,k===1&&aim===true);
@@ -754,7 +759,7 @@ function deck(){
     if(cool>0){
       rect(x+3,sy+2,57,43,11,'#03132bbb');label(num(Math.ceil(cool)),x+31.5,sy+24,19);
     }
-    hit('spell'+k,x,sy,63,52,()=>{
+    hit('spell'+k,x,sy,63,58,()=>{
       if(inactive){inform(cool>0?tr('جادو در حال شارژ است','Spell recharging'):tr('منتظر ورود دشمن باش','Wait for enemies'));return}
       if(k===1){const old=aim;clearChoice();aim=old!==true;toast=''}
       else{clearChoice();battle.spell(0);save()}
@@ -762,17 +767,17 @@ function deck(){
   }
   if(s.phase==='prep'){
     const next=s.wave+1,queue=battle.forecast(),enemy=queue.includes(5)?5:Math.max(...queue);
-    button('scout',155,sy,52,48,'',()=>{scoutSheet=0;overlay='scout'},'dark');
-    label(tr('؟','?'),198,sy+11,14,gold);
-    button('go',216,sy,195,48,tr('شروع موج ','SEND WAVE ')+num(next),()=>battle.launch(),enemy===5?'red':'green',18);
+    button('scout',150,sy,61,54,'',()=>{scoutSheet=0;overlay='scout'},'dark');
+    questionMark(201,sy+11);
+    button('go',216,sy,195,54,tr('شروع موج ','SEND WAVE ')+num(next),()=>battle.launch(),enemy===5?'red':'green',18);
     sprite(foeIcon(enemy),180,sy+22,42,43);
     path([[381,sy+15],[381,sy+33],[396,sy+24]],'#fffadf');
   }else{
-    const boss=s.monsters.find(m=>m.type===5),count=battle.remaining(),bx=s.hero.life>0?257:207,bw=412-bx;
+    const boss=s.monsters.find(m=>m.type===5),count=battle.remaining(),bx=s.hero.life>0?272:211,bw=412-bx;
     commandButton(sy);
     if(boss)healthBar(boss,sy,bx,bw);
     else if(Tactics.canRush(battle)){
-      button('early',bx,sy,bw,48,tr('موج بعدی  +۲۰ سکه','Next wave  +20 gold'),()=>battle.early(),'orange',16);
+      button('early',bx,sy,bw,54,tr('موج بعدی  +۲۰ سکه','Next wave  +20 gold'),()=>battle.early(),'orange',16);
     }
     else{
       rect(bx,sy,bw,50,12,'#061628','#39628d',1.4);
@@ -793,7 +798,7 @@ function hint(){
     const t=state.towers[slot],n=battle.stats(t.type,Math.min(3,t.level+1));
     message=t.branch?name(artFor(t.type,t.branch)[1]):name(Towers[t.type].tip)+(t.level<3?tr('  •  قدرت بعدی ','  •  Next ATK ')+num(n.power):'');
   }
-  else if(card>=0)message=name(Towers[card].name)+'  •  '+Roles.summary(card)+'  •  '+name(Towers[card].tip);
+  else if(card>=0)message=name(Towers[card].name)+'  •  '+Roles.summary(card);
   else if(slot>=0)message=tr('یک برج انتخاب کن','Choose a tower');
   else if(state.trial)message=name(Trials.modes[state.trial.id][0])+'    •    '+Arena.objective(state.trial);
   else if(state.wave===0)message=state.towers.some(Boolean)?tr('وقتی آماده‌ای، موج اول را شروع کن','Ready? Send the first wave'):tr('جای برج را روی نقشه لمس کن','Tap a building site');
@@ -838,6 +843,7 @@ function modal(){
     if(mode==='lost'&&time<defeatUntil){buttons.length=0;hit('skipFall',0,0,W,H,()=>{defeatUntil=0});return}
   }
   if(mode==='brief'||mode==='won')return storyPanel(mode==='won');
+  if(mode==='towerInfo')return towerDetails();
   if(mode==='tactics')return tacticsMenu();
   if(['settings','scout','evolve'].includes(mode)){buttons.length=0;ctx.fillStyle='#020c20be';ctx.fillRect(0,0,W,H);return mode==='settings'?detailSettings():mode==='evolve'?evolution():forecast()}
   if(!['pause','restart','sell','new','gift','won','lost'].includes(mode))return;
@@ -918,7 +924,7 @@ canvas.addEventListener('pointerdown',e=>{
 canvas.addEventListener('pointermove',e=>{
   if(!drag||drag.id!==e.pointerId)return;
   const {x,y}=coords(e);
-  if(page==='select'&&!overlay&&!chart.list&&drag.y0>112&&drag.y0<H-75&&(drag.panning||Math.hypot(x-drag.x0,y-drag.y0)>7)){
+  if(page==='select'&&!overlay&&!chart.list&&drag.y0>112&&drag.y0<H-124&&(drag.panning||Math.hypot(x-drag.x0,y-drag.y0)>7)){
     panChart(x-(drag.panning?drag.x:drag.x0),y-(drag.panning?drag.y:drag.y0));drag.panning=true;
   }
   if(camera.z>1&&interactive()&&!aim&&!drag.button&&drag.y0>=fieldTop&&drag.y0<dock){
