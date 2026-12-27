@@ -236,7 +236,7 @@ const Court=(()=>{
       tr('خرید دائمی این فصل   ','Unlock this season permanently   ')+price:
       tr('پیش‌نمایش   •   خرید در دسترس نیست','Preview   •   Purchases unavailable');
     button('premium',32,H-58,356,40,txt,()=>{
-      if(buy&&market.status==='ready'){market.status='loading';window.DefendersMarket.purchase(sku)}
+      if(buy)requestPurchase(sku);
     },buy?'orange':'dark',15);
   }
   function festival(){

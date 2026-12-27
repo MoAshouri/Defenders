@@ -31,6 +31,7 @@ function profileBadge(x,y,size){
   if(c.avatar)heroArt(c.avatar-1,x,y+size*.18,2.25*size);
   else ctx.drawImage(images.crest,x-size,y-size,size*2,size*2);
   ctx.restore();
+  if(skinActive('founders_banner'))skinSeal(x,y,size*2.4,gold);
   if(c.frame){
     const color=Command.frames[c.frame];
     ellipse(x,y,size,size,'',color,4);

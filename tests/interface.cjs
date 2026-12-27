@@ -76,3 +76,16 @@ console.log('Campaign / city defense / challenge restore independently and retai
  assert.equal(results[0],results[1]);
  console.log('1x and 4x mortar impact times and damage identical, recoil visible for ~9 display frames');
 }
+for(const store of ['bazaar','myket']){
+ const r=boot();
+ r(`let orders=[],supplier="${store}",sku=Seasons.products[2],prices={[sku]:'10'};
+ Seasons.select(prefs,2);window.DefendersMarket={purchase:id=>orders.push(id)};
+ window.marketUpdate(supplier,'ready',[],prices)`);
+ assert(r('requestPurchase(sku)&&!requestPurchase(sku)&&orders.length===1'));
+ assert(r('window.marketUpdate(supplier,"ready",[],prices);!Seasons.claim(prefs,1,true,market.owned)'));
+ assert(r('window.marketUpdate(supplier,"unavailable",[],null);!requestPurchase(sku)'));
+ assert(r('window.marketUpdate(supplier,"ready",[sku,sku,"unknown"],prices);market.owned.length===1&&Seasons.claim(prefs,1,true,market.owned)'));
+ assert(r('Seasons.select(prefs,3);!Seasons.claim(prefs,1,true,market.owned)'));
+ assert(r('Seasons.select(prefs,2);window.marketUpdate(supplier,"ready",[sku],prices);!Seasons.claim(prefs,1,true,market.owned)'));
+}
+console.log('Mock Bazaar and Myket callbacks only: cancel, offline, restore and season isolation');

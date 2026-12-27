@@ -5,8 +5,8 @@ const {Battle,Towers,Realms}=require('../app/assets/world.js'),assert=require('n
 function test(k,pack,mixed){
   const b=new Battle(0),s=b.data;
   s.gold=500;s.wave=3;s.phase='fight';s.queue=[];s.delay=50;
-  const list=mixed?[k,0,1]:[k];
-  for(const [i,type] of list.entries())assert(b.build(i,type));
+  const list=k<0?[null,0,1]:mixed?[k,0,1]:[k];
+  for(const [i,type] of list.entries())if(type!=null)assert(b.build(i,type));
   const spent=500-s.gold;
   const target=b.lanes[0],at={};target.place(510,at);
   s.towers.filter(Boolean).forEach((t,i)=>{t.x=at.x+i*12;t.y=at.y+55});
@@ -26,8 +26,14 @@ function test(k,pack,mixed){
   const damage=Math.round(units.reduce((sum,m)=>sum+m.max-Math.max(0,m.hp),0));
   return {spent,damage,per100:Math.round(100*damage/spent),controlSeconds:+control.toFixed(2),contacts,covered:hits.size};
 }
+const removed=test(-1,8,true);
 const report=Towers.map((t,k)=>({id:k,name:t.name[1],single:test(k,1,false),crowd:test(k,8,false),team:test(k,8,true)}));
 assert(report[2].crowd.controlSeconds>0&&report[11].crowd.covered>1);
+for(const row of report){
+  row.damageDelta=row.team.damage-removed.damage;
+  row.controlDelta=+(row.team.controlSeconds-removed.controlSeconds).toFixed(2);
+  row.unspent=500-row.team.spent;
+}
 const difficult=[42,59,69,79,80,87,95,96];
 function tryTeam(level,plan,order,gift){
   const b=new Battle(level-1),s=b.data,sites=s.towers.map((_,i)=>i);
@@ -73,5 +79,5 @@ for(const id of difficult){
   }
   console.error(id,wins.length);
 }
-console.log(JSON.stringify({report,strategies},null,2));
+console.log(JSON.stringify({removed,report,strategies},null,2));
 assert(Object.values(strategies).every(w=>w.length===2));

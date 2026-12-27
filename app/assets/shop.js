@@ -7,9 +7,27 @@ const products=[
 ];
 const market={owned:[],prices:{},status:'direct',vendor:'',index:0,original:false,preview:''};
 window.marketUpdate=(vendor,status,owned,prices)=>{
-  market.vendor=vendor;market.status=status;market.owned=owned;
-  market.prices=prices||{};pacing.dirty=true;
+  const known=new Set([...products.map(row=>row[0]),...Seasons.products]);
+  market.vendor=vendor;
+  market.status=['ready','loading','unavailable'].includes(status)?status:'unavailable';
+  market.owned=Array.isArray(owned)?[...new Set(owned.filter(id=>known.has(id)))]:[];
+  market.prices=market.status==='ready'&&prices?prices:{};
+  if(market.pending&&market.status!=='loading'){
+    const sku=market.pending;
+    market.pending='';
+    const ok=market.owned.includes(sku);
+    if(market.status==='ready')inform(ok?tr('خرید بازیابی شد','Item unlocked'):tr('خرید کامل نشد','Purchase not completed'),2.5);
+  }
+  pacing.dirty=true;
 };
+function requestPurchase(id){
+  const bridge=window.DefendersMarket;
+  if(!bridge||market.status!=='ready'||!market.prices[id]||market.owned.includes(id)||
+    !products.some(p=>p[0]===id)&&!Seasons.products.includes(id))return false;
+  market.pending=id;market.status='loading';
+  try{bridge.purchase(id);return true}
+  catch(_){window.marketUpdate(market.vendor,'unavailable',market.owned,null);return false}
+}
 function skinActive(sku){
   return market.preview?market.preview===sku:market.owned.includes(sku)&&prefs.skins?.[sku];
 }
@@ -35,7 +53,14 @@ function shopView(){
   const [id,title,info,col]=products[market.index],owned=market.owned.includes(id),worn=skinActive(id);
   const bottom=H-204,cy=(bottom+142)/2,span=Math.min(176,(bottom-212)*.74);
   products.forEach(([sku,title],i)=>{
-    button('sku'+i,12+i*100,97,95,44,name(title),()=>{market.index=i;market.original=false},i===market.index?'purple':'dark',13);
+    const x=12+i*100;
+    button('sku'+i,x,91,95,62,'',()=>{market.index=i;market.original=false},i===market.index?'purple':'dark',13);
+    const cx=x+47;
+    if(i===0)standard(cx,108,26);
+    if(i===1)heroShield(cx,108,27);
+    if(i===2)Bastion.preview(1,3,0,cx,108,26);
+    if(i===3)City.building(0,cx,111,23,prefs.kingdom.levels[0]);
+    label(name(title),cx,136,13,white,87);
     if(market.owned.includes(sku))star(99+i*100,98,8,true);
   });
   panel(16,161,388,bottom-149);
@@ -45,21 +70,22 @@ function shopView(){
     const a=TAU*i/16+(prefs.calm?0:time*.2);
     spark(210+Math.cos(a)*span*.75,cy+Math.sin(a)*span*.47,2+i%4,col);
   }
+  try{
   market.preview=market.original?'default':id;
-  if(!market.index){if(market.original)profileBadge(210,cy,span*.4);else standard(210,cy,span*.88)}
+  if(!market.index){profileBadge(210,cy,span*.36);if(!market.original)standard(210+span*.32,cy+span*.14,span*.63)}
   if(market.index===1)heroArt(prefs.active,210,cy,span);
   if(market.index===2)Bastion.preview(1,3,0,210,cy,span*.94);
   if(market.index===3)City.building(0,210,cy+span*.07,span,prefs.kingdom.levels[0]);
-  market.preview='';
+  }finally{market.preview=''}
   label(name(info),210,bottom-45,16,white,341);
   label(tr('دائمی   •   فقط ظاهری','Permanent   •   Cosmetic only'),210,bottom-16,14,aqua,340);
-  const buy=market.status==='ready'&&!!market.prices[id];
+  const buy=!!window.DefendersMarket&&market.status==='ready'&&!!market.prices[id];
   const text=owned?(worn?tr('بازگردانی ظاهر اصلی','Use original'):tr('فعال کردن','Equip')):
     buy?tr('خرید   ','Buy   ')+market.prices[id]:market.original?tr('نمایش پوسته','Preview skin'):tr('مقایسه با ظاهر اصلی','Compare with original');
   button('buy',27,H-168,366,53,text,()=>{
     if(owned){
       prefs.skins??={};prefs.skins[id]=!worn;write('options',prefs);
-    }else if(buy){market.status='loading';window.DefendersMarket.purchase(id)}
+    }else if(buy)requestPurchase(id);
     else market.original=!market.original;
   },owned?'green':buy?'orange':'blue',19);
   if(window.DefendersMarket)button('restore',89,H-101,242,42,tr('بازیابی خریدها','Restore purchases'),()=>window.DefendersMarket.restore(),'blue',16);
