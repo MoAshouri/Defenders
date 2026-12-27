@@ -53,8 +53,8 @@ const pacing={
   paint(){
     // Modal backgrounds do not advance. Keep input hit regions while idle.
     const still=page==='court'&&!Court.animated()||page==='arena'?page:page==='kingdom'&&City.idle()?'kingdom':overlay&&overlay!=='brief'?overlay:
-      page==='battle'&&(state.phase==='lost'||state.phase==='gift')?state.phase:'';
-    const changed=time<defeatUntil||this.dirty||!still||this.still!==still||scene!==page||time-sceneTime<.28;
+      page==='battle'&&time>=defeatUntil&&(state.phase==='lost'||state.phase==='gift')?state.phase:'';
+    const changed=this.dirty||!still||this.still!==still||scene!==page||time-sceneTime<.28;
     this.dirty=false;this.still=still;
     return changed;
   }
