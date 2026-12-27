@@ -12,7 +12,9 @@ const Court=(()=>{
     ['festival',['رویداد فصل','Festival'],14,'#fdc9cf'],
     ['archive',['بایگانی فصل‌ها','All seasons'],7,'#ffcfa5'],
   ];
-  function open(key='main'){
+  let origin=null;
+  function open(key='main',source=null){
+    origin=key==='story'?source:null;
     if(key==='album')cardChoice=0;
     section=key;sheet=0;page='court';overlay='';cancelTouch();
   }
@@ -156,11 +158,50 @@ const Court=(()=>{
     row(0,8,n?tr('کارت آزاد شد','Card found'):tr('شکار برای کارت','Defeat to unlock'),n,id>=80?1:5,num(id>=80?15:5)+tr(' تکه',' shards'),c.cardPrizes[id],()=>C.master(prefs,id),H-143,76);
     arrows(H-61,8,i=>{sheet=i;cardChoice=i*12});
   }
-  function ribbon(){
-    const c=realm(),a=c.seasons[c.active],[title,,color,icon]=Seasons.catalog[c.active];
+  function banner(i,col){
+    const t=prefs.calm||!detail()?0:time;
+    ctx.save();ctx.translate(67,145);
+    glow(0,0,57,col+'55');
+    if(i===0){
+      rect(-6,17,12,23,2,'#8e482d');
+      for(let j=0;j<3;j++){
+        const w=34-j*6,y=26-j*19;
+        path([[-w,y],[0,y-39],[w,y]],grad(y-39,y,['#5be1cd','#0d6f69','#063852']));
+        path([[-w,y],[-w+9,y-10],[-w+8,y-5],[0,y-10],[w,y]],'#cfedfc');
+        for(let d of [-1,1])ellipse(d*(w-12),y-6,3,3,d===1?gold:'#fc6860');
+      }
+      star(0,-41,9,true);
+      rect(-35,12,12,19,3,'#ffbd57','#734227',2);glow(-29,21,16,'#ffce858a');
+    }else if(i===1){
+      path([[-25,39],[-8,5],[13,-9],[21,-37]],'#83513b',6);
+      path([[-10,7],[-24,-16],[-22,-28]],'#a56b4a',4);
+      for(let [x,y] of [[-20,-21],[19,-27],[0,2],[23,6]]){
+        ctx.save();ctx.translate(x,y);for(let j=0;j<5;j++){
+          ctx.rotate(TAU/5);ellipse(0,7,5,8,grad(-2,14,['#ff6392','#ffe6ef']));
+        }ellipse(0,0,4,4,'#ffcc57');ctx.restore();
+      }
+      path([[-19,34],[-35,15],[-19,20]],'#8aca44');
+    }else if(i===2){
+      glow(-8,-11,43,'#ffac42b0');ellipse(-8,-11,24,24,grad(-35,13,['#fff993','#ff861c']));
+      for(let j=0;j<12;j++){const a=j*TAU/12+t*.16;path([[-8+26*Math.cos(a),-11+26*Math.sin(a)],[-8+33*Math.cos(a),-11+33*Math.sin(a)]],gold,2)}
+      path([[-31,21],[33,21],[21,34],[-18,34]],'#9c4929');path([[6,-22],[6,21]],'#472247',3);
+      path([[3,-19],[-25,16],[2,12]],white);path([[9,-10],[29,15],[9,12]],'#ff5951');
+      path([[-36,35],[-10,38],[24,34],[36,36]],'#82edff',3);
+    }else{
+      rect(-5,-33,10,15,2,'#91bd54');
+      for(let d of [-1,1,0])ellipse(d*16,4,20,25,grad(-21,28,['#ffdb57','#ff7b1f','#a43011']),'#853314',1);
+      for(let d of [-1,1])path([[6*d,1],[20*d,-11],[20*d,1]],'#351234');
+      path([[-15,11],[-6,16],[0,12],[7,17],[15,10]],'#361039',3);
+      rect(-39,10,8,24,3,'#fff6b4');glow(-35,4,16,'#ff903588');ellipse(-35,4,4,7+Math.sin(t*6)*2,'#ffdc52');
+    }
+    if(i<2)for(let j=0;j<9;j++)ellipse(-40+(23*j)%82+3*Math.sin(j+t),-47+((j*23+t*15)%94),2.4,1.8,i?col:white);
+    ctx.restore();
+  }
+  function ribbon(index=realm().active){
+    const c=realm(),a=c.seasons[index],[title,,color]=Seasons.catalog[index];
     const l=Seasons.tier(a);
-    rect(15,92,390,112,15,grad(92,203,['#23355b','#0b142d']),color,1.5);
-    glow(70,145,60,color+'66');relicArt(icon,67,146,77);crest(c.active,91,167,32);
+    rect(15,92,390,112,15,grad(92,203,[[['#165184','#102744'],['#763052','#272045'],['#963e20','#31203e'],['#532375','#19162f']][index][0],'#0b142d']),color,1.5);
+    banner(index,color);crest(index,91,167,32);
     label(name(title),248,119,19,color,252);
     label(tr('سطح  ','Level  ')+num(l)+' / '+num(50)+'   •   '+num(a.xp)+tr(' تجربه',' XP'),248,151,15,white,254);
     rect(122,176,247,9,5,navy);
@@ -248,18 +289,18 @@ const Court=(()=>{
     label(tr('تنها فصل فعال تجربه می‌گیرد','Only the active season earns XP'),210,H-37,14,white,356);
   }
   function story(){
-    const c=realm(),a=ribbon(),h=(H-310)/3;
-    Seasons.tales[c.active].forEach(([id,index,fa,en],i)=>{
+    const index=origin??realm().active,a=ribbon(index),h=(H-310)/3;
+    Seasons.tales[index].forEach(([id,index,fa,en],i)=>{
       const y=220+i*h,open=i<=(a.story||0);
       rect(16,y,388,h-8,13,'#0a2137ef',open?'#7ab6cc':'#405372');
       label(tr(fa,en),210,y+19,16,white,354);
       label(name(Trials.modes[id][0])+'   •   '+name(Realms[index].name),210,y+46,14,aqua,350);
       for(const legend of [false,true]){
-        const node=Seasons.chapter(prefs,i,legend,market.owned);
+        const node=Seasons.chapter(prefs,i,legend,market.owned,index);
         const got=a.claims[(legend?'legend':'tale')+i];
         const text=!open?tr('قفل','Locked'):!node?tr('نیاز به مسیر ویژه','Premium only'):legend?tr('افسانه‌ای','Legendary'):tr('عادی','Normal');
         button((legend?'legend':'tale')+i,27+legend*187,y+(h+12)/2,179,41,(got?'★  ':'')+text,()=>{
-          if(node)Arena.tale(node);else if(open)Court.open('pass');
+          if(node)Arena.tale(node);else if(open)Court.open(index===realm().active?'pass':'archive');
         },node?(legend?'purple':'green'):'dark',15);
       }
     });
@@ -279,5 +320,5 @@ const Court=(()=>{
     if(section==='stats')stats();
     if(section==='portrait')portrait();
   }
-  return {livery,view,entry,back,open};
+  return {livery,view,entry,back,open,animated:()=>['festival','pass','story'].includes(section)&&!prefs.calm&&detail()};
 })();

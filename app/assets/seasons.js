@@ -20,9 +20,9 @@ const Seasons=(()=>{
     p.command.pinned=i;p.command.active=i??current(date);return true;
   }
   const tier=a=>Math.min(50,1+Math.floor(a.xp/60));
-  function progress(p,key,n){
-    const c=p.command,a=c.seasons[c.active];
-    if(missions[c.active].some(([target])=>target===key))a.goals[key]=(a.goals[key]||0)+n;
+  function progress(p,key,n,source){
+    const c=p.command,i=source??c.active,a=c.seasons[i];
+    if(missions[i].some(([target])=>target===key))a.goals[key]=(a.goals[key]||0)+n;
     const amount={waves:10,wins:40,bosses:10}[key]||0;
     a.xp=Math.min(2940,a.xp+n*amount);
   }
@@ -71,8 +71,8 @@ const Seasons=(()=>{
      [5,17,'دروازهٔ ارواح را بشکن','Breach the spirit gate'],
      [1,18,'نفرین پنج فرمانروا را بشکن','End the curse of five rulers']]
   ];
-  function chapter(p,i,legendary,owned){
-    const index=p.command.active,a=p.command.seasons[index],node=tales[index][i];
+  function chapter(p,i,legendary,owned,index=p.command.active){
+    const a=p.command.seasons[index],node=tales[index][i];
     if(!node||!Number.isInteger(i)||i>(a.story||0))return null;
     if(legendary&&!owned.includes(products[index]))return null;
     const [id,level]=node;

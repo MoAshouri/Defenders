@@ -23,9 +23,9 @@ const Command=(()=>{
     c.heroWins??=Array(8).fill(0);c.pay??=0;
     return c;
   }
-  function add(p,key,n=1){
+  function add(p,key,n=1,source){
     const c=p.command;
-    c.stats[key]+=n;cycle.progress(p,key,n);
+    c.stats[key]+=n;cycle.progress(p,key,n,source);
     if(daily.some(q=>q[0]===key)){
       refresh(p);
       for(const q of c.periods)q.value[key]=(q.value[key]||0)+n;
@@ -33,28 +33,29 @@ const Command=(()=>{
   }
   function log(p,s,kind,type,boss,limit=20){
     if(!s||s.trial?.id===9)return;
+    const credit=(key,n=1)=>add(p,key,n,s.trial?.season);
     // A site placed before the wave counts once, only if still standing at launch.
     if(kind==='build'&&s.phase==='prep')return;
     if(kind==='wave')for(const t of s.towers)if(t?.pendingBuild){
-      delete t.pendingBuild;add(p,'build');
+      delete t.pendingBuild;credit('build');
     }
     if(events.has(kind)){
       if(kind==='kill'){
-        add(p,'kills');if(type===5)add(p,'bosses');
+        credit('kills');if(type===5)credit('bosses');
         const id=type===5?80+boss:type>5?type-1:type;
         if(Number.isInteger(id)&&id>=0&&id<95){
           const cards=p.command.cards;
           cards[id]=(cards[id]||0)+1;
         }
-      }else add(p,kind==='meteor'||kind==='blizzard'?'spells':kind);
+      }else credit(kind==='meteor'||kind==='blizzard'?'spells':kind);
     }
-    if(['prep','gift','won'].includes(kind))add(p,'waves',Math.max(0,s.cleared-s.rewardWave));
-    if(kind==='lost')add(p,'losses');
+    if(['prep','gift','won'].includes(kind))credit('waves',Math.max(0,s.cleared-s.rewardWave));
+    if(kind==='lost')credit('losses');
     if(kind==='won'){
       cycle.complete(p,s.trial);
-      add(p,'wins');p.command.heroWins[s.hero.id]++;
-      if(s.trial)add(p,'trials');
-      if(s.castles?.length&&s.castles.every(hp=>hp===limit))add(p,'clean');
+      credit('wins');p.command.heroWins[s.hero.id]++;
+      if(s.trial)credit('trials');
+      if(s.castles?.length&&s.castles.every(hp=>hp===limit))credit('clean');
     }
   }
   function claimLevels(p){

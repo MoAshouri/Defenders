@@ -167,7 +167,7 @@ const Arena=(()=>{
     button('tryAgain',48,y+307,324,48,tr('تکرار چالش','Play again'),retry,'green');
     button('toArena',48,y+378,324,48,t.season!=null?tr('داستان فصل','Season story'):tr('بازگشت به چالش‌ها','Challenges'),()=>{
       mainMenu();
-      if(t.season!=null){Seasons.select(prefs,t.season);write('options',prefs);Court.open('story')}
+      if(t.season!=null)Court.open('story',t.season);
       else enter(t.id);
     },'blue');
   }

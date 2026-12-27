@@ -45,3 +45,10 @@ for(const setup of ['start(0)','start(10,null,0,true)','start(2,null,0,false,Tri
  r('eventFx("won")');assert.equal(r('JSON.stringify(prefs)'),before);
 }
 console.log('Effective builds, perfect keeps, duplicate wave settlement passed');
+r=boot();r('Seasons.select(prefs,0);start(1,null,0,false,{...Trials.plan(4,2,123),season:0,part:0,level:1});mainMenu();Seasons.select(prefs,1);start(1,JSON.parse(JSON.stringify(prefs.arena.save)));state.wave=6;state.cleared=6;state.rewardWave=5;state.phase="won";eventFx("won",0,0)');
+assert(r('prefs.command.seasons[0].xp===110&&prefs.command.seasons[1].xp===0&&prefs.command.pinned===1'));
+r('Seasons.select(prefs,null);Court.open("story",0);Court.back()');
+assert(r('prefs.command.pinned==null'));
+r('prefs.command.periods=[];const sun=new Date(2026,11,27,23,59),mon=new Date(2026,11,28);Command.refresh(prefs,sun);let wk=prefs.command.periods[1].id;Command.refresh(prefs,mon)');
+assert(r('prefs.command.periods[1].id===wk+1'));
+console.log('Season affinity, calendar and week rollover passed');

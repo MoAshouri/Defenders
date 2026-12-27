@@ -52,7 +52,7 @@ const pacing={
   },
   paint(){
     // Modal backgrounds do not advance. Keep input hit regions while idle.
-    const still=page==='court'||page==='arena'?page:page==='kingdom'&&City.idle()?'kingdom':overlay&&overlay!=='brief'?overlay:
+    const still=page==='court'&&!Court.animated()||page==='arena'?page:page==='kingdom'&&City.idle()?'kingdom':overlay&&overlay!=='brief'?overlay:
       page==='battle'&&(state.phase==='lost'||state.phase==='gift')?state.phase:'';
     const changed=this.dirty||!still||this.still!==still||scene!==page||time-sceneTime<.28;
     this.dirty=false;this.still=still;
@@ -991,7 +991,17 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)window.back
 window.addEventListener('pagehide',window.backgroundGame);
 window.addEventListener('pageshow',window.foregroundGame);
 window.addEventListener('resize',resize);
+let datePoll=0,activeDay=Command.day(new Date());
 function update(dt){
+  if(time>=datePoll){
+    datePoll=time+1;const today=new Date(),day=Command.day(today);
+    if(day!==activeDay){
+      activeDay=day;Command.refresh(prefs,today);Treasury.refresh(prefs.profile,today);
+      if(prefs.command.pinned==null)Seasons.select(prefs,null,today);
+      if(page==='battle')save();else write('options',prefs);
+      pacing.dirty=true;
+    }
+  }
   if(page==='kingdom')City.tick(dt);
   if(page==='battle'&&state.trial?.id===9)state.gold=9999;
   if(interactive()){
