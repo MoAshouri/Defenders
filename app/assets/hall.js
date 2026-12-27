@@ -19,7 +19,10 @@ function gainXP(outcome){
   Treasury.award(prefs.profile,outcome==='won',n,state.rewardBonus||0);
   const value=13*(n-1)+(outcome==='won'?65:13);
   prefs.xp[h.id]=Math.min(2900,prefs.xp[h.id]+value);h.xp=prefs.xp[h.id];
-  if(outcome==='won')return {goods:state.cityLoot,boxes:p.boxes-before[0],dust:p.dust-before[1],xp:p.xp-before[2],hero:h.xp-old};
+  const tally=state.earnings??={boxes:0,dust:0,xp:0,hero:0,from:Heroes.rank(old)};
+  tally.boxes+=p.boxes-before[0];tally.dust+=p.dust-before[1];
+  tally.xp+=p.xp-before[2];tally.hero+=h.xp-old;
+  if(outcome==='won')return {...tally,to:Heroes.rank(h.xp),goods:state.cityLoot};
 }
 function openHall(){
   heroTab=prefs.active;returnPage=page;page='hall';overlay='';

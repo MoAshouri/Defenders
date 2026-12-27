@@ -31,3 +31,17 @@ for(const fail of ['snapshot','.bak']){
  assert(!t('Checkpoint.healthy'));assert.equal(boot(temp)('saved.level'),fail==='snapshot'?0:1);
 }
 console.log('Checkpoint, interruption, legacy migration, incomplete sections and quota tests passed');
+r=boot();
+r('start(0);for(let i=0;i<3;i++)tryBuild(i,0);retryBattle();tryBuild(0,0);tryBuild(1,0)');
+assert(r('prefs.command.stats.build===0&&!Command.quest(prefs,0,3,Realms)'));
+r('battle.sell(0);battle.launch()');
+assert.equal(r('prefs.command.stats.build'),1);
+for(const setup of ['start(0)','start(10,null,0,true)','start(2,null,0,false,Trials.plan(3,1,5))']){
+ r=boot();r(setup);
+ assert(r('state.hp===battle.keepLimit()'));
+ r('state.wave=state.cleared=1;state.phase="won";eventFx("won")');
+ assert.equal(r('prefs.command.stats.clean'),1);
+ const before=r('JSON.stringify(prefs)');
+ r('eventFx("won")');assert.equal(r('JSON.stringify(prefs)'),before);
+}
+console.log('Effective builds, perfect keeps, duplicate wave settlement passed');

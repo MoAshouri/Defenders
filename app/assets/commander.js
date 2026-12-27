@@ -31,8 +31,13 @@ const Command=(()=>{
       for(const q of c.periods)q.value[key]=(q.value[key]||0)+n;
     }
   }
-  function log(p,s,kind,type,boss){
+  function log(p,s,kind,type,boss,limit=20){
     if(!s||s.trial?.id===9)return;
+    // A site placed before the wave counts once, only if still standing at launch.
+    if(kind==='build'&&s.phase==='prep')return;
+    if(kind==='wave')for(const t of s.towers)if(t?.pendingBuild){
+      delete t.pendingBuild;add(p,'build');
+    }
     if(events.has(kind)){
       if(kind==='kill'){
         add(p,'kills');if(type===5)add(p,'bosses');
@@ -49,7 +54,7 @@ const Command=(()=>{
       cycle.complete(p,s.trial);
       add(p,'wins');p.command.heroWins[s.hero.id]++;
       if(s.trial)add(p,'trials');
-      if(s.hp>=20)add(p,'clean');
+      if(s.castles?.length&&s.castles.every(hp=>hp===limit))add(p,'clean');
     }
   }
   function claimLevels(p){

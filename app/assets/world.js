@@ -445,6 +445,7 @@ class Battle {
     const [x,y]=this.realm.pads[slot];
     if(s.trial?.id!==9)s.gold-=t.cost;
     s.towers[slot]={x,y,type,level:1,paid:t.cost,cd:0,target:0,flash:0};
+    if(s.phase==='prep')s.towers[slot].pendingBuild=true;
     this.emit('build',x,y,t.color);
     return true;
   }

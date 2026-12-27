@@ -52,8 +52,8 @@ function lootPage(p,v,y,h){
     relicArt(i,210,cy-size*(.08+t*.25),size*(.54+.08*Math.sin(Math.PI*reveal)));
     label(name(Treasury.sets[set])+' • '+name(itemNames[i])+'   '+name(qualityNames[r])+tr('   و ۵ تکه','   + 5 shards'),210,y+h*.645,17,col,343);
   }else label(tr('هر پیروزی یک صندوق به تو می‌دهد','Win a battle to earn a chest'),210,y+h*.645,16,aqua,338);
-  button('chest',65,y+h-116,290,50,tr('باز کردن صندوق  ','Open chest  ')+num(p.boxes),()=>{
-    if(t<1)return;
+  button('chest',65,y+h-116,290,50,t<1?tr('نمایش فوری','Reveal now'):tr('باز کردن صندوق  ','Open chest  ')+num(p.boxes),()=>{
+    if(t<1){v.at=time-2;return}
     const loot=Treasury.open(p);if(!loot)return Sound.play('deny');
     v.loot=loot;v.at=time;v.item=loot[0];v.grade=loot[1];v.set=loot[2];write('options',prefs);Sound.play('chest');
   },p.boxes?'orange':'dark',18);
