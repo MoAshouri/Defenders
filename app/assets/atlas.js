@@ -16,6 +16,14 @@ function moveChapter(n){
   }
   prefs.chapter=chapter;write('options',prefs);
 }
+function heroShield(x,y,size){
+  ctx.save();ctx.translate(x,y);ctx.scale(size/46,size/46);
+  const shell=[[-21,-18],[0,-22],[21,-18],[19,9],[0,23],[-19,9],[-21,-18]];
+  path(shell,'#123054');path(shell,'#86e4ff',2.1);
+  ctx.save();ctx.beginPath();shell.forEach(([u,v],i)=>i?ctx.lineTo(u,v):ctx.moveTo(u,v));ctx.clip();
+  heroArt(prefs.active,0,1,46,Heroes.rank(prefs.xp[prefs.active]));ctx.restore();
+  path([[-17,9],[0,22],[17,9]],gold,2.3);ctx.restore();
+}
 function profileBadge(x,y,size){
   ellipse(x,y,size+3,size+3,'#613315','#050e21',2);
   ctx.save();ctx.beginPath();ctx.arc(x,y,size,0,TAU);ctx.clip();
@@ -91,7 +99,7 @@ function home(){
   button('shop',275,tag-23,120,40,tr('فروشگاه','Store'),()=>{market.original=false;page='shop';window.DefendersMarket?.restore()},'dark',16);
   readyBadge(255,tag-21,prefs.profile.boxes);
   button('heroes',12,11,45,43,'',openHall,'dark');
-  heroArt(prefs.active,34,32,41,Heroes.rank(prefs.xp[prefs.active]));
+  heroShield(34,32,41);
   if(skinActive('founders_banner'))standard(82,37,47);
   button('options',364,11,45,43,'',()=>overlay='settings','dark');
   for(let i=0;i<3;i++){
@@ -154,7 +162,7 @@ function cardSelect(){
   rect(129,16,162,36,16,'#07162cf5','#c2974d',1.2);
   label(tr('بازگشت به نقشه','World map'),210,34,15,gold,146);
   hit('map',129,13,162,43,()=>{chart.list=false;focusChart(chapter)});
-  heroArt(prefs.active,96,34,45,Heroes.rank(prefs.xp[prefs.active]));
+  heroShield(96,34,45);
   hit('heroes',70,10,52,48,openHall);
   const nY=Math.round(head*.64);
   label(name(data),210,nY-3,27,'#fff3ca',269);rule(210,nY+27,96);

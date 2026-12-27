@@ -29,12 +29,12 @@ const Court=(()=>{
     profileBadge(94,y+70,46);
     label(name(C.titles[c.title]),94,y+136,14,white,134);
     label(tr('فرمانده  •  سطح ','Commander  •  Lv. ')+num(l),263,y+47,20,gold,216);
-    label(num(p.xp)+tr(' تجربه',' XP'),263,y+80,16,white,207);
+    label(num(Inbox.display(2,p.xp))+tr(' تجربه',' XP'),263,y+80,16,white,207);
     rect(169,y+105,186,11,5,navy);
     rect(169,y+105,l===100?186:Math.max(1,p.xp%150*1.24),11,5,'#7ae1b0');
     label(l===100?tr('بالاترین سطح','Max level'):num(150-p.xp%150)+tr(' تجربه تا سطح بعد',' XP to next level'),263,y+136,13,aqua,214);
     const boxes=Math.floor(l/5)-Math.floor(c.pay/5);
-    button('levelLoot',38,y+161,344,43,d?tr('دریافت  ','Claim  ')+num(d*4)+tr(' تکه',' shards')+(boxes?'  +  '+num(boxes)+tr(' صندوق',' chests'):''):tr('پاداش سطح دریافت شد','Level rewards claimed'),()=>{if(d)keep(C.claimLevels(prefs))},d?'green':'dark',16);
+    button('levelLoot',38,y+161,344,43,d?tr('دریافت  ','Claim  ')+num(d*4)+tr(' تکه',' shards')+(boxes?'  +  '+num(boxes)+tr(' صندوق',' chests'):''):tr('پاداش سطح دریافت شد','Level rewards claimed'),()=>{if(d)Inbox.single(()=>C.claimLevels(prefs),y+182)},d?'green':'dark',16);
     const h=(H-372)/4;
     entries.forEach(([id,title,icon,color],i)=>{
       const x=14+198*(i%2),z=337+Math.floor(i/2)*h;
@@ -98,7 +98,8 @@ const Court=(()=>{
     label(num(Math.min(n,goal))+' / '+num(goal)+'   •   '+prize,184,y+h*.55,13,aqua,196);
     rect(92,y+h*.73,182,5,2,navy);
     if(n)rect(92,y+h*.73,182*Math.min(1,n/goal),5,2,'#7ad8ae');
-    button('claim'+i,292,y+(h-51)/2,100,41,got?tr('گرفتی','Claimed'):can?tr('دریافت','Claim'):tr('ناتمام','Pending'),()=>{if(can)keep(action())},can?'green':'dark',14);
+    button('claim'+i,292,y+(h-51)/2,100,41,got?tr('گرفتی','Claimed'):can?tr('دریافت','Claim'):tr('ناتمام','Pending'),()=>{if(can)Inbox.single(action,y+h/2)},can?'green':'dark',14);
+    Inbox.seal(294,y+(h-34)/2,got,can);
   }
   function medals(){
     const c=realm(),list=C.badges.map((b,i)=>({...b,i}));
@@ -121,7 +122,7 @@ const Court=(()=>{
       relicArt(i===6?6:8,x,173,35);
       label(num(i===6?2:5+i*2),x,199,13,gold);
     }
-    button('dailyLogin',36,225,348,40,taken?tr('پاداش امروز دریافت شد','Daily gift claimed'):tr('دریافت هدیهٔ ورود','Claim login reward'),()=>{if(!taken)keep(C.login(prefs))},taken?'dark':'green',15);
+    button('dailyLogin',36,225,348,40,taken?tr('پاداش امروز دریافت شد','Daily gift claimed'):tr('دریافت هدیهٔ ورود','Claim login reward'),()=>{if(!taken)Inbox.single(()=>C.login(prefs),245)},taken?'dark':'green',15);
     const h=(H-301)/5;
     if(sheet===2){
       const stage=c.story;
@@ -224,8 +225,9 @@ const Court=(()=>{
         relicArt(kind==='boxes'?6:8,x+16,y+h/2-3,37);
         label(num(count),x+44,y+h/2-2,15,gold,26);
         button((premium?'plus':'free')+n,x+61,y+(h-46)/2,91,39,done?tr('گرفتی','Claimed'):available?tr('دریافت','Claim'):tr('قفل','Locked'),()=>{
-          if(available&&!done)keep(Seasons.claim(prefs,n,premium,market.owned));
+          if(available&&!done)Inbox.single(()=>Seasons.claim(prefs,n,premium,market.owned),y+h/2);
         },available&&!done?(premium?'purple':'green'):'dark',14);
+        Inbox.seal(x+62,y+h/2-14,done,available);
       }
     }
     arrows(H-111,10);
@@ -309,6 +311,7 @@ const Court=(()=>{
   }
   function view(){
     sceneBase(section==='main'?tr('فرمانده','COMMANDER'):section==='story'?tr('داستان فصل','Season story'):name(entries.find(r=>r[0]===section)[1]),back);
+    if(['main','journal','pass','medals','festival'].includes(section))Inbox.ticket();
     if(section==='main')main();
     if(section==='story')story();
     if(section==='archive')archive();

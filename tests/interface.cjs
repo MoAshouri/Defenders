@@ -19,3 +19,25 @@ for(let id=0;id<10;id++)for(const speed of [1,4]){
   if(id===5)assert(q('state.trial.ammo=9;Trials.bombard(state)&&state.trial.ammo===0&&state.trial.wall===3'));
 }
 console.log('All 10 trials and live counters round-trip at 1x and 4x');
+
+for(const premium of [true,false]){
+ const r=boot();
+ r(`Seasons.select(prefs,0);prefs.stars.fill(3);Command.refresh(prefs);
+ const p=prefs.profile,c=prefs.command,season=c.seasons[0];
+ c.periods.forEach(t=>Object.assign(t.value,{waves:60,kills:500,wins:5}));
+ p.quests.forEach(q=>q.counts.fill(82));
+ season.xp=1636;season.goals.waves=15;c.stats.kills=500;
+ let owned=${premium?'[Seasons.products[0]]':'[]'},other=JSON.parse(JSON.stringify(prefs));
+ Inbox.batch(prefs,owned);
+ for(let i=0;i<500;i++){
+   let list=Inbox.rows(other,owned);if(!list.length)break;
+   if(!list[0].take())throw Error('stale row');
+ }`);
+ assert(r('JSON.stringify(prefs)===JSON.stringify(other)'));
+ assert(r('!Inbox.batch(prefs,owned)&&Inbox.rows(prefs,owned).length===0'));
+ assert.equal(r('!!season.special[1]'),premium);
+ assert(r(`p.worn[0]=p.worn[1]=1;p.gear[0][1]=p.gear[1][1]=1;Treasury.stock(p,2)[0][2]=1;
+ let d=Inbox.compare(p,{item:0,grade:2,set:2},0);
+ d.sets[0]===-.04&&p.family[0]===0&&p.worn[0]===1&&Math.abs(d.from.power-d.to.power)<1e-8`));
+}
+console.log('Reward parity, replay safety, premium ownership and pre-equip bonuses OK');

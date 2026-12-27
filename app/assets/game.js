@@ -55,8 +55,9 @@ const pacing={
     const still=page==='court'&&!Court.animated()||page==='arena'?page:page==='kingdom'&&City.idle()?'kingdom':overlay&&overlay!=='brief'?overlay:
       page==='battle'&&time>=defeatUntil&&(state.phase==='lost'||state.phase==='gift')?state.phase:'';
     const changed=this.dirty||!still||this.still!==still||scene!==page||time-sceneTime<.28;
+    this.rewardFrame=this.flying;this.flying=Inbox.active();
     this.dirty=false;this.still=still;
-    return changed;
+    return changed||Inbox.active()||this.rewardFrame;
   }
 };
 function detail(){return Math.max(0,prefs.quality-pacing.pressure)}
@@ -840,6 +841,8 @@ function confirmBox(title,detail,proceed,back){
   button('yes',219,y+151,147,51,tr('تأیید','Confirm'),proceed,'red');
 }
 function modal(){
+  if(overlay==='inbox')return Inbox.view();
+  if(overlay==='gearDiff')return Inbox.gear();
   const mode=overlay||(page==='battle'&&state.phase);
   if(page==='battle'&&state.trial&&!overlay){
     if(mode==='won'||mode==='lost')return Arena.finish();
@@ -1072,6 +1075,7 @@ function render(){
     button('continueNow',87,y+15,246,47,tr('شروع فوری','Resume now'),()=>returnUntil=0,'green',17);
   }else if(page==='battle'&&!overlay&&time<introUntil)faceOff();
   else modal();
+  Inbox.fly();
   if(page==='battle'&&state.practice&&!overlay&&!state.rehearsed){
     rect(98,fieldTop+3,224,25,11,'#091733eb',gold);
     label(tr('تمرین  •  بدون پاداش','Practice  •  No rewards'),210,fieldTop+16,14,gold,207);

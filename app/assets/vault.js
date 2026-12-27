@@ -18,11 +18,11 @@ function vaultView(){
   sceneBase(tr('گنجینهٔ فرمانده','TREASURY'),()=>page='home');
   const p=prefs.profile,v=vault;
   rect(15,92,390,67,16,'#071e37ef','#477694');
-  heroArt(prefs.active,46,124,54,Heroes.rank(prefs.xp[prefs.active]));
+  Inbox.ticket();profileBadge(47,124,24);
   label(tr('فرمانده  ','Commander  ')+num(Command.level(prefs)),142,113,16,gold,143);
   rect(82,135,125,8,4,'#153e63');rect(82,135,Command.level(prefs)===100?125:1+p.xp%150/150*124,8,4,aqua);
-  relicArt(8,244,125,39);label(num(p.dust),286,126,18,white,47);
-  relicArt(6,338,125,44);label(num(p.boxes),383,126,17,gold,34);
+  relicArt(8,244,125,39);label(num(Inbox.display(0,p.dust)),286,126,18,white,47);
+  relicArt(6,338,125,44);label(num(Inbox.display(1,p.boxes)),383,126,17,gold,34);
   [tr('غنیمت','Loot'),tr('تجهیزات','Gear'),tr('مهارت','Skills'),tr('مأموریت','Quests')].forEach((a,i)=>{
     button('tab'+i,16+99*i,175,91,43,a,()=>{v.tab=i;v.loot=null},v.tab===i?'orange':'dark',15);
   });
@@ -83,6 +83,7 @@ function gearPage(p,v,y,h){
     const x=67+i*71,c=qualityColors[i];
     rect(x-32,row-29,64,59,11,i===r?'#314570':'#081831',c,i===r?3:.8);
     label(name(q),x,row-12,12,c,59);label(num(g[i]),x,row+11,16,white);
+    for(let j=0;j<=i;j++)rect(x+(j-i/2)*8-2,row+22,4,6,1,white);
     if(i===equipped)star(x+24,row-25,9);
     hit('grade'+i,x-32,row-29,64,59,()=>v.grade=i);
   });
@@ -96,7 +97,7 @@ function gearPage(p,v,y,h){
     relicArt(k,210,mid-15+(prefs.calm?0:Math.sin(time*2)*2),size*.86);
   }
   label(name(itemNames[k])+'  '+name(qualityNames[r])+'    •    '+boost+'  '+num((r+1)*[4,8,4,8,8,8][k])+tr('٪','%'),210,mid+(room>115?Math.min(134,room-48)*.5+5:0),17,col,352);
-  button('wear',56,y+h-157,308,41,r===equipped?tr('تجهیز شده','Equipped'):tr('تجهیز','Equip'),()=>keep(Treasury.equip(p,k,r,set)),g[r]?'green':'dark',16);
+  button('wear',56,y+h-157,308,41,r===equipped?tr('تجهیز شده','Equipped'):tr('مقایسه و تجهیز','Compare & equip'),()=>{if(r!==equipped)overlay='gearDiff'},g[r]?'green':'dark',16);
   button('forge',37,y+h-103,166,43,tr('ساخت عادی  ۸ تکه','Craft basic · 8'),()=>{const ok=Treasury.craft(p,k,set);if(ok)v.grade=0;keep(ok)},p.dust>=8?'purple':'dark',14);
   button('merge',217,y+h-103,166,43,tr('ادغام ۳ عدد','Merge 3'),()=>{const ok=Treasury.merge(p,k,r,set);if(ok)v.grade++;keep(ok)},g[r]>=3&&r<4?'blue':'dark',15);
   label(tr('هر دو قطعهٔ هم‌خانواده، ۴٪ پاداش در نبرد بعدی','Every matching pair adds 4% in new battles'),210,y+h-27,13,aqua,345);
@@ -130,6 +131,155 @@ function questPage(p,v,y,h){
     label(num(Math.min(n,c))+' / '+num(n),149,z+11,13,aqua);
     rect(94,z+1,110,3,1.5,'#030f23');
     if(c>0)rect(94,z+1,110*Math.min(1,c/n),3,1.5,ready?'#97e569':'#4cbffc');
-    button('claim'+i,228,z-19,148,37,done?tr('گرفته شد','Claimed'):num(Treasury.prizes[t][i])+tr(' تکه',' shards'),()=>keep(Treasury.claim(p,t,i)),ready&&!done?'green':'dark',14);
+    button('claim'+i,228,z-19,148,37,done?tr('گرفته شد','Claimed'):num(Treasury.prizes[t][i])+tr(' تکه',' shards'),()=>{if(!done&&ready)Inbox.single(()=>Treasury.claim(p,t,i),z)},ready&&!done?'green':'dark',14);
+    Inbox.seal(231,z-12,done,ready);
   });
 }
+
+// One index, no second ledger. Re-evaluate eligibility when settling each row.
+const Inbox=(()=>{
+  let sheet=0,flight=null;
+  const values=p=>[p.profile.dust,p.profile.boxes,p.profile.xp];
+  function rows(p,owned){
+    const c=p.command,s=c.seasons[c.active],items=[],C=Command;
+    C.refresh(p);Treasury.refresh(p.profile);
+    const add=(title,art,take)=>items.push({title,art,take});
+    if(c.login.last<C.day(new Date()))add(tr('هدیهٔ ورود','Daily login'),6,()=>C.login(p));
+    [C.daily,C.weekly].forEach((goals,t)=>goals.forEach(([key,n],i)=>{
+      const q=c.periods[t];
+      if(!q.claimed[i]&&q.value[key]>=n)add(tr(t?'هفتگی':'روزانه',t?'Weekly':'Daily')+' • '+name(C.fields[key]),8,()=>C.quest(p,t,i,Realms));
+    }));
+    const j=c.story;
+    if(j<10&&Realms.some((r,i)=>r.chapter===j&&p.stars[i]))add(name(Chapters[j]),6,()=>C.quest(p,2,j,Realms));
+    Treasury.goals.forEach((g,t)=>g.forEach((n,i)=>{
+      const q=p.profile.quests[t];
+      if(!q.claimed[i]&&q.counts[i]>=n)add(tr('خزانه','Treasury')+' • '+[tr('روز','Day'),tr('هفته','Week'),tr('افتخار','Badge')][t]+' '+num(i+1),8,()=>Treasury.claim(p.profile,t,i));
+    }));
+    C.badges.forEach(({key,goal,rank,icon},i)=>{
+      if(!c.medals[i]&&c.stats[key]>=goal)add(name(C.fields[key])+' • '+num(rank),icon,()=>C.claimBadge(p,i));
+    });
+    Seasons.missions[c.active].forEach(([key,n,icon],i)=>{
+      if(!s.claims[i]&&s.goals[key]>=n)add(tr('رویداد','Festival')+' • '+num(i+1),icon,()=>Seasons.eventGift(p,i));
+    });
+    for(let l=1;l<=Seasons.tier(s);l++)for(const plus of [false,true]){
+      if((plus&&!owned.includes(Seasons.products[c.active]))||(plus?s.special:s.free)[l])continue;
+      const [kind,n]=Seasons.gift(l,plus);
+      add((plus?tr('ویژه','Premium'):tr('فصل','Season'))+' '+num(l)+'  × '+num(n),kind==='dust'?8:6,()=>Seasons.claim(p,l,plus,owned));
+    }
+    if(C.level(p)>c.pay)add(tr('ارتقای فرمانده','Level up'),8,()=>C.claimLevels(p));
+    return items;
+  }
+  function batch(p,owned){
+    let any=false;
+    // Chapter chains, XP and event tiers can unlock the next row.
+    for(;;){
+      let ok=false;
+      for(const row of rows(p,owned))if(row.take())ok=true;
+      if(!ok)return any;
+      any=true;
+    }
+  }
+  function ticket(){
+    const n=rows(prefs,market.owned).length;
+    button('inbox',341,25,69,51,tr('آماده','Ready'),()=>{sheet=0;overlay='inbox'},n?'green':'dark',14);
+    if(n)readyBadge(400,26,n);
+  }
+  function seal(x,y,got,ready){
+    const c=got?'#bff9dd':ready?gold:'#b3bfda';
+    ellipse(x,y,10,10,navy,c,1);
+    if(got)path([[x-5,y],[x-1,y+4],[x+5,y-4]],c,2.5);
+    else if(ready)label(num(1),x,y+1,14,c);
+    else{ellipse(x,y-2,3,4,'',c,1.6);rect(x-5,y-1,10,7,2,c)}
+  }
+  const active=()=>flight&&time<flight.at+.48;
+  function claim(take,y){
+    if(active())return;
+    const before=values(prefs);
+    if(!take())return;
+    keep(true);
+    if(!prefs.calm)flight={before,at:time,y};
+    pacing.dirty=true;
+  }
+  function view(){
+    buttons.length=0;rect(0,0,W,H,0,'#040d21ef');panel(12,55,396,H-110);
+    const a=rows(prefs,market.owned),last=Math.max(0,Math.ceil(a.length/6)-1),h=(H-375)/6;
+    sheet=Math.min(sheet,last);
+    label(tr('آمادهٔ دریافت','Ready to claim')+'  •  '+num(a.length),210,93,23,gold,302);
+    const now=values(prefs);
+    now.forEach((n,i)=>{
+      const x=92+i*117,icon=[8,6,10][i];
+      relicArt(icon,x-33,152,38);
+      label([tr('تکه','Shards'),tr('صندوق','Chests'),tr('تجربه','XP')][i],x+12,137,13,aqua);
+      label(num(active()?flight.before[i]:n),x+12,160,18,white,70);
+    });
+    a.slice(sheet*6,sheet*6+6).forEach((q,i)=>{
+      const y=191+i*h;
+      rect(26,y,368,h-6,12,'#112c48','#336381');relicArt(q.art,53,y+h/2-3,Math.min(h-9,41));
+      label(q.title,168,y+h/2-2,15,white,183);
+      button('take'+i,268,y+1,119,h-8,tr('دریافت','Claim'),()=>claim(q.take,y+h/2),'green',15);
+    });
+    if(!a.length)label(tr('همهٔ پاداش‌های آماده را گرفتی','All available rewards collected'),210,H*.51,17,aqua,340);
+    if(last){
+      for(const d of [-1,1])button('sheet'+d,105+(d+1)*79,H-184,52,45,d===1?'›':'‹',()=>sheet=Math.max(0,Math.min(last,sheet+d)),'dark',23);
+      label(num(sheet+1)+' / '+num(last+1),210,H-160,16);
+    }
+    button('takeAll',32,H-122,209,51,tr('دریافت همه','Claim all'),()=>claim(()=>batch(prefs,market.owned),H-110),a.length?'green':'dark',17);
+    button('closeInbox',251,H-122,137,51,tr('برگشت','Back'),()=>overlay='','blue',16);
+    if(active()){
+      buttons.length=0;
+      const t=(time-flight.at)/.48;
+      now.forEach((n,i)=>{
+        if(n===flight.before[i])return;
+        const x=59+i*117,y=flight.y+(152-flight.y)*(1-(1-t)**2);
+        glow(x,y,35,'#ffd16580');relicArt([8,6,10][i],x,y,39);
+        label('+'+num(n-flight.before[i]),x+27,y+21,16,gold,81);
+      });
+    }
+  }
+  function compare(p,v,id){
+    const copy={...p,family:p.family.slice(),worn:p.worn.slice()};
+    if(!Treasury.equip(copy,v.item,v.grade,v.set))return null;
+    return {from:Treasury.bonus(p,id),to:Treasury.bonus(copy,id),
+      sets:Treasury.sets.map((a,i)=>Treasury.synergy(copy,i)-Treasury.synergy(p,i))};
+  }
+  function gear(){
+    const p=prefs.profile,v=vault,d=compare(p,v,prefs.active),y=(H-494)/2;
+    buttons.length=0;rect(0,0,W,H,0,'#030d21e9');panel(20,y,380,494);
+    label(name(itemNames[v.item])+' • '+name(Treasury.sets[v.set])+' • '+name(qualityNames[v.grade]),210,y+39,19,gold,335);
+    const pct=n=>num(Math.round(1000*n)/10)+tr('٪','%');
+    if(d){
+      Object.keys(d.from).forEach((key,i)=>{
+        const z=y+91+i*37,a=d.from[key],b=d.to[key],sign=Math.round((b-a)*1000);
+        label([tr('قدرت','Power'),tr('سلامت','Health'),tr('برد','Range'),tr('سرعت','Move'),tr('شارژ','Charge'),tr('ویژه','Ultimate')][i],93,z,15,aqua,99);
+        label(pct(a)+'   ›   '+pct(b),215,z,15,white,150);
+        label((sign>0?'+':'')+pct(b-a),337,z,16,sign<0?'#ff9783':sign>0?'#97fac3':aqua,69);
+      });
+      let line=0;
+      d.sets.forEach((diff,i)=>{
+        if(diff)label(tr('اثر مجموعهٔ ','Set bonus • ')+name(Treasury.sets[i])+'   '+(diff>0?'+':'')+pct(diff),210,y+321+line++*27,16,diff<0?'#ff9982':'#a1ffbf',330);
+      });
+      if(!line)label(tr('مزیت مجموعه‌ها ثابت می‌ماند','Set bonuses unchanged'),210,y+332,15,aqua);
+    }else label(tr('این قطعه در موجودی نیست','Item not in inventory'),210,y+218,18);
+    label(tr('در نبرد بعدی اعمال می‌شود','Applies to new battles'),210,y+390,15,aqua);
+    button('confirmGear',38,y+420,176,53,tr('تجهیز','Equip'),()=>{if(d){keep(Treasury.equip(p,v.item,v.grade,v.set));overlay=''}},d?'green':'dark',17);
+    button('cancelGear',222,y+420,160,53,tr('برگشت','Back'),()=>overlay='','dark',17);
+  }
+  function single(fn,y){
+    const before=values(prefs);
+    if(!fn())return;
+    keep(true);
+    if(!prefs.calm)flight={before,at:time,y,page};
+  }
+  const display=(i,n)=>active()&&page===flight.page?flight.before[i]:n;
+  function fly(){
+    if(!active()||overlay||page!==flight.page)return;
+    const t=(time-flight.at)/.48;
+    values(prefs).forEach((n,i)=>{
+      if(n===flight.before[i])return;
+      const x=315+([244,338,113][i]-315)*t,y=flight.y+(123-flight.y)*(1-(1-t)**2);
+      glow(x,y,31,'#ffe34e80');relicArt([8,6,10][i],x,y,35);
+      label('+'+num(n-flight.before[i]),x,y+23,15,gold,60);
+    });
+  }
+  return {active,rows,batch,ticket,seal,view,compare,gear,single,fly,display};
+})();

@@ -152,7 +152,7 @@ function stageSelect(){
   ctx.fillStyle=grad(0,112,['#153659','#071628','#0e2443']);ctx.fillRect(0,0,W,112);
   button('back',11,11,44,40,'',()=>page='home','dark');
   path([[37,21],[27,31],[37,41]],white,3);
-  heroArt(prefs.active,84,31,45,Heroes.rank(prefs.xp[prefs.active]));
+  heroShield(84,31,45);
   hit('heroes',61,7,48,49,openHall);
   label(name(Chapters[chapter]),207,31,21,gold,183);
   modeButton(312,12,95);
