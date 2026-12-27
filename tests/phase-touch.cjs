@@ -19,7 +19,11 @@ module.exports=async function phaseTouch(tab,tap,wait){
   });
   for(const height of [580,800]){
     await tab.setViewportSize({width:360,height});
-    await tab.evaluate(()=>{resize();pacing.dirty=true});
+    await tab.evaluate(()=>{
+      resize();
+      if(buttons.length)throw Error('Stale hit areas after resize');
+      pacing.dirty=true;
+    });
     await wait(()=>buttons.some(b=>b.id==='roster'));
     assert(await tab.evaluate(()=>{
       const {base,h,lift}=coverLayout(H);

@@ -84,7 +84,8 @@ function adjustField(){
   dock=H-181;ground=dock-fieldTop;
 }
 function resize(){
-  if(page==='kingdom'){cancelTouch();buttons.length=0}
+  // CSS pixel bounds and the hit map must belong to the same frame.
+  cancelTouch();buttons.length=0;
   const w=Math.min(innerWidth,innerHeight/1.61),h=Math.min(innerHeight,w*2.4);
   H=Math.round(W*h/w);pixel=Math.min([1,1.7,3][prefs.quality],(devicePixelRatio||1)*w/W);
   pacing.dirty=true;
@@ -200,6 +201,10 @@ function button(id,x,y,w,h,txt,action,style='blue',size=18){
   if(txt==='‹'||txt==='›'){
     const d=txt==='‹'?-1:1,c=x+w/2,m=yy+h/2;
     path([[c-d*4,m-8],[c+d*4,m],[c-d*4,m+8]],white,3);
+  }else if(txt==='?'||txt==='؟'){
+    const c=x+w/2,m=yy+h/2;
+    ctx.beginPath();ctx.arc(c,m-4,6,Math.PI,TAU+.86);ctx.lineTo(c,m+4);
+    ctx.strokeStyle=white;ctx.lineWidth=2.9;ctx.stroke();ellipse(c,m+9,1.8,1.8,white);
   }else if(txt)label(txt,x+w/2,yy+h/2,size,white,w-14);
   hit(id,x,y,w,h+4,action);
 }
