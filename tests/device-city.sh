@@ -4,12 +4,14 @@ for attempt in $(seq 1 12); do
   snap town
   if python3 - <<'PY'
 from PIL import Image, ImageStat
+import os
+top_inset=int(os.environ.get("safe_top",0))
 with Image.open('screenshots/town.png') as frame:
     im = frame.convert('RGB')
     # Weather and local lighting change the grass. Check the fixed town actions.
-    defend = ImageStat.Stat(im.crop((34, 300, 212, 352))).mean
-    design = ImageStat.Stat(im.crop((507, 300, 682, 352))).mean
-    top = ImageStat.Stat(im.crop((180, 15, 510, 82))).mean
+    defend = ImageStat.Stat(im.crop((34, 300+top_inset, 212, 352+top_inset))).mean
+    design = ImageStat.Stat(im.crop((507, 300+top_inset, 682, 352+top_inset))).mean
+    top = ImageStat.Stat(im.crop((180, 15+top_inset, 510, 82+top_inset))).mean
     raise SystemExit(0 if defend[0]>defend[2]+55 and design[1]>design[2]+50 and top[2]>top[0] else 1)
 PY
   then break; fi
