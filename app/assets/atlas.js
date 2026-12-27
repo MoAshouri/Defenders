@@ -274,7 +274,7 @@ function buildWheel(){
     ellipse(px,py,29,29,grad(py-28,py+29,['#285583','#061528']),can?t.color:'#8b8782',2);
     ctx.globalAlpha=can?1:.6;sprite(towerIcon(k),px,py-5,46,46);ctx.globalAlpha=1;
     rect(px-22,py+10,44,18,8,'#071424',t.color);
-    coin(px-13,py+19,5); label(num(t.cost),px+6,py+19,12,can?gold:'#ff9f91',28);
+    Roles.mark(k,px-21,py-16);coin(px-13,py+19,5); label(num(t.cost),px+6,py+19,12,can?gold:'#ff9f91',28);
     hit('wheel'+k,px-27,py-28,54,57,()=>chooseCard(k));
   });
 }

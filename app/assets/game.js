@@ -715,7 +715,8 @@ function deck(){
       rect(x,y,57,78,10,grad(y,y+76,[type.color+'68','#142f52','#0b1c34']),selected?'#fff799':type.color+'a1',selected?2.8:1.55);
       if(!can)ctx.globalAlpha=.55;
       glow(x+28,y+25,26,type.color+'6c');
-      sprite(towerIcon(k),x+28.5,y+20,43,43);
+      sprite(towerIcon(k),x+30.5,y+20,41,41);
+      Roles.mark(k,x+10,y+10);
       label(name(type.name),x+28.5,y+46,12,white,51);
       ctx.globalAlpha=1;
       rect(x+3,y+55,51,20,9,'#041022e6');
@@ -792,7 +793,7 @@ function hint(){
     const t=state.towers[slot],n=battle.stats(t.type,Math.min(3,t.level+1));
     message=t.branch?name(artFor(t.type,t.branch)[1]):name(Towers[t.type].tip)+(t.level<3?tr('  •  قدرت بعدی ','  •  Next ATK ')+num(n.power):'');
   }
-  else if(card>=0)message=name(Towers[card].name)+'  •  '+name(Towers[card].tip);
+  else if(card>=0)message=name(Towers[card].name)+'  •  '+Roles.summary(card)+'  •  '+name(Towers[card].tip);
   else if(slot>=0)message=tr('یک برج انتخاب کن','Choose a tower');
   else if(state.trial)message=name(Trials.modes[state.trial.id][0])+'    •    '+Arena.objective(state.trial);
   else if(state.wave===0)message=state.towers.some(Boolean)?tr('وقتی آماده‌ای، موج اول را شروع کن','Ready? Send the first wave'):tr('جای برج را روی نقشه لمس کن','Tap a building site');

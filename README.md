@@ -5,7 +5,7 @@
   <img alt="Shattered Crown" src="docs/crown.jpg" width="182">
 </div>
 
-# Defenders 3.3.16 • Seasons
+# Defenders 3.3.17 • Seasons
 
 Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,249 waves
 
@@ -55,6 +55,7 @@ Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,2
 | 3.3.14 | Truthful ambush forecasts, paged threats and traceable routes to both keeps |
 | 3.3.15 | Explain the breach and retry the exact campaign wave in isolated practice |
 | 3.3.16 | Preview royal gifts on the battlefield and verify the full phase on touch screens |
+| 3.3.17 | Tower roles, measured targeting anchors and equal-budget combat probes |
 
 ## Playing the first update
 
@@ -190,7 +191,7 @@ Keep full health at every keep for three stars or at least 60% for two. Sand Tom
 
 ## Android
 
-Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.3.16 has version code 346. Install over the signed 3.1.9 build to preserve progress. If Android reports a certificate conflict, keep your existing installation and check the certificate before proceeding. Store updates must use the same release certificate and a higher version code.
+Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.3.17 has version code 347. Install over the signed 3.1.9 build to preserve progress. If Android reports a certificate conflict, keep your existing installation and check the certificate before proceeding. Store updates must use the same release certificate and a higher version code.
 
 SHA-256 of the public certificate
 

@@ -137,9 +137,29 @@ const Bastion=(()=>{
   }
   function point(b,t){
     const span=Math.min(size(b.level||1),Math.max(41,Y(b.y)-fieldTop+2));
-    const mx=muzzle[b.type]*span*(b.face||1),my=5-span*head[b.type];
+    const {launchX,launchY:my}=anchor(b.type,b.level,span),mx=launchX*(b.face||1);
     const arc=b.type===1?37:b.type===10?17:5;
     return [X(b.x+(b.tx-b.x)*t)+mx*(1-t),Y(b.y+(b.ty-b.y)*t)+my*(1-t)-15*t-arc*Math.sin(Math.PI*t)];
   }
-  return {draw,preview,point};
+  // Stable art contract for the authoring and gameplay layers.
+  function anchor(k,lv,span=size(lv)){
+    return {width:span,base:span*.79,launchX:muzzle[k]*span,launchY:5-span*head[k]};
+  }
+  return {draw,preview,point,anchor};
+})();
+const Roles=(()=>{
+  const role=[0,0,1,0,0,0,0,0,2,0,0,0,1,0,1,0,0,2];
+  const titles=[['ضربه','Damage'],['مهار','Control'],['پشتیبان','Support']];
+  const tags=[['تک‌هدف','Solo'],['گروهی','Area'],['کندی','Slow'],['زنجیره','Chain'],['سوزش','Burn'],['سم','Poison'],['نفوذ','Pierce'],['تمرکز','Focus'],['نفرین','Curse'],['پرتو','Split'],['رگبار','Salvo'],['موج','Pulse'],['زمان','Time'],['زخم','Bleed'],['رانش','Push'],['پایانی','Finish'],['لرزه','Quake'],['سپرشکن','Dispel']];
+  function mark(k,x,y,r=8){
+    const id=role[k],c=[gold,aqua,'#edc2ff'][id];
+    ctx.save();ctx.translate(x,y);ctx.scale(r/9,r/9);
+    ellipse(0,0,9,9,'#071930',c,1.3);
+    if(id===0)path([[-4,5],[0,-6],[4,5],[0,2]],c);
+    if(id===1){path([[-4,-5],[4,-5],[-4,5],[4,5],[-4,-5]],c,1.6);path([[-1,3],[1,3]],c,1.5)}
+    if(id===2){ellipse(0,0,4.8,4.8,'',c,1.9);ellipse(0,0,1.5,1.5,white)}
+    ctx.restore();
+  }
+  const summary=k=>name(titles[role[k]])+' • '+name(tags[k]);
+  return {mark,summary,role};
 })();
