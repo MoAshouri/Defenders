@@ -409,7 +409,7 @@ class Battle {
     if(Enemies[m.type].trait==='raid')s.gold=Math.max(0,s.gold-15);
     s.castles[i]=Math.max(0,s.castles[i]-loss);
     s.hp=Math.min(...s.castles);
-    if(s.castles[i]===0&&!s.breach)s.breach={keep:i,type:m.type};
+    if(s.castles[i]===0&&!s.breach)s.breach={keep:i,type:m.type,lane:m.lane,wave:s.wave};
     m.hp=0;this.emit('leak',m.x,m.y,loss);
 
   }
@@ -487,6 +487,7 @@ class Battle {
   launch(){
     const s=this.data;
     if(s.phase!=='prep')return false;
+    this.beforeWave?.(s);
     s.phase='fight';s.wave++;s.sent=0;s.delay=.14;
     if(s.realmBonus?.winter)s.winterUntil=s.clock+s.realmBonus.winter;
     s.queue=this.forecast(s.wave);

@@ -85,3 +85,22 @@ console.log('Campaign waves, ambushes, two keeps, most troop types',census);
 assert.equal(census.split(',').slice(0,3).join(),'1249,243,69');
 assert.equal(r('start(0);state.wave=3;scouting().known+scouting().extra'),15);
 
+
+const isolated={};
+r=boot(isolated);
+r(`start(79);state.wave=battle.realm.waves-1;state.gold=700;battle.build(2,2);battle.launch();save()`);
+r=boot(isolated);
+r(`resumeGame();state.castles.fill(1);battle.leak({type:1,lane:0,x:10,y:10});battle.step(.02)`);
+assert.equal(r('state.phase'),'lost');
+assert.equal(r('advice.lane===0&&advice.kind===2&&advice.pad>=0&&canRehearse(state)'),true);
+const profile=r('JSON.stringify(prefs)'),frozen=JSON.stringify(isolated);
+assert.equal(r('practiceWave();state.practice&&state.wave+1===battle.realm.waves&&state.towers[2].type===2'),true);
+r('battle.sell(2);battle.build(2,1);battle.launch();eventFx("kill",3,4,30,1);state.phase="won";eventFx("won");save()');
+assert.equal(r("state.rehearsed&&!interactive()&&canRehearse(state)"),true);
+assert.equal(r("practiceWave();state.towers[2].type"),2);
+r('battle.launch();state.phase="lost";eventFx("lost");practiceWave();battle.launch();state.phase="prep";eventFx("prep")');
+assert.equal(r('canRehearse(state)'),true);
+assert.equal(r('mainMenu();JSON.stringify(prefs)'),profile);
+assert.equal(JSON.stringify(isolated),frozen);
+assert.equal(boot(isolated)('saved===null'),true);
+console.log('Stage 80 final wave, practice, retries, progress isolation and reload passed');

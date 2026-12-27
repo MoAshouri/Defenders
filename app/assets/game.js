@@ -54,7 +54,7 @@ const pacing={
     // Modal backgrounds do not advance. Keep input hit regions while idle.
     const still=page==='court'&&!Court.animated()||page==='arena'?page:page==='kingdom'&&City.idle()?'kingdom':overlay&&overlay!=='brief'?overlay:
       page==='battle'&&(state.phase==='lost'||state.phase==='gift')?state.phase:'';
-    const changed=this.dirty||!still||this.still!==still||scene!==page||time-sceneTime<.28;
+    const changed=time<defeatUntil||this.dirty||!still||this.still!==still||scene!==page||time-sceneTime<.28;
     this.dirty=false;this.still=still;
     return changed;
   }
@@ -284,7 +284,7 @@ function leaveGuide(){page=guideReturn;if(page==='battle')overlay='pause'}
 
 // The simulation owns all gameplay. Particles and sound never change the outcome.
 function save(){
-  if(!state)return;
+  if(!state||state.practice)return;
   const snap=['lost','won'].includes(state.phase)?null:JSON.parse(JSON.stringify(state));
   if(state.trial)prefs.arena.save=snap;else saved=snap;
   if(write('options',prefs))savingUntil=time+.88;
@@ -292,14 +292,16 @@ function save(){
 }
 let victoryAt=0,payout=null;
 function start(level,data=null,difficulty=prefs.difficulty,secret=false,trial=null){
-  returnUntil=0;resetRoute();cancelTouch();zoom(1);acc=0;bank=0;introUntil=0;
+  advice=null;defeatUntil=0;savingUntil=0;returnUntil=0;resetRoute();cancelTouch();zoom(1);acc=0;bank=0;introUntil=0;
   battle=new Battle(level,data,eventFx);state=battle.data;if(!data){
     equipHero(state);Chronicle.apply(battle,difficulty,secret);Kingdom.apply(prefs.kingdom,state);
     if(trial)Trials.apply(state,trial);
   }
-  if(!state.trial)prefs.discovered[level]=true;
+  if(!state.trial&&!state.practice){
+    battle.beforeWave=captureWave;prefs.discovered[level]=true;
+  }
   page='battle';overlay='';speed=1;fx.length=0;shake=flash=frost=0;toast='';clearChoice();
-  if(!state.trial)moveChapter(battle.realm.chapter);if(!data)save();
+  if(!state.trial&&!state.practice)moveChapter(battle.realm.chapter);if(!data)save();
   if(data?.phase==='fight'&&!prefs.calm)returnUntil=time+3;
 }
 function resumeGame(){if(saved)start(saved.level,JSON.parse(JSON.stringify(saved)))}
@@ -334,7 +336,7 @@ function eventFx(kind,x,y,a,b,c){
     if(kind==='meteor')state.learnedMeteor=true;
     if(state.learnedUpgrade&&state.learnedMeteor)prefs.trained=true;
   }
-  if(kind!=='shot'&&kind!=='impact')Command.log(prefs,state,kind,b,kind==='kill'&&b===5?battle.bossID():0,battle.keepLimit());
+  if(!state.practice&&kind!=='shot'&&kind!=='impact')Command.log(prefs,state,kind,b,kind==='kill'&&b===5?battle.bossID():0,battle.keepLimit());
   if(kind!=='warn'&&(kind!=='arc'||!c))Sound.play(kind,a,(x-512)/1024);
   if(!prefs.calm&&detail()){
     if((kind==='impact'&&(a===1||a===2))||kind==='meteor'){
@@ -396,6 +398,13 @@ function eventFx(kind,x,y,a,b,c){
     case 'lost':case 'won':case 'gift':case 'prep':
       resetRoute();clearChoice();toast='';
       cancelTouch();
+      if(kind==='lost'&&!state.trial){
+        shake=0;zoom(1);advice=breachAdvice();
+        if(advice&&!prefs.calm&&!state.practice){
+          defeatUntil=time+.84;route={keep:-1,lane:advice.lane,begin:time,until:defeatUntil};
+        }
+      }
+      if(state.practice){state.rehearsed=true;break}
       if(state.trial){
         if(Trials.record(prefs,state,kind))gainXP(kind);
         save();break;
@@ -568,13 +577,18 @@ function depthItem(y,unit,slot){
   entry.y=y;entry.unit=unit;entry.slot=slot;depthItems.push(entry);
 }
 function field(){
+  if(!state.trial&&state.phase==='lost'){if(time<defeatUntil)fallOfKeep();else zoom(1)}
   const s=state,r=battle.realm;ctx.save();
   ctx.beginPath();ctx.rect(0,fieldTop,W,ground);ctx.clip();
   const mid=fieldTop+ground/2;
   ctx.translate(210+camera.x,mid+camera.y);ctx.scale(camera.z,camera.z);ctx.translate(-210,-mid);
   if(!prefs.calm&&shake>.1)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   ctx.drawImage(terrain(s.level),0,fieldTop,W,ground);
-  daylight(r);localLight(r);defenses();siege();roadSigns();
+  daylight(r);localLight(r);defenses();siege();roadSigns();fallFlames();
+  if(s.practice&&s.phase==='prep'&&s.suggestPad>=0&&slot<0){
+    const [x,y]=r.pads[s.suggestPad];
+    ellipse(X(x),Y(y),24,24,'#65eefe24',aqua,2.8);
+  }
   if(slot>=0){
     const t=s.towers[slot],k=t?t.type:card;
     if(k!==-1)drawRange(...r.pads[slot],battle.stats(k,t?t.level:1,t&&t.branch).range,Towers[k].color);
@@ -817,6 +831,10 @@ function modal(){
     if(mode==='gift'&&state.trial.pool)return Arena.draft();
     if(mode==='gift'&&state.trial.options)return Arena.choice();
   }
+  if(page==='battle'&&!overlay){
+    if(state.practice&&state.rehearsed)return practiceResult();
+    if(mode==='lost'&&time<defeatUntil){buttons.length=0;hit('skipFall',0,0,W,H,()=>{defeatUntil=0});return}
+  }
   if(mode==='brief'||mode==='won')return storyPanel(mode==='won');
   if(mode==='tactics')return tacticsMenu();
   if(['settings','scout','evolve'].includes(mode)){buttons.length=0;ctx.fillStyle='#020c20be';ctx.fillRect(0,0,W,H);return mode==='settings'?detailSettings():mode==='evolve'?evolution():forecast()}
@@ -840,7 +858,7 @@ function modal(){
     button('guide',59,y+249,146,42,tr('راهنما','Guide'),()=>guide('battle'),'dark',16);
     button('lang',215,y+249,146,42,tr('English','فارسی'),switchLang,'dark',16);
     button('again',64,y+315,292,48,tr('شروع دوباره','Restart'),()=>overlay='restart','blue');
-    button('menu',64,y+383,292,48,tr('ذخیره و خروج','Save & exit'),mainMenu,'dark');
+    button('menu',64,y+383,292,48,state.practice?tr('خروج از تمرین','Exit practice'):tr('ذخیره و خروج','Save & exit'),mainMenu,'dark');
   }else if(mode==='gift'){
     const y=H/2-229;
     panel(22,y,376,458);
@@ -854,20 +872,7 @@ function modal(){
       label(name(r.tip),244,yy+60,14,white,228);
       hit('gift'+i,43,yy,334,96,()=>{battle.choose(i);Sound.play('build');save()});
     });
-  }else{
-    const y=H/2-225,cause=state.breach;
-    panel(32,y,356,450);
-    glow(210,y+66,89,'#ff553c8c');
-    sprite(foeIcon(cause?.type??5),210,y+58,94,94);
-    filigree(210,y+147,112,'#ffae79');
-    label(tr('سقوط قلعه','DEFEAT'),210,y+126,30,'#ff9874');
-    label(name(state.secret?Chronicle.zones[battle.realm.chapter][0]:battle.realm.name),210,y+166,18,aqua);
-    label(tr('موج کامل ','Waves ')+num(state.cleared)+'    •    '+tr('شکار ','Kills ')+num(state.kills),210,y+201,16);
-    if(cause)label(tr('قلعه ','Keep ')+num(cause.keep+1)+'   •   '+name(enemyOf(state.level,cause.type).name)+'   •   '+name(enemyOf(state.level,cause.type).tip),210,y+225,13,'#ffcabb',313);
-    button('next',61,y+249,298,52,tr('تلاش دوباره','RETRY'),retryBattle,'green',19);
-    button('stages',61,y+306,298,48,tr('انتخاب مرحله','Campaign'),select,'blue');
-    button('home',61,y+370,298,45,tr('منوی اصلی','Main menu'),mainMenu,'dark');
-  }
+  }else defeatPanel();
 }
 
 function closest(x,y){
@@ -908,7 +913,7 @@ function buttonAt(x,y){
   return buttons.find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h);
 }
 function interactive(){
-  return page==='battle'&&time>=returnUntil&&time>=introUntil&&!overlay&&(state.phase==='prep'||state.phase==='fight');
+  return page==='battle'&&!state.rehearsed&&time>=returnUntil&&time>=introUntil&&!overlay&&(state.phase==='prep'||state.phase==='fight');
 }
 canvas.addEventListener('pointerdown',e=>{
   if(!ready||!FrameArt.enter()){FrameArt.retry();return}
@@ -1060,10 +1065,14 @@ function render(){
     button('continueNow',87,y+15,246,47,tr('شروع فوری','Resume now'),()=>returnUntil=0,'green',17);
   }else if(page==='battle'&&!overlay&&time<introUntil)faceOff();
   else modal();
+  if(page==='battle'&&state.practice&&!overlay&&!state.rehearsed){
+    rect(98,fieldTop+3,224,25,11,'#091733eb',gold);
+    label(tr('تمرین  •  بدون پاداش','Practice  •  No rewards'),210,fieldTop+16,14,gold,207);
+  }
   if(!Checkpoint.healthy){
     rect(38,64,344,34,9,'#86251c',gold);
     label(tr('ذخیره ناموفق بود • فضای گوشی را بررسی کن','Save failed • Check storage'),210,81,14,white,325);
-  }else if(page==='battle'&&time<savingUntil&&!overlay){
+  }else if(page==='battle'&&time<savingUntil&&!overlay&&['prep','fight'].includes(state.phase)){
     const x=401,y=fieldTop+49;
     ellipse(x,y,13,13,'#05272ff0','#a8ffe1',1.3);
     path([[x-6,y],[x-2,y+4],[x+7,y-5]],'#a8ffe1',2.6);
