@@ -222,5 +222,5 @@ const Motion=(()=>{
     ctx.rotate(d*t*(float?-.12:bulky?.39:1.04));
     sprite(id,0,0,sz,sz,d<0,{t:e.age,phase:0,gait:0,fall:t,hit:1-t});
   }
-  return {costume,draw,foe,collapse,types};
+  return {costume,draw,foe,collapse,types,release:()=>cache.clear(),size:()=>cache.size};
 })();

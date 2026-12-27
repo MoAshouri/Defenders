@@ -31,6 +31,24 @@ const crops=[
 ];
 // Respond only to sustained missed frames, with a much longer recovery
 // window. Never persist a temporary reduction or change the 60 Hz simulation.
+// Only elapsed times are collected. Bounded memory, local to this launch.
+const FrameStats=(()=>{
+  const rates={};
+  function add(ms,rate){
+    const q=rates[rate]??={frames:0,total:0,stalls:0,max:0,hist:new Uint32Array(252)};
+    q.frames++;q.total+=ms;q.max=Math.max(q.max,ms);
+    if(ms>100)q.stalls++;
+    q.hist[Math.min(251,Math.round(ms))]++;
+  }
+  function report(){
+    return Object.entries(rates).map(([speed,q])=>{
+      let i=0,n=0;
+      while(i<251&&(n+=q.hist[i])<q.frames*.95)i++;
+      return {speed,frames:q.frames,seconds:q.total/1000,fps:q.frames*1000/q.total,p95ms:i,stalls:q.stalls,maxMs:q.max};
+    });
+  }
+  return {add,report};
+})();
 const pacing={
   pressure:0,late:0,recovery:0,dirty:true,still:'',
   reset(){
@@ -302,7 +320,7 @@ function save(){
 let victoryAt=0,payout=null;
 function start(level,data=null,difficulty=prefs.difficulty,secret=false,trial=null){
   giftView=null;advice=null;defeatUntil=0;savingUntil=0;returnUntil=0;resetRoute();cancelTouch();zoom(1);acc=0;bank=0;introUntil=0;
-  battle=new Battle(level,data,eventFx);state=battle.data;if(!data){
+  Volley.reset();battle=new Battle(level,data,eventFx);battle.timing=Volley;state=battle.data;if(!data){
     equipHero(state);Chronicle.apply(battle,difficulty,secret);Kingdom.apply(prefs.kingdom,state);
     if(trial)Trials.apply(state,trial);
   }
@@ -319,6 +337,7 @@ function resumeGame(){if(saved)start(saved.level,JSON.parse(JSON.stringify(saved
 function clearChoice(){slot=card=-1;aim=false}
 function inform(s,duration=1.8){toast=s;until=time+duration}
 function effect(type,x,y,life,extra={}){
+  if(speed>1&&['dust','smoke','fragments','scorch','spark'].includes(type))life/=Math.sqrt(speed);
   const cap=[65,160,250][detail()];
   if(type==='dust'&&fx.length>=cap*.69)return;
   if(fx.length>=cap){
@@ -1016,7 +1035,7 @@ window.backgroundGame=()=>{
   if(page==='kingdom')Council.pause();
   Kingdom.depart(prefs.kingdom,Date.now());
   write('options',prefs);
-  Sound.sleep();
+  Motion.release();Sound.sleep();
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)window.backgroundGame();else window.foregroundGame()});
 window.addEventListener('pagehide',window.backgroundGame);
@@ -1090,7 +1109,7 @@ function render(){
     ellipse(x,y,13,13,'#05272ff0','#a8ffe1',1.3);
     path([[x-6,y],[x-2,y+4],[x+7,y-5]],'#a8ffe1',2.6);
   }
-  if(scene!==page){sceneTime=time;scene=page}
+  if(scene!==page){if(scene==='battle')Motion.release();sceneTime=time;scene=page}
   if(!prefs.calm&&time-sceneTime<.20){
     ctx.fillStyle='rgba(2,12,32,'+.52*(1-(time-sceneTime)/.20)+')';ctx.fillRect(0,0,W,H)
   }
@@ -1103,7 +1122,10 @@ function frame(now){
   if(last&&!pacing.dirty&&!drag&&!overlay&&page!=='battle'&&now-last<1000/30-1){
     requestAnimationFrame(frame);return;
   }
-  if(last&&page==='battle')pacing.sample(now-last);
+  if(last&&page==='battle'){
+    pacing.sample(now-last);
+    if(!overlay&&state.phase==='fight')FrameStats.add(now-last,speed);
+  }
   const dt=last?Math.min(.09,(now-last)/1000):0;last=now;time+=dt;
   update(dt);Sound.tick(page==='battle'&&!overlay&&state.phase==='fight');
   if(pacing.paint())render();

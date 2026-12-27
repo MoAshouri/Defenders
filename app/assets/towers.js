@@ -111,7 +111,7 @@ const Bastion=(()=>{
     const x=X(t.x),y=Y(t.y),k=t.type,lv=t.level,b=t.branch||0;
     const w=Math.min(size(lv),Math.max(41,y-fieldTop+2));
     const clock=prefs.calm||!detail()?0:time+.73*i;
-    const pulse=prefs.calm||!t.flash?0:Math.sin(Math.PI*Math.min(1,t.flash/.15));
+    const pulse=Volley.recoil(t);
     const flip=t.face<0&&[0,1,6,10].includes(k);
     footprint(x,y,w*.395);
     if(slot===i)ellipse(x,y,28,11,'#fcce4352','#fff494',2.5);
@@ -162,4 +162,40 @@ const Roles=(()=>{
   }
   const summary=k=>name(titles[role[k]])+' • '+name(tags[k]);
   return {mark,summary,role};
+})();
+
+// Presentation data never enters the battle snapshot or the fixed-step loop.
+const Volley=(()=>{
+  let pulses=new WeakMap(),pending=new WeakMap(),count=0;
+  const history=new Array(256);
+  function reset(){
+    pulses=new WeakMap();pending=new WeakMap();history.fill(null);count=0;
+  }
+  function record(type,start,release){
+    const hit={type,start,release,impact:null,outcome:'flight'};
+    history[count++%history.length]=hit;return hit;
+  }
+  function start(t,clock){pulses.set(t,{clock,at:time})}
+  function out(t,b,clock){
+    const start=t&&pulses.get(t);
+    pending.set(b,record(b.type,start?.clock??clock,clock));
+  }
+  function end(b,clock,contact){
+    const hit=pending.get(b)||record(b.type,Math.max(0,clock-b.age),Math.max(0,clock-b.age));
+    pending.delete(b);
+    hit.outcome=contact?'impact':'expired';hit.finish=clock;
+    if(contact){hit.impact=clock;Sound.contact(b.type)}
+  }
+  function instant(t,target,clock){
+    const hit=record(t.type,clock,clock);
+    hit.outcome='impact';hit.impact=hit.finish=clock;
+    Sound.contact(t.type);
+  }
+  function recoil(t){
+    if(prefs.calm)return 0;
+    const stamp=pulses.get(t),age=stamp?(time-stamp.at):.15-t.flash;
+    if(age>=.15||age<0)return 0;
+    return Math.sin(Math.PI*(.15+.85*age/.15));
+  }
+  return {reset,start,out,end,instant,recoil,log:()=>history.slice(count%256).concat(history.slice(0,count%256)).filter(Boolean)};
 })();

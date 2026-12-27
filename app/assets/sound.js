@@ -32,7 +32,12 @@ const Sound=(()=>{
         source.buffer=buf;source.loop=true;source.connect(i?layer:gain);source.start(at);
         return source;
       });
-      track={key,parts,gain};playing=null;failed=false;
+      track={key,parts,gain,at,period:data[0].duration,ending:-1};
+      if(key==='siege'){
+        tone(130,49,.74,.19,'triangle',.055,gain);
+        tone(98,35,.82,.17,'sine',.305,gain);
+        tone(4000,180,.36,.083,'noise',.29,gain);
+      }playing=null;failed=false;
     }catch(_){if(sequence===ticket){failed=!track;requested='';retryAt=ctx.currentTime+5}}
   }
   let bank,loading,fxOn,voiceRequest=0,duckUntil=0,activeTones=0;
@@ -168,6 +173,35 @@ const Sound=(()=>{
       case 'deny':tone(187,99,.18,.17,'triangle');break;
     }
   }
+  const finalPitch={crown:165,jade:147,dunes:148,coral:175,night:156,sky:156,gears:165,abyss:131,aether:175,void:123,siege:131};
+  function cadence(q,now){
+    const root=finalPitch[q.key],elapsed=now-q.at;
+    if(!root||elapsed<0)return;
+    const loop=Math.floor(elapsed/q.period),left=(loop+1)*q.period-elapsed;
+    if(q.ending===loop||left>2.18)return;
+    q.ending=loop;
+    // Schedule with the audio clock. Route tails through the old scene bus.
+    const notes=loop%2?[[0,3],[.25,2],[.75,1.5],[1,2],[1.5,1]]:[[0,1],[.5,1.5],[1,2],[1.25,3],[1.75,2]];
+    for(const [offset,m] of notes){
+      const at=left-2+offset;
+      if(at<0)continue;
+      tone(root*m,root*m,.63,.094,'triangle',at,q.gain);
+      tone(root*m*2,root*m*2,.32,.037,'sine',at,q.gain);
+      if(m===1)tone(112,45,.43,.18,'sine',at,q.gain);
+    }
+  }
+  const tails={wood:[],metal:[],magic:[]};
+  const material=k=>[0,6,14].includes(k)?'wood':[1,10,11,16].includes(k)?'metal':'magic';
+  function contact(k){
+    if(!ctx||!prefs.fx||ctx.state!=='running')return;
+    const family=material(k),now=ctx.currentTime,group=tails[family];
+    while(group.length&&group[0]<=now)group.shift();
+    if(group.length>=2||active.size>=8)return;
+    group.push(now+.21);
+    const f=family==='wood'?340:family==='metal'?780:1240;
+    tone(f,f*(family==='magic'?1.6:.46),.17,.056,family==='metal'?'sine':'triangle');
+    tone(f*2,170,.105,.069,'noise');
+  }
   function tick(action){
     if(!ctx||ctx.state!=='running')return;
     options();
@@ -175,6 +209,7 @@ const Sound=(()=>{
     const boss=inBattle&&state.monsters.some(m=>m.type===5&&m.hp>0);
     const key=boss?'siege':inBattle?themes[battle.realm.chapter]:'score';
     if(prefs.music&&requested!==key&&ctx.currentTime>=retryAt)cue(key);
+    if(track&&prefs.music&&track.key===key)cadence(track,ctx.currentTime);
     const ducked=ctx.currentTime<duckUntil;
     const target=prefs.music?(ducked?.21:action?.61:inBattle?.37:.43):0;
     if(target!==playing||drumsOn!==action){
@@ -207,5 +242,5 @@ const Sound=(()=>{
       spoken.start(0,2.5*i,2.47);
     }catch(_){voiceBank=null}
   }
-  return {open,play,tick,voice,options,hasFoley(){return !!bank},hasScore(){return !!track},current(){return track&&track.key},sleep(){voiceRequest++;if(ctx&&ctx.state==='running')ctx.suspend()}};
+  return {open,play,tick,voice,contact,material,options,hasFoley(){return !!bank},hasScore(){return !!track},current(){return track&&track.key},sleep(){voiceRequest++;if(ctx&&ctx.state==='running')ctx.suspend()}};
 })();

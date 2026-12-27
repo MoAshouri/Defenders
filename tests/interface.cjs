@@ -53,3 +53,26 @@ console.log('Reward parity, replay safety, premium ownership and pre-equip bonus
  assert(q('state.realmBonus.tech[5]&&!prefs.arena.save.realmBonus.tech[5]'));
 }
 console.log('Campaign / city defense / challenge restore independently and retain their own tech snapshots');
+{
+ const results=[];
+ for(const speed of [1,4]){
+   const r=boot();
+   r(`start(0);prefs.calm=false;speed=${speed};
+   state.gold=900;battle.build(0,1);battle.launch();
+   const gunProbe=state.towers[0],unitProbe=battle.spawn(0,0);
+   gunProbe.x=unitProbe.x;gunProbe.y=unitProbe.y+90;unitProbe.hp=unitProbe.max=9000;
+   let lit=0;
+   for(let f=0;f<60/speed;f++){
+     time+=1/60;
+     for(let j=0;j<speed;j++)battle.step(1/60);
+     if(Volley.recoil(gunProbe)>.01)lit++;
+   }`);
+   assert(r('lit>=8&&lit<=10&&Volley.log()[0].impact>Volley.log()[0].release'));
+   assert(r('prefs.calm=true;!Volley.recoil(gunProbe)'));
+   results.push(r('JSON.stringify([state,Volley.log()])'));
+   assert(r('for(let i=0;i<400;i++)Volley.instant(gunProbe,unitProbe,i);Volley.log().length===256'));
+   assert(r('FrameStats.add(20,1);FrameStats.add(201,1);FrameStats.report()[0].stalls===1'));
+ }
+ assert.equal(results[0],results[1]);
+ console.log('1x and 4x mortar impact times and damage identical, recoil visible for ~9 display frames');
+}

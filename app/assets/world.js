@@ -693,12 +693,18 @@ class Battle {
     }
     this.damage(m,power,k);
   }
+  projectile(t,b){
+    this.data.bolts.push(b);
+    this.timing?.out(t,b,this.data.clock);
+  }
   fire(t,stat,target){
     const s=this.data,k=t.type,br=t.branch||0;
+    this.timing?.start(t,s.clock,stat.cd);
     t.cd=stat.cd;t.flash=.15;t.face=target.x<t.x?-1:1;
     const others=()=>s.monsters.filter(m=>m!==target&&m.hp>0&&gap(t,m)<=stat.range**2)
       .sort((a,b)=>gap(target,a)-gap(target,b));
     if(k===3){
+      this.timing?.instant(t,target,s.clock);
       let prev=t,unit=target;const seen=[];
       for(let hop=0;hop<2+t.level+(br===1?3:0)&&unit;hop++){
         this.emit('arc',prev.x,prev.y,unit.x,unit.y,hop);
@@ -714,11 +720,12 @@ class Battle {
     }
     this.emit('shot',t.x,t.y,k,t.face,t.level);
     if(k===11){
+      this.timing?.instant(t,t,s.clock);
       this.emit('impact',t.x,t.y,k,stat.range);
       for(const m of [target,...others()]){
         this.strike(m,stat.power*(br===2&&gap(m,t)<127**2?2:1),k,br);
       }
-      if(br===1)s.bolts.push({type:k,power:stat.power*.72,level:t.level,id:-1,
+      if(br===1)this.projectile(t,{type:k,power:stat.power*.72,level:t.level,id:-1,
         x:t.x,y:t.y,tx:t.x,ty:t.y,age:0,duration:.32,radius:stat.range});
       return;
     }
@@ -735,20 +742,22 @@ class Battle {
       if(k===7)power*=i?.75:t.focus;
       if(k===9&&br===2&&!i)power*=3;
       if(k===0&&i)power*=.72;
-      s.bolts.push({type:k,branch:br,power,level:t.level,id:m.id,face:t.face,
+      this.projectile(t,{type:k,branch:br,power,level:t.level,id:m.id,face:t.face,
         x:t.x,y:t.y,tx:m.x,ty:m.y,age:0,duration});
     }
   }
   impact(b,target){
     const s=this.data,k=b.type,br=b.branch||0;
-    if([1,2,10,11,16].includes(k)){
+    const area=[1,2,10,11,16].includes(k);
+    this.timing?.end(b,s.clock,area||!!target);
+    if(area){
       const radius=k===16?(br===1?174:116):b.radius||((k===1?113:k===2?135:68)+9*b.level)*(br===3?1.51:1);
       this.emit('impact',b.tx,b.ty,k,radius);
       for(const m of s.monsters)if(gap(m,{x:b.tx,y:b.ty})<radius*radius){
         this.strike(m,b.power,k,br);
         if(k===2){m.slow=br===3?3:1.66;m.chill=(.40+.06*b.level)*([4,5].includes(m.type)?.48:1)}
       }
-      if(k===1&&br===1)s.bolts.push({...b,branch:0,power:b.power*.68,id:-1,age:0,duration:.26});
+      if(k===1&&br===1)this.projectile(null,{...b,branch:0,power:b.power*.68,id:-1,age:0,duration:.26});
     }else if(target){
       if(k===6){
         const dx=b.tx-b.x,dy=b.ty-b.y,len=Math.hypot(dx,dy)||1;
@@ -958,6 +967,7 @@ class Battle {
     if(s.trial?.id===4)Rules.escort(this,dt);
     if(!s.hp){s.phase='lost';this.emit('lost');return}
     if(s.sent===s.queue.length&&!s.monsters.length){
+      if(this.timing)for(const b of s.bolts)this.timing.end(b,s.clock,false);
       s.bolts=[];s.cleared=s.wave;
       for(const t of s.towers)if(t){t.cd=0;t.flash=0}
       s.gold+=24+2*s.wave+(s.deferred||0);s.deferred=0;
