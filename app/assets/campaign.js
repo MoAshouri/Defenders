@@ -353,9 +353,42 @@ function storyPanel(ending){
   }
   modeButton(55,y+373,111);
   label(num(r.waves)+tr(' موج  •  ',' waves  •  ')+num(r.roads.length)+tr(' راه  •  ',' paths  •  ')+num(r.keeps.length)+tr(' دژ',' keeps'),276,y+389,14,aqua,192);
-  label(tr('صندوق پیروزی  ','Victory chests  ')+num(1+d+Number(secret)),210,y+434,14,gold);
+  label(tr('صندوق پیروزی  ','Victory chests  ')+num(1+d+Number(secret)),121,y+434,14,gold,151);
+  button('benefits',207,y+410,171,45,tr('اثر قلمرو و اعزام','Kingdom bonuses'),()=>overlay='benefits','purple',15);
   button('closeBrief',37,y+461,104,52,tr('بازگشت','Back'),()=>overlay='','dark',16);
   button('march',153,y+461,230,52,resume?tr('ادامهٔ نبرد','Resume'):tr('ورود به نبرد','Enter battle'),()=>{
     if(resume)resumeGame();else if(saved)overlay='new';else launchBrief();
   },'green',18);
+}
+
+function battleBenefits(){
+  const k=prefs.kingdom,draft={hero:{energy:0},gold:0},y=(H-610)/2;
+  Kingdom.apply(k,draft);
+  const now=draft.realmBonus,old=saved?.realmBonus;
+  buttons.length=0;rect(0,0,W,H,0,'#030d21f4');panel(11,y,398,610);
+  label(tr('اثر قلمرو در میدان','Kingdom bonuses'),210,y+31,21,gold,344);
+  label(tr('نبرد تازه','Fresh'),241,y+71,15,aqua);
+  label(tr('ذخیره','Saved'),341,y+71,15,aqua);
+  const stats=[
+    [tr('سپر باقی‌مانده','Shield left'),s=>s.shield||0],
+    [tr('تیراندازان','Archers'),s=>s.archers||0],
+    [tr('برد برج‌ها','Tower range'),s=>s.tech?.[4]?'+5%':'—'],
+    [tr('قدرت برج‌ها','Tower power'),s=>s.tech?.[5]?'+7%':'—'],
+    [tr('شارژ یخ و شهاب','Spell CD reduction'),s=>[0,1].map(i=>(s.magic?.[i]||0)+(s.tech?.[6]?2:0)).join(' / ')],
+    [tr('آسیب شهاب','Meteor damage'),s=>s.tech?.[7]?'+10%':'—'],
+    [tr('آسیب ترکیب‌ها','Fusion damage'),s=>s.tech?.[8]?'+10%':'—'],
+    [tr('پژوهش ترکیب‌ها','Fusion studies'),s=>(s.research||[]).filter(Boolean).length+' / 27'],
+    [tr('سرمای آغاز موج','Winter duration'),s=>s.winter||0]
+  ];
+  stats.forEach(([title,fmt],i)=>{
+    const z=y+101+28*i,a=fmt(now),b=old?fmt(old):'—';
+    if(i%2===0)rect(25,z-13,370,26,7,'#051732af');
+    label(title,106,z,14,white,151);label(num(a),241,z,15,old&&a!==b?gold:white,88);label(num(b),341,z,15,aqua,80);
+  });
+  label(tr('طلای اضافی ','Bonus gold ')+num(draft.gold)+tr('  •  انرژی شروع اضافه ','  •  Extra starting energy ')+num(draft.hero.energy),210,y+356,14,gold,357);
+  label(old?tr('ادامهٔ ذخیره با اثرهای همان نبرد است','Resume keeps the bonuses of the saved battle'):tr('زمان‌ها به ثانیه‌اند','Times are in seconds'),210,y+383,14,aqua,355);
+  const away=[k.trip,...k.expeditions].filter(Boolean);
+  label(away.length?tr('قهرمانان در مأموریت و خارج از ترکیب','Away and unavailable'):tr('همهٔ قهرمانان در شهرند','All heroes are home'),210,y+420,16,gold,349);
+  away.forEach((a,j)=>label(name(Heroes.roster[a.hero][0])+'   •   '+(a.left?num(a.left)+tr(' موج دیگر',' waves left'):tr('آمادهٔ دریافت','Collect at city')),210,y+450+j*27,15,white,340));
+  button('backBenefits',52,y+538,316,51,tr('بازگشت به مرحله','Back to stage'),()=>overlay='brief','blue',17);
 }

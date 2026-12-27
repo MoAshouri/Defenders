@@ -41,3 +41,15 @@ for(const premium of [true,false]){
  d.sets[0]===-.04&&p.family[0]===0&&p.worn[0]===1&&Math.abs(d.from.power-d.to.power)<1e-8`));
 }
 console.log('Reward parity, replay safety, premium ownership and pre-equip bonuses OK');
+{
+ const db={},r=boot(db);
+ r(`start(2);battle.launch();battle.step(1/60);save();mainMenu();
+ let trl=Trials.plan(4,1,103);start(trl.level,null,0,false,trl);battle.launch();battle.step(1/60);
+ const k=prefs.kingdom;Raid.start(k);Raid.step(k.raid,1/60);k.tech[5]=true;save()`);
+ const q=boot(db),snapshot='JSON.stringify([saved,prefs.arena.save,prefs.kingdom.raid])';
+ assert.equal(r(snapshot),q(snapshot));
+ assert(q('!saved.realmBonus.tech[5]&&prefs.kingdom.tech[5]&&prefs.kingdom.raid&&prefs.arena.save.trial.id===4'));
+ q('start(3)');
+ assert(q('state.realmBonus.tech[5]&&!prefs.arena.save.realmBonus.tech[5]'));
+}
+console.log('Campaign / city defense / challenge restore independently and retain their own tech snapshots');

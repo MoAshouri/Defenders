@@ -841,6 +841,7 @@ function confirmBox(title,detail,proceed,back){
   button('yes',219,y+151,147,51,tr('تأیید','Confirm'),proceed,'red');
 }
 function modal(){
+  if(overlay==='benefits')return battleBenefits();
   if(overlay==='inbox')return Inbox.view();
   if(overlay==='gearDiff')return Inbox.gear();
   const mode=overlay||(page==='battle'&&state.phase);
@@ -976,6 +977,7 @@ window.goBack=()=>{
   if(page==='battle'&&time<returnUntil){returnUntil=0;pause()}
   else if(page==='battle'&&time<introUntil)introUntil=0;
   else if(overlay==='settings')closeSettings();
+  else if(overlay==='benefits')overlay='brief';
   else if(overlay==='restart')overlay='pause';
   else if(overlay)overlay='';
   else if(page==='court')Court.back();
