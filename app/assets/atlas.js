@@ -105,7 +105,7 @@ function home(){
     rect(263,yy,61,48,13,'#0b2445','#426991',1.5);star(278,yy+24,10);label(num(completed()),302,yy+24,16,gold,28);
   }
   button('language',334,yy,64,48,tr('EN','فا'),switchLang,'dark',17);
-  label(saved?name(Realms[saved.level].name)+'   •   '+tr('موج ','Wave ')+num(saved.wave||1):
+  label(saved?name(Realms[saved.level].name)+'   •   '+tr('موج ','Wave ')+num(saved.wave||1)+'   ♥ '+(saved.castles||[saved.hp]).map(num).join('  ·  '):
     num(Chapters.length)+tr(' سرزمین   |   ',' REALMS   •   ')+num(Realms.length)+tr(' میدان نبرد',' BATTLEFIELDS'),210,H-19,13,'#c7dded',342,'center',false);
 }
 function select(){chart.list=false;chart.z=1;page='select';overlay='';toast='';moveChapter(prefs.chapter||0)}

@@ -5,37 +5,20 @@ let H=900,fieldTop=63,ground=688,dock=751,pixel=1,time=0,last=0,acc=0,checkpoint
 let page='home',overlay='',battle=null,state=null,slot=-1,card=-1,aim=false,speed=1;
 let guidePage=0,guideReturn='',toast='',until=0,shake=0,flash=0,frost=0,drag=null,pressed='',ready=false;
 
-function read(k,f){
-  for(const suffix of ['', '.bak']){
-    try{
-      const raw=localStorage.getItem('defenders.1.'+k+suffix);
-      if(raw===null)continue;
-      const value=JSON.parse(raw);
-      if(k==='options'&&(!Array.isArray(value?.stars)||!Array.isArray(value?.records)))continue;
-      if(k==='battle'&&value&&(!Realms[value.level]||!Array.isArray(value.towers)||!Array.isArray(value.monsters)))continue;
-      return value||f;
-    }catch(_){}
-  }
-  return f;
-}
+let savingUntil=0,returnUntil=0;
 function write(k,v){
-  const id='defenders.1.'+k;
-  try{
-    const next=JSON.stringify(v);
-    if(localStorage.getItem(id)===next)return;
-    localStorage.setItem(id,next);
-    // Never resurrect a completed run via the recovery slot.
-    if(v===null)localStorage.removeItem(id+'.bak');
-    else if(k==='options'||v.phase!=='fight')localStorage.setItem(id+'.bak',next);
-  }catch(_){inform(tr('فضای ذخیره‌سازی را بررسی کن','Check device storage'),4)}
+  if(k==='battle')saved=v;
+  const accepted=Checkpoint.put(k==='options'?v:prefs,saved);
+  if(!accepted)inform(tr('ذخیره ناموفق بود • فضای گوشی را بررسی کن','Save failed • Check storage'),5);
+  return accepted;
 }
-const prefs=read('options',{fa:true,music:true,fx:true,stars:[0,0,0],records:[0,0,0]});
+const prefs=Checkpoint.loaded.options||{fa:true,music:true,fx:true,stars:[0,0,0],records:[0,0,0]};
 for(const key of ['records','stars'])while(prefs[key].length<Realms.length)prefs[key].push(0);
 if(prefs.quality===undefined)prefs.quality=2;
 if(!prefs.fps)prefs.fps=60;
 let scene='',sceneTime=0;
 initProfile();Chronicle.init(prefs);Kingdom.init(prefs);Trials.init(prefs);Command.init(prefs);
-let saved=read('battle',null);
+let saved=Checkpoint.loaded.battle;
 const tr=(fa,en)=>prefs.fa?fa:en, name=o=>o[prefs.fa?0:1];
 function num(n){return prefs.fa?String(n).replace(/[0-9]/g,c=>'۰۱۲۳۴۵۶۷۸۹'[+c]):String(n)}
 const gold='#ffdc72',white='#fff7e1',aqua='#a5e7ff',navy='#0a2039';
@@ -303,13 +286,13 @@ function leaveGuide(){page=guideReturn;if(page==='battle')overlay='pause'}
 function save(){
   if(!state)return;
   const snap=['lost','won'].includes(state.phase)?null:JSON.parse(JSON.stringify(state));
-  if(state.trial){prefs.arena.save=snap;write('options',prefs);checkpoint=time;return}
-  saved=snap;
-  write('battle',saved);checkpoint=time;
+  if(state.trial)prefs.arena.save=snap;else saved=snap;
+  if(write('options',prefs))savingUntil=time+.88;
+  checkpoint=time;
 }
 let victoryAt=0,payout=null;
 function start(level,data=null,difficulty=prefs.difficulty,secret=false,trial=null){
-  cancelTouch();zoom(1);acc=0;bank=0;introUntil=0;
+  returnUntil=0;cancelTouch();zoom(1);acc=0;bank=0;introUntil=0;
   battle=new Battle(level,data,eventFx);state=battle.data;if(!data){
     equipHero(state);Chronicle.apply(battle,difficulty,secret);Kingdom.apply(prefs.kingdom,state);
     if(trial)Trials.apply(state,trial);
@@ -317,6 +300,7 @@ function start(level,data=null,difficulty=prefs.difficulty,secret=false,trial=nu
   if(!state.trial)prefs.discovered[level]=true;
   page='battle';overlay='';speed=1;fx.length=0;shake=flash=frost=0;toast='';clearChoice();
   if(!state.trial)moveChapter(battle.realm.chapter);if(!data)save();
+  if(data?.phase==='fight'&&!prefs.calm)returnUntil=time+3;
 }
 function resumeGame(){if(saved)start(saved.level,JSON.parse(JSON.stringify(saved)))}
 function clearChoice(){slot=card=-1;aim=false}
@@ -412,7 +396,7 @@ function eventFx(kind,x,y,a,b,c){
         victoryAt=time;
       }
       if(!state.secret)prefs.records[state.level]=Math.max(prefs.records[state.level],state.cleared);
-      write('options',prefs);save();break;
+      save();break;
   }
 }
 function starsWon(){
@@ -905,7 +889,7 @@ function buttonAt(x,y){
   return buttons.find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h);
 }
 function interactive(){
-  return page==='battle'&&time>=introUntil&&!overlay&&(state.phase==='prep'||state.phase==='fight');
+  return page==='battle'&&time>=returnUntil&&time>=introUntil&&!overlay&&(state.phase==='prep'||state.phase==='fight');
 }
 canvas.addEventListener('pointerdown',e=>{
   if(!ready||!FrameArt.enter()){FrameArt.retry();return}
@@ -956,7 +940,8 @@ canvas.addEventListener('pointerup',e=>{
 });
 window.goBack=()=>{
   cancelTouch();
-  if(page==='battle'&&time<introUntil)introUntil=0;
+  if(page==='battle'&&time<returnUntil){returnUntil=0;pause()}
+  else if(page==='battle'&&time<introUntil)introUntil=0;
   else if(overlay==='settings')closeSettings();
   else if(overlay==='restart')overlay='pause';
   else if(overlay)overlay='';
@@ -989,7 +974,7 @@ window.foregroundGame=()=>{
 window.foregroundGame();
 window.backgroundGame=()=>{
   if(suspended)return;
-  suspended=true;
+  suspended=true;returnUntil=0;
   cancelTouch();
   if(page==='battle'){pause();save()}
   if(page==='kingdom')Council.pause();
@@ -1037,8 +1022,23 @@ function render(){
       ctx.globalAlpha=.82;sprite(towerIcon(card),drag.x,Math.max(fieldTop+34,drag.y-33),59,68);ctx.globalAlpha=1;
     }
   }
-  if(page==='battle'&&!overlay&&time<introUntil)faceOff();
+  if(page==='battle'&&!overlay&&time<returnUntil){
+    buttons.length=0;
+    const y=H*.48;
+    rect(62,y-76,296,157,20,'#071831ed',gold,2);
+    label(tr('آمادهٔ ادامه؟','Ready to resume?'),210,y-51,19,gold);
+    label(num(Math.ceil(returnUntil-time)),210,y-17,27,white);
+    button('continueNow',87,y+15,246,47,tr('شروع فوری','Resume now'),()=>returnUntil=0,'green',17);
+  }else if(page==='battle'&&!overlay&&time<introUntil)faceOff();
   else modal();
+  if(!Checkpoint.healthy){
+    rect(38,64,344,34,9,'#86251c',gold);
+    label(tr('ذخیره ناموفق بود • فضای گوشی را بررسی کن','Save failed • Check storage'),210,81,14,white,325);
+  }else if(page==='battle'&&time<savingUntil&&!overlay){
+    const x=385,y=87;
+    ellipse(x,y,13,13,'#05272ff0','#a8ffe1',1.3);
+    path([[x-6,y],[x-2,y+4],[x+7,y-5]],'#a8ffe1',2.6);
+  }
   if(scene!==page){sceneTime=time;scene=page}
   if(!prefs.calm&&time-sceneTime<.20){
     ctx.fillStyle='rgba(2,12,32,'+.52*(1-(time-sceneTime)/.20)+')';ctx.fillRect(0,0,W,H)
