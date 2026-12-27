@@ -286,15 +286,15 @@ const Court=(()=>{
     button('calendar',17,H-143,187,43,tr('فصل تقویم','Calendar'),()=>keep(Seasons.select(prefs,null)),c.pinned==null?'green':'dark',15);
     button('openPass',216,H-143,187,43,tr('مسیر فصل','Season pass'),()=>open('pass'),'purple',16);
     label(tr('با تغییر فصل، جوایز و پیشرفت قبلی حفظ می‌شوند','Switching keeps all earned rewards and progress'),210,H-70,14,aqua,366);
-    label(tr('تنها فصل فعال تجربه می‌گیرد','Only the active season earns XP'),210,H-37,14,white,356);
+    label(tr('تجربهٔ داستان برای فصل خودش ثبت می‌شود','Story XP stays with its original season'),210,H-37,14,white,356);
   }
   function story(){
     const index=origin??realm().active,a=ribbon(index),h=(H-310)/3;
-    Seasons.tales[index].forEach(([id,index,fa,en],i)=>{
+    Seasons.tales[index].forEach(([id,level,fa,en],i)=>{
       const y=220+i*h,open=i<=(a.story||0);
       rect(16,y,388,h-8,13,'#0a2137ef',open?'#7ab6cc':'#405372');
       label(tr(fa,en),210,y+19,16,white,354);
-      label(name(Trials.modes[id][0])+'   •   '+name(Realms[index].name),210,y+46,14,aqua,350);
+      label(name(Trials.modes[id][0])+'   •   '+name(Realms[level].name),210,y+46,14,aqua,350);
       for(const legend of [false,true]){
         const node=Seasons.chapter(prefs,i,legend,market.owned,index);
         const got=a.claims[(legend?'legend':'tale')+i];

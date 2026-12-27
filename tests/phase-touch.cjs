@@ -5,7 +5,18 @@ module.exports=async function phaseTouch(tab,tap,wait){
     await tab.waitForTimeout(350);
     await tab.screenshot({path:'out/screens/phase-'+id+'.png'});
   };
-  await tab.evaluate(()=>{mainMenu();prefs.fa=true;prefs.calm=false});
+  // Render each story against a different pinned season. A map number must
+  // never be used as the index into the four seasonal progression buckets.
+  await tab.evaluate(()=>{
+    mainMenu();prefs.fa=true;prefs.calm=false;
+    const active=prefs.command.active;
+    for(let season=0;season<4;season++){
+      prefs.command.active=(season+1)%4;
+      Court.open('story',season);render();
+      if(buttons.filter(b=>b.id.startsWith('tale')).length!==3)throw Error('Story rendering');
+    }
+    prefs.command.active=active;mainMenu();
+  });
   for(const height of [580,800]){
     await tab.setViewportSize({width:360,height});
     await tab.evaluate(()=>{resize();pacing.dirty=true});

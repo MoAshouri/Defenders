@@ -72,8 +72,8 @@ const Seasons=(()=>{
      [1,18,'نفرین پنج فرمانروا را بشکن','End the curse of five rulers']]
   ];
   function chapter(p,i,legendary,owned,index=p.command.active){
-    const a=p.command.seasons[index],node=tales[index][i];
-    if(!node||!Number.isInteger(i)||i>(a.story||0))return null;
+    const a=p.command.seasons[index],node=tales[index]?.[i];
+    if(!a||!node||!Number.isInteger(i)||i>(a.story||0))return null;
     if(legendary&&!owned.includes(products[index]))return null;
     const [id,level]=node;
     return {season:index,part:i,legendary,level,id};
