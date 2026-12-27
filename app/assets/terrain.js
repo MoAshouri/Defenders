@@ -149,38 +149,64 @@ function terrain(level,mini=false){
   else boardCache={redirected,id:level,img:c};
   return c;
 }
+const signals=['#ffda69','#78eeff','#f1a5ff'];
+let route={};
+function resetRoute(){
+  route={keep:-1,lane:-1,until:0,begin:time};
+}
+function routesTo(i){return battle.realm.goals.map((k,n)=>k===i?n:-1).filter(n=>n!==-1)}
+function focusKeep(i){
+  if(!interactive())return;
+  clearChoice();zoom(1);
+  route={keep:i,lane:-1,until:time+3,begin:time};
+  inform(tr('دژ ','Keep ')+num(i+1)+tr('   •   مسیر ','   •   Lane ')+routesTo(i).map(n=>num(n+1)).join(' · '),3);
+}
+function keepSymbol(i,x,y,r){
+  const col=i?'#7af1ff':'#ffcc71';
+  if(i)ellipse(x,y,r,r,'#15305a',col,2);
+  else{
+    const diamond=[[x,y-r-1],[x+r+1,y],[x,y+r+1],[x-r-1,y],[x,y-r-1]];
+    path(diamond,'#422317');path(diamond,col,2);
+  }
+  label(num(i+1),x,y,Math.max(10,r+2),col,r*1.3);
+}
+function laneSymbol(i,x,y){
+  const c=signals[i],fill='#0b172d';
+  if(i===0)ellipse(x,y,10,10,fill,c,1.8);
+  if(i===1)rect(x-10,y-10,20,20,3,fill,c,1.8);
+  if(i===2){
+    const tri=[[x,y-13],[x+13,y+10],[x-13,y+10],[x,y-13]];
+    path(tri,fill);path(tri,c,1.8);
+  }
+  label(num(i+1),x,y+(i===2?2:0),12,c,14);
+}
+function traceLane(road,i,phase){
+  const a={},b={},pts=[];
+  for(let d=0;d<road.length;d+=26){road.place(d,a);pts.push([X(a.x),Y(a.y)])}
+  road.place(road.length,a);pts.push([X(a.x),Y(a.y)]);
+  path(pts,'#081528c9',5);path(pts,signals[i],2.5);
+  const dist=(prefs.calm?.55:phase)*Math.max(0,road.length-32);
+  road.place(dist,a);road.place(dist+20,b);
+  ctx.save();ctx.translate(X(a.x),Y(a.y));ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));
+  path([[-4,-6],[3,0],[-4,6]],'#081323',6);
+  path([[-4,-6],[3,0],[-4,6]],white,3);ctx.restore();
+}
 function roadSigns(){
-  const s=state,r=battle.realm,clock=prefs.calm?0:time;
+  const s=state,r=battle.realm,elapsed=time-route.begin,focus=time<route.until;
+  const preview=s.phase==='prep'&&elapsed<1.75;
   r.roads.forEach((lane,i)=>{
     const [px,py]=lane[0],x=X(px),y=Y(py)-(r.chapter?8:0);
-    glow(x,y,26+4*Math.sin(clock*3.7),r.portal+'83');
-    if(r.chapter){
-      if(detail()&&!prefs.calm)for(let k=0;k<4;k++){
-        const phase=(clock*.62+i*.41+k*.25)%1;
-        spark(x+Math.sin(k*17+phase*3)*12,y-23*phase,1.9*Math.sin(phase*Math.PI),'#ffdf78');
-      }
-      if(s.phase==='prep'||(s.phase==='fight'&&s.sent<s.queue.length&&battle.laneFor(s.sent)===i)){
-        const hue=['#febe57','#55edff','#dc92ff'][i];
-        ellipse(x+22,y-20,10,10,'#1c1730',hue,1.5);
-        label(num(i+1),x+22,y-20,12,hue,16);
-      }
-    }
-    if(s.phase!=='prep')return;
-    const road=battle.lanes[i];
-    for(let j=0;j<(r.chapter?15:9);j++){
-      const a={},dist=(clock*150+j*76)%(r.chapter?1140:684);
-      if(dist<60)continue;
-      road.place(dist,a);const b={};road.place(dist+14,b);
-      ctx.save();ctx.translate(X(a.x),Y(a.y));ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));
-      ctx.globalAlpha=Math.min(.94,1.3*(1-dist/(r.chapter?1140:684)));path([[-3,-5],[2,0],[-3,5]],'#442437',5.1);
-      path([[-3,-5],[2,0],[-3,5]],['#fff2a1','#a9fbff','#f2dcff'][i],2.7);ctx.restore();
-    }
+    glow(x,y,24,r.portal+'83');
+    const on=focus?(route.lane===i||r.goals[i]===route.keep):preview;
+    if(on)traceLane(battle.lanes[i],i,Math.min(1,elapsed/(focus?2.25:1.65)));
+    if((!focus&&s.phase==='prep')||on)laneSymbol(i,Math.min(404,x+17),Math.max(fieldTop+15,y-14));
   });
-  if(r.chapter)r.keeps.forEach(([px,py],i)=>{
-    const x=X(px),y=Y(py+83),hp=s.castles[i];
+  if(r.chapter||r.keeps.length>1)r.keeps.forEach(([px,py],i)=>{
+    const x=X(px),y=Math.min(dock-11,Y(py+83)),hp=s.castles[i];
     rect(x-34,y-8,68,16,8,'#0d162a','#ffd683',1.25);
-    heart(x-23,y,5.5);rect(x-13,y-3,41,6,3,'#462433');
-    if(hp>0)rect(x-13,y-3,41*hp/battle.keepLimit(),6,3,hp>battle.keepLimit()*.4?'#62e589':'#ff7162');
+    if(r.keeps.length>1)keepSymbol(i,x-24,y,10);else heart(x-23,y,5.5);
+    rect(x-11,y-3,39,6,3,'#462433');
+    if(hp>0)rect(x-11,y-3,39*hp/battle.keepLimit(),6,3,hp>battle.keepLimit()*.4?'#62e589':'#ff7162');
   });
 }
 function weather(zone){

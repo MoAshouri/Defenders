@@ -62,3 +62,26 @@ assert.equal(r("state.wave=1;slot=2;lesson()[1]"),'upgrade');
 assert.equal(r("battle.upgrade(2);battle.launch();battle.spawn(1);lesson()[1]"),'spell1');
 assert.equal(r("battle.spell(1,100,120);prefs.trained"),true);
 console.log('Interactive construction, upgrade and meteor passed');
+
+r=boot();
+const census=r(`(()=>{
+ let waves=0,extra=0,twin=0,max=0;
+ for(const [id,map] of Realms.entries()){
+   battle=new Battle(id);state=battle.data;
+   if(map.keeps.length===2){
+     twin++;
+     if([...routesTo(0),...routesTo(1)].sort().join()!==map.roads.map((_,i)=>i).join())throw Error('lane ownership');
+   }
+   for(let w=1;w<=map.waves;w++){
+     state.phase='prep';const report=scouting();battle.launch();waves++;
+     if(report.extra)extra++;
+     max=Math.max(max,report.troops.length);
+     if(report.known!==state.queue.length||report.extra!==(state.ambush?2:0)||report.troops.some(t=>!Towers[t.counter]))throw Error('scouting '+id);
+   }
+ }
+ return [waves,extra,twin,max].join()
+})()`);
+console.log('Campaign waves, ambushes, two keeps, most troop types',census);
+assert.equal(census.split(',').slice(0,3).join(),'1249,243,69');
+assert.equal(r('start(0);state.wave=3;scouting().known+scouting().extra'),15);
+

@@ -227,23 +227,36 @@ function detailSettings(){
   button('return',44,y+383,331,44,tr('بازگشت','Back'),closeSettings,'green');
 }
 function closeSettings(){overlay=page==='battle'?'pause':''}
+let scoutSheet=0;
+function scouting(){
+  const q=battle.forecast(),counts=new Map();
+  for(const k of q)counts.set(k,(counts.get(k)||0)+1);
+  const troops=Array.from(counts,([k,count])=>{
+    const info=k===5?Bosses[battle.bossID(true)]:Enemies[k];
+    const danger=k===5?Infinity:Math.sqrt(count*info.hp)*info.speed*Enemies[k].leak;
+    return {k,count,info,danger,counter:info.weak??[1,2,3,0,4][k]??3};
+  }).sort((a,b)=>b.danger-a.danger);
+  return {troops,known:q.length,extra:battle.ambushAt(state.wave+1,q.length)?2:0};
+}
 function forecast(){
-  const queue=battle.forecast();
-  const troops=[...new Set(queue)].sort((a,b)=>a===5?-1:b===5?1:a-b);
-  const y=H/2-252;
-  panel(20,y,380,504);
-  label(tr('موج بعدی','SCOUT REPORT')+'   '+num(state.wave+1),210,y+35,23,gold);
-  label(num(queue.length)+tr(' مهاجم',' enemies'),210,y+68,15,aqua);
-  const step=Math.min(71,347/troops.length);
-  troops.forEach((k,i)=>{
-    const h=y+87+i*step,info=k===5?Bosses[battle.bossID(true)]:Enemies[k];
-    rect(35,h,350,step-4,9,'#061b32bb',k===5?'#ff7850':'#355982');
-    sprite(foeIcon(k),63,h+step/2-2,50,step-5);
-    label(num(queue.filter(n=>k===n).length)+(prefs.fa?'':'×'),359,h+step/2-2,16,gold,46);
-    label(name(info.name),211,h+step*.26,Math.min(16,step*.42),white,236);
-    label(name(info.tip),211,h+step*.65,Math.min(13,step*.36),aqua,236);
+  const {troops,known,extra}=scouting(),pages=Math.max(1,Math.ceil(troops.length/3));
+  const y=H/2-255,first=scoutSheet*3;
+  panel(18,y,384,510);
+  label(tr('مهاجمان شناخته‌شده','KNOWN ENEMIES')+'   '+num(known),210,y+35,22,gold,330);
+  const note=tr('موج ','Wave ')+num(state.wave+1);
+  rect(43,y+58,334,38,12,extra?'#622333':'#0a3448',extra?'#ff886a':'#4388a5');
+  label(note+(extra?tr('   •   هشدار کمین  +۲ نفر','   •   AMBUSH  +2'):tr('   •   بدون کمین','   •   No ambush')),210,y+77,16,extra?'#ffcc99':aqua,300);
+  troops.slice(first,first+3).forEach(({k,count,info,counter},i)=>{
+    const h=y+108+i*104;
+    rect(32,h,356,97,12,'#061b32e0',k===5?'#ff7850':'#355982');
+    sprite(foeIcon(k),77,h+41,70,70);
+    rect(47,h+68,60,22,9,'#112942','#997134');label('× '+num(count),77,h+79,14,gold,51);
+    label(name(info.name),246,h+21,17,white,252);
+    label(name(info.tip),246,h+49,14,aqua,255);
+    label((info.weak!=null?tr('ضعف  •  ','Weak to  •  '):tr('پیشنهاد  •  ','Try  •  '))+name(Towers[counter].name),246,h+76,14,'#a2eb94',247);
   });
-  button('return',47,y+443,326,42,tr('بازگشت','Back'),()=>overlay='','green');
+  if(pages>1)button('moreTroops',36,y+437,162,50,tr('گروه ','Group ')+num(scoutSheet+1)+' / '+num(pages)+'  ›',()=>scoutSheet=(scoutSheet+1)%pages,'blue',16);
+  button('return',pages>1?208:46,y+437,pages>1?176:328,50,tr('بازگشت','Back'),()=>overlay='','green');
 }
 function buildWheel(){
   const [mx,my]=battle.realm.pads[slot];

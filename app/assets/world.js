@@ -479,13 +479,18 @@ class Battle {
     const s=this.data;
     return Rules.queue(s,w,Story.waves(s,this.realm.chapter,wavePlan(s.level,w)));
   }
+  ambushAt(w,count){
+    const s=this.data,secret=s.secret&&this.realm.chapter===3;
+    const surprise=w>2&&w!==this.realm.waves&&(w+s.level)%4===0;
+    return !s.trial&&(secret||surprise)?Math.floor(count*.56):0;
+  }
   launch(){
     const s=this.data;
     if(s.phase!=='prep')return false;
     s.phase='fight';s.wave++;s.sent=0;s.delay=.14;
     if(s.realmBonus?.winter)s.winterUntil=s.clock+s.realmBonus.winter;
     s.queue=this.forecast(s.wave);
-    s.ambush=!s.trial&&(s.secret&&this.realm.chapter===3||s.wave>2&&s.wave!==this.realm.waves&&(s.wave+s.level)%4===0)?Math.floor(s.queue.length*.56):0;
+    s.ambush=this.ambushAt(s.wave,s.queue.length);
     s.waveTotal=this.remaining();
     this.emit('wave',0,0,s.wave);
     return true;

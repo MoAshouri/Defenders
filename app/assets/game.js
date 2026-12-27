@@ -292,7 +292,7 @@ function save(){
 }
 let victoryAt=0,payout=null;
 function start(level,data=null,difficulty=prefs.difficulty,secret=false,trial=null){
-  returnUntil=0;cancelTouch();zoom(1);acc=0;bank=0;introUntil=0;
+  returnUntil=0;resetRoute();cancelTouch();zoom(1);acc=0;bank=0;introUntil=0;
   battle=new Battle(level,data,eventFx);state=battle.data;if(!data){
     equipHero(state);Chronicle.apply(battle,difficulty,secret);Kingdom.apply(prefs.kingdom,state);
     if(trial)Trials.apply(state,trial);
@@ -345,7 +345,7 @@ function eventFx(kind,x,y,a,b,c){
     if(kind==='build'||kind==='upgrade')effect('raise',x,y,.38);
   }
   switch(kind){
-    case 'ambush':inform(tr('کمین در مسیر ','Ambush in lane ')+num(a+1));Sound.play('deny');break;
+    case 'ambush':route={keep:-1,lane:a,begin:time,until:time+2};inform(tr('کمین در مسیر ','Ambush in lane ')+num(a+1));Sound.play('deny');break;
     case 'collapse':shake=5;burst(x,y,'#eda965',21);break;
     case 'trap':effect('ring',x,y,.45,{r:Tactics.radius(a),color:a?aqua:gold});burst(x,y,a?aqua:gold,15);break;
     case 'fusion':
@@ -392,9 +392,9 @@ function eventFx(kind,x,y,a,b,c){
     case 'heroHit':effect('ray',x,y,.21,{tx:a,ty:b,id:c,color:Heroes.roster[c][1]});burst(a,b,Heroes.roster[c][1],4);break;
     case 'retreat':burst(x,y,Heroes.roster[a][1],15);break;
     case 'jam':effect('ring',x,y,.26,{r:90,color:'#fa6796'});break;
-    case 'wave':if(state.realmBonus?.winter)frost=.62;clearChoice();inform(tr('موج ','WAVE ')+num(a),1.1);save();break;
+    case 'wave':resetRoute();if(state.realmBonus?.winter)frost=.62;clearChoice();inform(tr('موج ','WAVE ')+num(a),1.1);save();break;
     case 'lost':case 'won':case 'gift':case 'prep':
-      clearChoice();toast='';
+      resetRoute();clearChoice();toast='';
       cancelTouch();
       if(state.trial){
         if(Trials.record(prefs,state,kind))gainXP(kind);
@@ -628,7 +628,11 @@ function hud(){
   const two=s.castles.length===2;
   rect(4,10,78,42,14,'#051529','#587a96',1.25);
   if(two){
-    s.castles.forEach((v,i)=>{heart(14+i*38,31,7);label(num(v),32+i*38,31,15,white,20)});
+    s.castles.forEach((v,i)=>{
+      const x=4+39*i;
+      keepSymbol(i,x+10,30,8);heart(x+28,30,10);label(num(v),x+28,30,12,white,17);
+      hit('keep'+i,x,8,39,46,()=>focusKeep(i));
+    });
   }else{heart(24,31,11);label(num(s.hp),57,31,19,white,33)}
   if(s.realmBonus?.shield){
     rect(26,43,36,16,6,'#234e7d','#90e5ff');label('+'+num(s.realmBonus.shield),44,51,12,aqua,30);
@@ -743,7 +747,7 @@ function deck(){
   }
   if(s.phase==='prep'){
     const next=s.wave+1,queue=battle.forecast(),enemy=queue.includes(5)?5:Math.max(...queue);
-    button('scout',155,sy,52,48,'',()=>overlay='scout','dark');
+    button('scout',155,sy,52,48,'',()=>{scoutSheet=0;overlay='scout'},'dark');
     label(tr('؟','?'),198,sy+11,14,gold);
     button('go',216,sy,195,48,tr('شروع موج ','SEND WAVE ')+num(next),()=>battle.launch(),enemy===5?'red':'green',18);
     sprite(foeIcon(enemy),180,sy+22,42,43);
@@ -888,7 +892,11 @@ function onMap(x,y){
     clearChoice();return;
   }
   const i=closest(x,y);
-  if(i<0){clearChoice();return}
+  if(i<0){
+    const keep=battle.realm.keeps.findIndex(([u,v])=>Math.abs(x-X(u))<36&&y>=Y(v)-39&&y<=Y(v+83)+11);
+    if(keep>=0)focusKeep(keep);else clearChoice();
+    return;
+  }
   if(!state.towers[i]&&card>=0){tryBuild(i,card);return}
   slot=slot===i?-1:i;card=-1;toast='';Sound.play('tap');
 }
@@ -1056,7 +1064,7 @@ function render(){
     rect(38,64,344,34,9,'#86251c',gold);
     label(tr('ذخیره ناموفق بود • فضای گوشی را بررسی کن','Save failed • Check storage'),210,81,14,white,325);
   }else if(page==='battle'&&time<savingUntil&&!overlay){
-    const x=385,y=87;
+    const x=401,y=fieldTop+49;
     ellipse(x,y,13,13,'#05272ff0','#a8ffe1',1.3);
     path([[x-6,y],[x-2,y+4],[x+7,y-5]],'#a8ffe1',2.6);
   }
