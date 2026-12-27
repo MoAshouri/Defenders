@@ -60,6 +60,10 @@ const pacing={
   }
 };
 function detail(){return Math.max(0,prefs.quality-pacing.pressure)}
+function adjustField(){
+  fieldTop=65+(state?.trial?(state.trial.id===5?62:36):0);
+  dock=H-181;ground=dock-fieldTop;
+}
 function resize(){
   if(page==='kingdom'){cancelTouch();buttons.length=0}
   const w=Math.min(innerWidth,innerHeight/1.61),h=Math.min(innerHeight,w*2.4);
@@ -68,7 +72,7 @@ function resize(){
   if(pacing.pressure&&pixel>1)pixel=Math.max(1,pixel*(pacing.pressure===1?.79:.6));
   canvas.width=Math.round(W*pixel);canvas.height=Math.round(H*pixel);
   canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(pixel,0,0,pixel,0,0);
-  fieldTop=65;dock=H-181;ground=dock-fieldTop;pan(0,0);
+  adjustField();pan(0,0);
 }
 function rounded(x,y,w,h,r){
   r=Math.min(r,w*.5,h*.5);ctx.beginPath();ctx.moveTo(x+r,y);
@@ -301,6 +305,8 @@ function start(level,data=null,difficulty=prefs.difficulty,secret=false,trial=nu
     equipHero(state);Chronicle.apply(battle,difficulty,secret);Kingdom.apply(prefs.kingdom,state);
     if(trial)Trials.apply(state,trial);
   }
+  if(state.trial)state.trial.prior??=prefs.arena.best[state.trial.id]||0;
+  adjustField();
   if(!state.trial&&!state.practice){
     battle.beforeWave=captureWave;prefs.discovered[level]=true;if(!state.secret)remember(level);
   }
@@ -339,6 +345,9 @@ function eventFx(kind,x,y,a,b,c){
     if(kind==='upgrade')state.learnedUpgrade=true;
     if(kind==='meteor')state.learnedMeteor=true;
     if(state.learnedUpgrade&&state.learnedMeteor)prefs.trained=true;
+  }
+  if(kind==='kill'&&state.trial?.id===5&&state.trial.wall&&state.trial.ammo===9){
+    inform(tr('۹ مهمات • منجنیق آماده است','9 ammo • Catapult ready'),2);Sound.play('build');
   }
   if(!state.practice&&kind!=='shot'&&kind!=='impact')Command.log(prefs,state,kind,b,kind==='kill'&&b===5?battle.bossID():0,battle.keepLimit());
   if(kind!=='warn'&&(kind!=='arc'||!c))Sound.play(kind,a,(x-512)/1024);
@@ -1045,7 +1054,7 @@ function render(){
   else{
     ctx.fillStyle=navy;ctx.fillRect(0,0,W,H);
     field();hud();deck();hint();
-    if(interactive())Arena.siegeButton();
+    Arena.strip();
     if(interactive()){
       if(slot!==-1&&!state.towers[slot])buildWheel();
       coach();
