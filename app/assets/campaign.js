@@ -37,7 +37,7 @@ function focusChart(c,target){
   const ids=chapterIndex(c),visit=target??prefs.mapVisits?.[c],half=chartHeight()/(2*chart.z);
   const dest=ids.includes(visit)?visit:c<6?null:ids.includes(saved?.level)?saved.level:
     ids.find(i=>!prefs.ratings[prefs.difficulty][i])??ids[ids.length-1];
-  chart.x=c<6&&dest!=null?landmarks[dest][0]:512;
+  chart.x=512;
   const mid=dest==null?(landmarks[ids[0]][1]+landmarks[ids[ids.length-1]][1])/2:landmarks[dest][1];
   // Leave room above the first stop on a long road, while showing the route ahead.
   const lead=c>=6&&dest===ids[0]?Math.min(half-80,half*.55):0;
@@ -125,8 +125,10 @@ function marker(i,x,y){
   }
 }
 function drawGate(c,pt){
-  const [x,y]=projectChart(pt),n=tally(c),open=n>=3;
-  if(x<24||x>396||y<137||y>H-155)return;
+  const [u,y]=projectChart(pt),n=tally(c),open=n>=3;
+  if(u<0||u>W||y<137||y>H-155)return;
+  // Keep a portal's plate and its touch target on screen at maximum zoom.
+  const x=Math.min(W-27,Math.max(27,u));
   if(!open)mist(x,y,.49,.78);
   else glow(x,y,39,'#b241fff0');
   ctx.globalAlpha=open?1:.6;
