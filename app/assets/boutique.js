@@ -3,7 +3,7 @@
 // Tier cosmetics are derived from existing claim bits, including older saves.
 const Collection=(()=>{
   const local=[
-    ['spring_face','avatar',['بانوی بهار','Lady of spring'],['چهرهٔ کماندار نوروز برای فرمانده','Nowruz archer portrait'],1,16,2],
+    ['spring_face','avatar',['ملکهٔ بلور','Crystal queen'],['چهرهٔ ملکهٔ بلور برای فرمانده','Crystal queen profile portrait'],0,16,2],
     ['sun_frame','frame',['حلقهٔ خورشید','Sun halo'],['قاب زرین با نشان خورشید','Golden sunburst profile frame'],2,32,3],
     ['moon_trail','aura',['غبار مهتاب','Moon dust'],['رد بنفش ستاره‌ها دور قهرمان در نبرد','Violet stars around your hero in battle'],3,48,3],
     ['frost_win','victory',['جشن برف','Snowfall'],['بارش برف در جشن پیروزی مراحل','Snowfall on campaign victories'],0,64,4],
@@ -20,7 +20,7 @@ const Collection=(()=>{
     items.push({id,title,info:['۵۰ جایزهٔ ویژه و سه مرحلهٔ افسانه‌ای','50 premium rewards and three legendary chapters'],color,rank:4,paid:true,pass:s});
   });
   for(const [id,slot,title,info,s,cost,rank] of local)items.push({id,slot,title,info,s,cost,rank,color:Seasons.catalog[s][2]});
-  items.push({id:'star_set',title:['ستاره‌باران','Starlight set'],info:['همهٔ ظاهرهای تکه‌ای با یک‌چهارم تخفیف','All shard cosmetics at 25% off'],color:'#ffe197',rank:4});
+  items.push({id:'star_set',title:['ستاره‌باران','Starlight set'],info:['پنج ظاهر با ۲۵٪ تخفیف روی آیتم‌های باقی‌مانده','25% off the remaining pieces in this five-item set'],color:'#ffe197',rank:4});
   Seasons.catalog.forEach(([title,,color],s)=>{
     for(const [level,plus,slot,kind] of marks){
       const id='relic_'+s+'_'+slot;
@@ -28,6 +28,9 @@ const Collection=(()=>{
       items.push({id,title:kind.map((n,i)=>n+' · '+title[i]),info,rank:plus||level===50?4:3,color,s,slot,level,plus});
     }
   });
+  const pets=[['برفی','Snowdrop'],['بازرگان کوچک','Little merchant'],['شیردال','Griffin'],['گربهٔ جادوگر','Spellcat']];
+  pets.forEach((title,s)=>items.push({id:'pet_'+s,slot:'avatar',title,s,pet:true,cost:24+8*s,rank:3,
+    color:Seasons.catalog[s][2],info:['چهرهٔ همراه برای نمایهٔ فرمانده','Companion portrait for your profile']}));
   const by=Object.fromEntries(items.map(k=>[k.id,k]));
   const landmark=(s,n,premium)=>items.find(x=>x.level===n&&x.s===s&&x.plus===premium);
   function owned(k){
@@ -106,7 +109,20 @@ const Jewel=(()=>{
     rect(x,y,w,h,16,'',col+'af',1.5);
     rect(x+3,y+3,w-6,h-6,13,'','#fff5c129');
   }
-  function portrait(s,x,y,r){
+  function enamel(i,x,y,size){
+    const a=images.heraldry;if(!a)return;
+    const row=i>>2,col=i%4;
+    const sourceY=[0,331,578,900],height=[316,238,311,324][row];
+    const u=col*313.5+3,dy=height/307;
+    ctx.drawImage(a,u,sourceY[row],307,height,x-size/2,y-size*dy/2,size,size*dy);
+  }
+  function portrait(s,x,y,r,k){
+    if(k?.pet){enamel(8+s,x,y,r*2.06);return}
+    if(k?.id==='spring_face'){
+      const b=images.bazaar;if(!b)return;
+      ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.clip();
+      ctx.drawImage(b,87,630,305,305,x-r,y-r,r*2,r*2);ctx.restore();return;
+    }
     const a=images.panorama;if(!a)return;
     const size=a.height*.242;
     ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.clip();
@@ -114,6 +130,10 @@ const Jewel=(()=>{
   }
   function frame(k,x,y,r){
     const col=k.color,s=k.s;
+    if(k.level){
+      enamel(s,x,y,r*2.58);
+      spark(x+r*.76,y-r*.74,r*.18*(1+.22*Math.sin(clock()*3)),white);return;
+    }
     ellipse(x,y,r+1,r+1,'','#261937',6);ellipse(x,y,r+1,r+1,'',col,3);
     ellipse(x,y,r-3,r-3,'','#ffe6adba',1);
     for(let j=0;j<8;j++){
@@ -126,7 +146,7 @@ const Jewel=(()=>{
   function seal(k,x,y,r){
     const v=clock();
     glow(x,y+r*.8,r*.75,k.color+'a1');
-    icon(k.s,x,y+r*.78,r*(.83+.04*Math.cos(v*3)));
+    enamel(k.s+4,x,y+r*.76,r*(1.44+.05*Math.cos(v*3)));
     for(const d of [-1,1])spark(x+d*r*.52,y+r*.84,4,gold);
   }
   function aura(k,x,y,r){
@@ -175,7 +195,7 @@ const Jewel=(()=>{
     rect(x,y,w,9,5,'#060c21','#c7dcff3b');
     if(f>0)rect(x+1,y+1,(w-2)*Math.min(1,f),7,4,grad(y,y+8,[white,c,c]));
   }
-  return {clock,icon,strip,portrait,frame,seal,aura,fest,text,base,cta,meter};
+  return {clock,icon,enamel,strip,portrait,frame,seal,aura,fest,text,base,cta,meter};
 })();
 
 const Emporium=(()=>{
@@ -205,7 +225,7 @@ const Emporium=(()=>{
   function list(){
     const a=C.items;
     if(tab===0)return [a[1],a[2],a[3],a[0],a[11],a[16]];
-    if(tab===1)return a.slice(11,17);
+    if(tab===1)return a.filter(k=>k.cost||k.id==='star_set');
     if(tab===2)return [a[4],a[5],a[6],...a.slice(7,11)];
     if(tab===3)return a.filter(x=>prefs.starsList?.[x.id]);
     return a.filter(x=>!x.id.endsWith('_bundle')&&x.id!=='star_set'&&C.owned(x));
@@ -251,8 +271,9 @@ const Emporium=(()=>{
     const i=C.items.indexOf(k);
     if(i<4){model(i,x,y,w,i===1?1:3,i===1?prefs.active:i===2?1:0);return}
     if(k.pass!=null){J.portrait(k.pass,x,y,w*.45);ellipse(x,y,w*.45,w*.45,'',k.color,2);icon(10,x+w*.32,y+w*.2,w*.48);return}
-    if(k.slot==='avatar'){J.portrait(k.s,x,y,w*.46);ellipse(x,y,w*.46,w*.46,'',k.color,2);return}
+    if(k.slot==='avatar'){J.portrait(k.s,x,y,w*.46,k);ellipse(x,y,w*.46,w*.46,'',k.color,2);return}
     if(k.slot==='frame'||k.slot==='signature'){
+      if(!full&&k.slot==='signature'){J.enamel(k.s+4,x,y,w);return}
       const r=w*.34;
       ellipse(x,y,r,r,'#203351',gold);ctx.drawImage(images.crest,x-r*.72,y-r*.72,r*1.44,r*1.44);
       if(k.slot==='frame')J.frame(k,x,y+r*.11,r);else J.seal(k,x,y,r);return;
@@ -266,7 +287,8 @@ const Emporium=(()=>{
       if(k.slot==='victory')icon(12,x,y,w*.68);
       ctx.restore();return;
     }
-    icon(i===4?8:i===6?10:k.id==='star_set'?1:k.slot==='theme'?k.s+4:12,x,y,w*.92);
+    if(i===4){J.enamel(14,x,y,w*.91);return}
+    icon(i===6?10:k.id==='star_set'?1:k.slot==='theme'?k.s+4:12,x,y,w*.92);
     if(k.slot==='victory')icon(k.s+4,x+w*.31,y+w*.23,w*.46);
   }
   function badge(k){
@@ -321,6 +343,14 @@ const Emporium=(()=>{
       hit('tab'+i,x,y,78,43,()=>{tab=i;sheet=0});
     });
     const top=y+54,step=(H-top-59)/3;
+    if(tab===1&&sheet===1){
+      const v=top+step*2;
+      J.strip('bazaar',0,12,v,396,Math.min(128,step-10));
+      text(tr('همراه فرمانده','Companions'),307,v+32,18,gold,170,900);
+      text(tr('چهره‌ات را عوض کن','Change your portrait'),307,v+60,14,white,175);
+      text(tr('کلکسیون من','Open closet'),307,v+90,15,aqua,160,800);
+      hit('myCompanions',12,v,396,Math.min(128,step-10),()=>{tab=4;sheet=0});
+    }
     arr.slice(sheet*6,sheet*6+6).forEach((k,i)=>card(k,12+(prefs.fa?1-i%2:i%2)*203,top+Math.floor(i/2)*step,193,step-10));
     if(!arr.length){
       icon(tab===3?14:8,210,top+step,103);
@@ -329,7 +359,7 @@ const Emporium=(()=>{
     }
     if(pages>1){
       for(const d of [-1,1])button('turn'+d,d<0?13:354,H-54,53,39,d<0?'‹':'›',()=>turn(d),'dark');
-      text(num(sheet+1)+' / '+num(pages),210,H-32,16,gold,160);
+      text(tab===1?(sheet?tr('همراهان','Companions'):tr('ظاهرها','Cosmetics'))+'   ·   '+num(sheet+1)+' / '+num(pages):num(sheet+1)+' / '+num(pages),210,H-32,16,gold,249);
     }else if(window.DefendersMarket)cta('restore',18,H-54,384,41,market.status==='loading'?tr('اتصال…','Connecting…'):tr('بازیابی خریدها','Restore purchases'),restore);
     else text(tab===1?tr('با تکه‌های بازی خرید کن؛ بدون پرداخت پول','Spend earned shards. No real payment.'):tr('نسخهٔ مستقیم  ·  خرید با تکه‌های بازی فعال است','Direct edition  ·  Shard purchases are available'),210,H-31,14,'#bdc8e6');
   }
@@ -376,11 +406,27 @@ const Emporium=(()=>{
   function contents(k,y,h){
     const group=bundles()[k.id]?.map(id=>C.by[id])||C.parts(k);
     const show=group.length>1,sz=Math.min(202,h-(show?111:49));
-    const cy=y+sz/2+7;
+    const cy=y+(h-(show?91:34))/2;
     rect(20,y,380,h,19,grad(y,y+h,[k.color+'2a','#121c3c','#0d162e']),k.color+'8f');
-    glow(210,cy,sz*.86,k.color+'50');
+    ctx.save();rounded(21,y+1,378,h-2,18);ctx.clip();
+    glow(210,cy,sz*1.12,k.color+'55');
+    for(let j=0;j<20;j++){
+      const a=(j/20)*TAU+J.clock()*.048;
+      const pt=(r,b)=>[210+Math.sin(b)*r,cy+Math.cos(b)*r];
+      path([pt(0,a),pt(sz*1.21,a),pt(sz*1.21,a+.127)],'#fff4d408');
+      const [x,v]=pt(sz*.61,a);
+      spark(x,v,2+1.65*Math.sin(j*7+J.clock()*3),k.color);
+    }
+    ctx.restore();
+    const spacious=h-(show?91:34)-sz>102;
+    if(spacious){
+      const top=(cy-sz/2+y)*.5;
+      filigree(210,top-14,89,k.color);
+      text(name(qualityNames[k.rank]),210,top+10,16,qualityColors[k.rank],220,900);
+    }
     art(k,210,cy+2*Math.sin(J.clock()*2),sz,true);
     if(show){
+      if(spacious)text(tr('برای بررسی هر آیتم روی آن بزن','Tap a piece to preview it'),210,y+h-121,15,aqua,355);
       const step=368/group.length;
       group.forEach((o,j)=>{
         const x=26+step*j;

@@ -1245,7 +1245,9 @@ function frame(now){
 // first paint. Publish an image only when decoding has actually completed.
 const FrameArt=(()=>{
   const menu=['cover','crest','heroes','relics'];
-  if(Collection.active('avatar'))menu.push('panorama');
+  const avatar=Collection.active('avatar');
+  if(avatar&&!avatar.pet)menu.push(avatar.level?'panorama':'bazaar');
+  if(avatar?.pet||Collection.active('frame')?.level||Collection.active('signature'))menu.push('heraldry');
   if(['theme','frame','victory','signature'].some(Collection.active))menu.push('treasures');
   const units=['sprites','reborn','kings','horde','forts','vanguard','salvo','zenith','tempest','legions','swarm','tyrants'];
   const combat=[...units,'gates','arches'];
@@ -1264,8 +1266,8 @@ const FrameArt=(()=>{
     if(page==='battle')return [...combat,Realms[state.level].art,...(state.level<3?[['jade','night','caldera'][state.level]]:[])];
     if(page==='hall')return [heroLand[heroTab]];
     if(page==='kingdom')return ['gates','forts','jade','rose','night','sprites','garden','worldmap','courtyard','chamber','royals','civics','district'];
-    if(page==='shop')return [...units,'gates','royals','civics','district','treasures','bazaar','panorama'];
-    if(page==='court')return [...units,'treasures','panorama'];
+    if(page==='shop')return [...units,'gates','royals','civics','district','treasures','bazaar','panorama','heraldry'];
+    if(page==='court')return [...units,'treasures','panorama','heraldry'];
     if(page==='guide'||page==='arena')return units;
     if(page!=='select')return [];
     const keys=['worldmap','voyage','summit'];

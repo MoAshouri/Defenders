@@ -127,6 +127,7 @@ const {chromium} = require('playwright-core');
     await require('./phase-touch.cjs')(page,tap,wait);
     await require('./phase2-touch.cjs')(page,tap,wait);
     await require('./final-touch.cjs')(page,tap,wait);
+    await require('./royale.cjs')(page,tap,wait);
     assert.deepEqual(errors,[]);
     console.log('Verified local score, renderer and ten chapters.');
   }finally{

@@ -20,7 +20,7 @@ function profileBadge(x,y,size){
   ctx.save();ctx.beginPath();ctx.arc(x,y,size,0,TAU);ctx.clip();
   const c=prefs.command;
   const portrait=Collection.active("avatar");
-  if(portrait)Jewel.portrait(portrait.s,x,y,size);
+  if(portrait)Jewel.portrait(portrait.s,x,y,size,portrait);
   else if(c.avatar)heroArt(c.avatar-1,x,y+size*.18,2.25*size);
   else ctx.drawImage(images.crest,x-size,y-size,size*2,size*2);
   ctx.restore();

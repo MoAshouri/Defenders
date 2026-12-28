@@ -59,17 +59,35 @@ const SeasonPass=(()=>{
     const got=taken(n,p),available=ready(n,p);
     const chosen=selected===n&&plus===p;
     const col=got?'#7cf0c1':available?gold:k?k.color:p?'#ce93fc':'#729cce';
-    const center=x+w/2,cy=y+(h-21)/2+2,size=Math.min(w-10,h-28);
+    const roomy=h>=177;
+    const center=x+w/2,cy=y+(h-21)/2+(roomy?-7:2),size=Math.min(w-10,h-28);
     const id=(p?'plus':'free')+n;
     rect(x,y,w,h,13,grad(y,y+h,got?['#174757','#0c263d']:p?['#583877','#2a1b4b']:['#28456b','#172441']),chosen?white:col+(available?'ff':'9e'),chosen?2.3:1.2);
     ctx.save();rounded(x+1,y+1,w-2,h-2,12);ctx.clip();
     if(available||k||kind==='boxes')glow(center,cy,w*.82,col+'6d');
-    if(!available&&!got)ctx.globalAlpha=.84;
+    if(available||kind==='boxes'||k){
+      for(let i=0;i<10;i++){
+        const t=i*TAU/10+J.clock()*.09;
+        path([[center,cy],[center+Math.sin(t)*64,cy+Math.cos(t)*64],
+          [center+Math.sin(t+.23)*64,cy+Math.cos(t+.23)*64]],col+'14');
+      }
+    }
+    if(!available&&!got)ctx.globalAlpha=.88;
     if(k)Emporium.art(k,center,cy,size);
     else if(more?.set!=null)relicArt(more.item,center,cy,size);
     else icon(more?.xp?15:kind==='boxes'?active():9,center,cy,size*.91);
     ctx.restore();
-    if(more||k)icon(kind==='boxes'?active():9,x+14,y+h-26,22);
+    if(roomy){
+      const prize=k?name(k.title).split(' · ')[0]:more?.xp?tr('تجربه','XP'):more?.set!=null?name(itemNames[more.item]):kind==='boxes'?tr('صندوق','Chest'):tr('تکه','Shards');
+      text(prize,center,cy+size*.66,12,k?k.color:more?.grade?qualityColors[more.grade]:white,w-8,800);
+      if(more||k){
+        icon(kind==='boxes'?active():9,center-12,y+h-39,21);
+        text(num(count),center+10,y+h-38,13,gold,22);
+      }
+      for(const d of [-1,1])spark(center+d*18,y+24,3,col);
+      path([[center-12,y+24],[center+12,y+24]],col+'86',1);
+      if(available||k)glow(center,y+24,13,col+'63');
+    }else if(more||k)icon(kind==='boxes'?active():9,x+14,y+h-26,22);
     const caption=got?tr('گرفتی','Claimed'):available?tr('دریافت','Claim'):
       (more||k)?tr('دو جایزه','2 rewards'):num(count)+(kind==='boxes'?tr(' صندوق',' chests'):tr(' تکه',' shards'));
     rect(x+4,y+h-23,w-8,19,8,available?gold:'#090f27af');
@@ -128,7 +146,7 @@ const SeasonPass=(()=>{
       const x=13+133*(prefs.fa?2-j:j);
       rect(x,ky,127,39,12,'#212c50','#879ce154');
       icon(k,x+20,ky+19,29);text(txt,x+78,ky+20,14,white,90);
-      hit(id,x,ky,127,39,()=>{if(j<2)go(id);else go('landmarks')});
+      hit(id,x,ky,127,39,()=>{go(id)});
     });
     const top=ky+45,hh=(H-169-top-91)/2;
     const freeY=top+26,mid=freeY+hh+20,premiumY=mid+45;
