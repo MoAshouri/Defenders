@@ -80,11 +80,47 @@ const Motion=(()=>{
   for(const id of [66,74])add(id,'dash',hand(32,50,-1,48),hand(69,50,1,48),...feet(34,66,75,9));
   for(const id of [67,75])add(id,'hammer',...feet(38,61,75,10),['staff',72,55,[62,0,100,0,100,100,57,100,65,57,68,46,61,38]],['arm',34,48,[24,43,37,42,45,62,39,71,22,66]]);
 
-  // New battalions share articulated base rigs, then add their own heraldry.
+  // Atlas identities are permanent, independent of chapter or locale.
+  function cellSprite(id,img,col,row,n,x,y,w,h,flip,pose){
+    const side=Math.min(w,h),box=[col*n,row*n,n,n];
+    if(pose)return draw(id,img,box,x,y,side,side,flip,pose);
+    ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);
+    ctx.drawImage(img,...box,-side/2,-side/2,side,side);ctx.restore();
+  }
+  const rankers=[
+    // stride, rear/front ankle, knee, articulated equipment
+    ['run',31,67,74],['heavy',35,68,77],['gallop'],['heavy',32,68,72],['dash',28,58,72],
+    ['coil'],['fly'],['heavy',38,69,74],['heavy',32,67,76],['float'],
+    ['run',34,63,75],['run',36,66,74],['fly'],['scuttle'],['heavy',30,66,72],
+    ['run',35,63,76],['float'],['heavy',34,58,75],['dash',24,60,70],['engine'],
+    ['fly'],['dash',27,62,67],['heavy',35,63,72],['float'],['fly'],
+    ['run',36,59,71],['fly'],['gallop'],['float'],['heavy',36,69,74],
+    ['dash',26,56,70],['spider'],['heavy',32,62,75],['coil'],['float'],
+    ['gallop'],['float'],['maw'],['float'],['dash',25,62,71]
+  ];
+  for(const [i,[kind,a,b,h]] of rankers.entries()){
+    const id=i+80,parts=a?feet(a,b,h,12):[];
+    if(kind==='fly')parts.push(wing(id===104?34:42,46),...(id===104?[wing(68,45,1)]:[]));
+    if(kind==='gallop')parts.push(...legs(71),tail(24,44));
+    if(kind==='engine')for(const x of [18,45,77])parts.push(['wheel',x,76,[x-12,68,x-6,63,x+6,63,x+12,70,x+12,82,x+6,89,x-6,89,x-12,82]]);
+    if(kind==='scuttle')parts.push(stinger,...legs(73));
+    if(kind==='spider')for(let j=0;j<8;j++){
+      const x=j*12.5;parts.push([j%2?'rear':'front',x+6,62,[x,59,x+12.5,59,x+12.5,100,x,100]]);
+    }
+    if(kind==='coil'||kind==='maw')parts.push(['jaw',62,43,[59,38,100,41,100,57,70,56]],tail(27,69));
+    if([84,90,105,110,119].includes(id))parts.push(hand(25,51,-1,19));
+    if([87,95,97,101,108,112].includes(id))parts.push(hand(77,49,1,22));
+    add(id,kind,...parts);
+  }
+  // Boss costumes
   const rigs=[6,29,7,10,28,34,31,46,33,35,52,8,42,39,58,53,47,54,30,10,
     43,23,55,32,21,20,31,42,9,34,56,39,55,29,27,59,35,11,36,8,0,11,52,23,27,45,10,24,46,44];
-  for(const [i,id] of rigs.entries())if(id)types.set(80+i,types.get(id));
+  for(const [i,id] of rigs.entries())if(i>40)types.set(80+i,types.get(id));
   function costume(id,x,y,w,h,flip,pose){
+    if(id<120){
+      const k=(id-80)%20;
+      return cellSprite(id,id<100?images.legions:images.swarm,k%5,k/5|0,176,x,y,w,h,flip,pose);
+    }
     const k=id-80,boss=k>=41,base=rigs[k],j=boss?(k-41)%4:Math.floor(k/10);
     const c=['#ff662d','#ffca57','#7cfff9','#dc8aff'][j],edge='#240f2e';
     const size=Math.min(w,h),t=prefs.calm?0:time;
@@ -170,11 +206,13 @@ const Motion=(()=>{
     const weight=type==='heavy'?.7:type==='run'||type==='dash'?1.26:1;
     const wind=p.wind||0,hit=p.hit||0,strike=p.strike||0,fall=p.fall||0;
     const breath=Math.sin(p.t*3.1)*1.25,beat=Math.sin(p.t*10+phase*.18);
-    const bob=air?beat*3:type==='float'?breath*2.7:Math.abs(swing)*2.8*weight;
+    const bob=type==='engine'?0:air?beat*3:type==='float'?breath*2.7:Math.abs(swing)*2.8*weight;
     const lean=type==='dash'?9:type==='bow'?1:type==='blade'?5:3;
     ctx.save();ctx.translate(x,y);ctx.scale((flip?-w:w)/100,h/100);
     ctx.translate(lean*strike-wind*2-hit*3,-bob-breath*.42+wind*1.6+fall*8);
     ctx.rotate(.018*swing*weight-.085*hit-.032*wind+.048*strike);
+    if(type==='coil'){ctx.translate(2*Math.sin(phase),0);ctx.transform(1,0,.062*swing,1-.028*swing,0,0)}
+    if(type==='engine')ctx.translate(0,Math.sin(phase*3)*.64);
     if(type==='ooze')ctx.scale(1+.037*swing,1-.054*swing);
     ctx.translate(-50,-50);
     const layer=i=>ctx.drawImage(c,0,n*i,n,n,0,0,100,100);
@@ -200,10 +238,13 @@ const Motion=(()=>{
           a=.043*swing+.016*breath+(type==='hammer'?.2:type==='bow'?.065:.125)*(strike-wind);
           dx=type==='bow'?3*strike-wind:0;break;
         case 'sword':a=.062*swing-.17*wind+.15*strike;dx=2.8*strike;break;
+        case 'wheel':a=phase*1.9;break;
         case 'drill':dx=2*Math.sin(phase*3);break;
         case 'jaw':a=.16+.15*Math.sin(phase*1.5);break;
         case 'spine':dy=2*Math.cos(phase);break;
       }
+      if(type==='spider'){a*=.38;dx*=.52}
+      if(type==='coil'&&part==='tail')a=.17*Math.cos(phase);
       ctx.save();ctx.translate(u+dx,v+dy);ctx.rotate(a);ctx.translate(-u,-v);layer(i+1);ctx.restore();
     }
     ctx.restore();

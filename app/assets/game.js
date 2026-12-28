@@ -1148,7 +1148,7 @@ function frame(now){
 // first paint. Publish an image only when decoding has actually completed.
 const FrameArt=(()=>{
   const menu=['cover','crest','heroes','relics'];
-  const units=['sprites','reborn','kings','horde','forts','vanguard','salvo','zenith','tempest'];
+  const units=['sprites','reborn','kings','horde','forts','vanguard','salvo','zenith','tempest','legions','swarm'];
   const combat=[...units,'gates'];
   const maps=new Set(Realms.map(r=>r.art));
   const pending=new Map(),lru=new Set();
