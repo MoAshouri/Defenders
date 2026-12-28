@@ -347,7 +347,7 @@ function evolution(){
     label(name(tip),242,py+59,14,white,254);
     coin(320,py+25,8);label(num(cost),350,py+25,15,affordable?gold:'#ff9481',40);
     hit('path'+i,35,py,350,90,()=>{
-      if(battle.evolve(slot,i)){overlay='';save()}else noGold()
+      if(battle.evolve(slot,i)){Bastion.evolve(t);overlay='';save()}else noGold()
     });
   }
   button('cancel',65,y+412,290,45,tr('بازگشت','Back'),()=>overlay='','dark');

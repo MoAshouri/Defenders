@@ -6,7 +6,12 @@ const Bastion=(()=>{
   const head=[.49,.62,.71,.76,.73,.68,.59,.72,.72,.71,.68,.50,.625,.697,.651,.687,.705,.622];
   const muzzle=[.34,.23,0,0,0,0,.4,0,0,0,.27,0,0,0,0,0,0,0];
   const size=lv=>[0,50,57,62][lv];
-  function art(k,lv,x,base,span){
+  function art(k,lv,x,base,span,b=0){
+    if(b){
+      const img=images[evolved[Math.floor(k/6)]];
+      ctx.drawImage(img,(b-1)*160,k%6*160,160,160,x-span/2,base-span,span,span);
+      return;
+    }
     if(k>=12){
       const s=192;
       ctx.drawImage(images.vanguard,(lv-1)*s,(k-12)*s,s,s,x-span/2,base-span,span,span);
@@ -21,52 +26,26 @@ const Bastion=(()=>{
       ctx.drawImage(images.forts,(k%4)*192,row*192,192,192,x-span*(lv===2?.55:.5),base-span,span*(lv===2?1.10:1),span);
     }
   }
-  function crest(x,y,w,b){
-    const c=accent[b];
-    ctx.save();ctx.translate(x,y);ctx.scale(w/64,w/64);
-    for(const d of [-1,1]){
-      ctx.save();ctx.scale(d,1);
-      const border='#251733';
-      if(b===1){
-        // A forked violet wing.
-        path([[17,-7],[36,-40],[34,-20],[39,-25],[32,-9],[19,-3]],border);
-        path([[21,-9],[34,-33],[31,-16],[36,-20],[30,-10]],c);
-        path([[22,-9],[33,-26],[26,-11]],'#fbdaff');
-      }else if(b===2){
-        // A pair of plated sun shields.
-        path([[18,-26],[32,-33],[39,-19],[31,-4],[20,-9]],border);
-        path([[20,-25],[31,-31],[37,-19],[30,-7],[22,-10]],'#cc6123');
-        path([[20,-25],[31,-31],[37,-19],[23,-15]],c);
-        path([[30,-29],[37,-19],[30,-8],[27,-19]],'#ffda5f');
-        path([[28,-19],[31,-26],[34,-19],[30,-13]],'#fffcd0');
-        path([[30,-13],[28,-19],[34,-19]],'#ff8c35');
-      }else{
-        // Tall prism lances.
-        path([[18,-6],[27,-40],[34,-50],[37,-35],[26,-5]],border);
-        path([[21,-8],[29,-39],[33,-46],[34,-35],[25,-8]],c);
-        path([[24,-10],[34,-34],[33,-44]],white);
-      }
-      ctx.restore();
-    }
-    ctx.restore();
-  }
+  const evolved=['salvo','zenith','tempest'];
+  const assembly=new WeakMap();
+  function evolve(t){if(t&&!prefs.calm)assembly.set(t,time)}
   function paint(k,lv,b,x,y,w,kick=0,flip=false,clock=0){
     const costume=skinActive('ember_towers');
     if(costume){ctx.save();ctx.filter='sepia(.85) saturate(2.8) hue-rotate(328deg)'}
     const col=b?accent[b]:Towers[k].color;
-    if(b)crest(x,y,w,b);
+    const body=()=>art(k,lv,0,0,w,b);
     ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);
     // Keep the masonry stationary. The moving assembly overlaps the fixed
     // parapet, with the pivot just above the joint.
     if(kick&&[0,1,6,10,11].includes(k)){
       const cut=-w*([.37,.42,0,0,0,0,.39,0,0,0,.43,.27][k]);
-      ctx.save();ctx.beginPath();ctx.rect(-w,cut-4,2*w,w);ctx.clip();art(k,lv,0,0,w);ctx.restore();
+      ctx.save();ctx.beginPath();ctx.rect(-w,cut-4,2*w,w);ctx.clip();body();ctx.restore();
       ctx.save();ctx.translate(0,cut);
       if(k===11)ctx.rotate(.12*kick);else ctx.translate(-kick*(k===1?4:2.6),kick*(k===1?2:1));
       ctx.translate(0,-cut);ctx.beginPath();ctx.rect(-w,-w*1.12,2*w,w*1.12+cut);ctx.clip();
-      art(k,lv,0,0,w);ctx.restore();
-    }else art(k,lv,0,0,w);
-    const cy=-head[k]*w,dx=muzzle[k]*w;
+      body();ctx.restore();
+    }else body();
+    const {launchY,launchX:dx}=anchor(k,lv,w,b),cy=launchY-5;
     if(clock&&k>=12){
       ctx.save();ctx.translate(0,cy);ctx.scale(w/62,w/62);
       const t=clock*(k===14?2.7:1.4),q=Math.sin(t);
@@ -93,7 +72,18 @@ const Bastion=(()=>{
     }
     ctx.restore();
     if(costume){ctx.restore();skinSeal(x,y-w*.5,w,'#ffb55a')}
-    if(b)insignia(x,y-w*.15,b,w/85);
+    if(b){
+      insignia(x+w*.28,y-w*.16,b,w/111);
+      if(kick>0){
+        ctx.save();ctx.globalAlpha=kick;ctx.translate(x+dx*(flip?-1:1),y+cy);
+        const n=b===1?3:b===2?1:5;
+        for(let j=0;j<n;j++){
+          const a=j*TAU/n+k*.39+kick*.5,r=b===2?0:5+8*kick;
+          spark(Math.cos(a)*r,Math.sin(a)*r,b===2?9:4,col);
+        }
+        ctx.restore();
+      }
+    }
   }
   function preview(k,lv,b,x,y,w){
     paint(k,lv,b,x,y+w*.5,w);
@@ -111,7 +101,13 @@ const Bastion=(()=>{
     if(clock)for(let j=fx.length-1;j>=0;j--){
       const e=fx[j];if(e.type==='raise'&&e.x===t.x&&e.y===t.y){rise=e;break}
     }
-    if(rise){
+    const stage=(time-assembly.get(t))/.30;
+    if(b&&stage>=0&&stage<1&&!prefs.calm){
+      paint(k,lv,0,x,base,w,0,flip);
+      ctx.save();ctx.globalAlpha=Math.min(1,stage*2.5);
+      paint(k,lv,b,x,base-10*(1-stage)**3,w*(1+.08*Math.sin(stage*Math.PI)),0,flip);
+      ctx.restore();glow(x,base-w*.52,24,accent[b]+(stage<.7?'76':'32'));
+    }else if(rise){
       const u=rise.age/rise.life,sweep=1-(1-u)**2,edge=base-w*sweep;
       if(lv>1)paint(k,lv-1,0,x,base,size(lv-1));
       ctx.save();ctx.beginPath();ctx.rect(x-w,edge,2*w,w+2);ctx.clip();
@@ -128,15 +124,18 @@ const Bastion=(()=>{
   }
   function point(b,t){
     const span=Math.min(size(b.level||1),Math.max(41,Y(b.y)-fieldTop+2));
-    const {launchX,launchY:my}=anchor(b.type,b.level,span),mx=launchX*(b.face||1);
+    const {launchX,launchY:my}=anchor(b.type,b.level,span,b.branch),mx=launchX*(b.face||1);
     const arc=b.type===1?37:b.type===10?17:5;
     return [X(b.x+(b.tx-b.x)*t)+mx*(1-t),Y(b.y+(b.ty-b.y)*t)+my*(1-t)-15*t-arc*Math.sin(Math.PI*t)];
   }
   // Stable art contract for the authoring and gameplay layers.
-  function anchor(k,lv,span=size(lv)){
-    return {width:span,base:span*.79,launchX:muzzle[k]*span,launchY:5-span*head[k]};
+  const tips={0:[[.37,.49],[.35,.59],[.37,.49]],1:[[.09,.73],[.38,.72],[.12,.78]],
+    4:[[0,.64],[0,.74],[.22,.73]],6:[[.4,.61],[.39,.63],[.32,.62]],10:[[.16,.71],[.32,.72],[0,.76]]};
+  function anchor(k,lv,span=size(lv),b=0){
+    const tip=b&&tips[k]?.[b-1];
+    return {width:span,base:span*.79,launchX:(tip?tip[0]:muzzle[k])*span,launchY:5-span*(tip?tip[1]:head[k])};
   }
-  return {draw,preview,point,anchor};
+  return {draw,preview,point,anchor,evolve};
 })();
 const Roles=(()=>{
   const role=[0,0,1,0,0,0,0,0,2,0,0,0,1,0,1,0,0,2];
