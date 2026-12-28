@@ -12,18 +12,28 @@ const soil=[null,
  ['#381e29','#864127','#bc6033','#f69b4c','#ffe499','#742e25']
 ];
 function paintTerrain(level){
-  const sheet=terrain(level),x=X(0),y=Y(0),w=lengthOnField(1024),h=lengthOnField(1536);
-  const dy=y-fieldTop;
-  if(x>.01||dy>.01){
-    // Outside the playable rectangle, use a clean edge without routes or duplicated keeps.
+  const sheet=terrain(level),x=X(0),y=Y(0)-fieldTop,w=lengthOnField(1024),h=lengthOnField(1536);
+  const width=Math.ceil(W*Math.min(pixel,2.5)),height=Math.ceil(ground*Math.min(pixel,2.5));
+  // Zoom reads the full source, normal view reuses one already composited surface.
+  const direct=camera.z>1.001;
+  const previous=boardCache.frame;
+  if(!direct&&previous?.width===width&&previous.height===height){
+    ctx.drawImage(previous,0,fieldTop,W,ground);return;
+  }
+  const frame=direct?null:document.createElement('canvas');
+  if(frame){frame.width=width;frame.height=height}
+  const g=direct?ctx:frame.getContext('2d',{alpha:false});
+  g.save();
+  if(direct)g.translate(0,fieldTop);else g.scale(width/W,height/ground);
+  if(x>.01||y>.01){
     const base=images[Realms[level].chapter?Realms[level].art:['jade','night','caldera'][level]]||images[Realms[level].art];
     const z=Math.max(W/base.width,ground/base.height),dx=(W-base.width*z)/2;
-    ctx.drawImage(base,dx,fieldTop+(ground-base.height*z)/2,base.width*z,base.height*z);
-    ctx.fillStyle='#0a163357';ctx.fillRect(0,fieldTop,W,ground);
-    ctx.save();ctx.shadowColor='#061120aa';ctx.shadowBlur=9;
-    ctx.fillStyle='#1b2837';ctx.fillRect(x,y,w,h);ctx.restore();
+    g.drawImage(base,dx,(ground-base.height*z)/2,base.width*z,base.height*z);
+    g.fillStyle='#0a163357';g.fillRect(0,0,W,ground);
+    g.fillStyle='#0611207d';g.fillRect(x-1,y-1,w+2,h+2);
   }
-  ctx.drawImage(sheet,x,y,w,h);
+  g.drawImage(sheet,x,y,w,h);g.restore();
+  if(frame){boardCache.frame=frame;ctx.drawImage(frame,0,fieldTop,W,ground)}
 }
 function terrain(level,mini=false){
   const r=Realms[level];

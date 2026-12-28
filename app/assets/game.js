@@ -67,7 +67,7 @@ const pacing={
       this.late=Math.max(0,this.late-2);
       this.recovery=ms<goal*1.16?this.recovery+ms:0;
     }
-    const step=this.late>=12&&this.pressure<2?1:this.pressure>0&&this.recovery>=4000?-1:0;
+    const step=this.late>=9&&this.pressure<2?1:this.pressure>0&&this.recovery>=4000?-1:0;
     if(!step)return;
     this.pressure+=step;this.late=this.recovery=0;resize();
   },
@@ -118,20 +118,31 @@ function path(pts,color,lw=0){
   if(lw){ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.stroke()}
   else{ctx.closePath();ctx.fillStyle=color;ctx.fill()}
 }
+const widths=new Map();
+function spanOf(s){
+  const id=ctx.font+'|'+s;
+  let width=widths.get(id);
+  if(width===undefined){
+    width=ctx.measureText(s).width;
+    if(widths.size>=512)widths.delete(widths.keys().next().value);
+    widths.set(id,width);
+  }
+  return width;
+}
 function label(s,x,y,size=16,col=white,width=400,align='center',stroke=true,weight=800){
   if(prefs.fa&&String(s)==='+'){plusMark(x,y,size*.3,col);return}
   if(prefs.fa)s=String(s).replace(/%/g,'٪').replace(/[—−]/g,'-').replace(/[•|]/g,'-').replace(/›/g,'«').replace(/‹/g,'»').replace(/ \/ /g,' از ').replace(/\//g,' از ').replace(/ \+ /g,' و ');
   if(prefs.fa&&align==='center'&&/^\+[۰-۹0-9.٫٪]+$/.test(s)){
     const body=s.slice(1),pad=size*.68;
     ctx.font=weight+' '+size+'px Royal, sans-serif';
-    const measured=Math.min(width-pad,ctx.measureText(body).width);
+    const measured=Math.min(width-pad,spanOf(body));
     plusMark(x-measured/2,y,size*.23,col);
     return label(body,x+pad/2,y,size,col,width-pad,align,stroke,weight);
   }
   ctx.font=weight+' '+size+'px '+(/[a-zA-Z/×✓∞•]/.test(s)&&!/[؀-ۿ]/.test(s)?'sans-serif':'Royal, sans-serif');ctx.textBaseline='middle';ctx.textAlign=align;
   ctx.direction=prefs.fa?'rtl':'ltr';ctx.lineJoin='round';
   if(prefs.fa&&width<400){
-    const span=ctx.measureText(s).width;
+    const span=spanOf(s);
     if(span>width){size*=width/span;ctx.font=weight+' '+size+'px Royal, sans-serif'}
   }
   if(stroke){ctx.lineWidth=size*.155;ctx.strokeStyle='#04152bb0';ctx.strokeText(String(s),x,y+1,width)}
@@ -1191,6 +1202,7 @@ function render(){
     ctx.fillStyle='rgba(2,12,32,'+.52*(1-(time-sceneTime)/.20)+')';ctx.fillRect(0,0,W,H)
   }
 }
+let idleStamp=0;
 function frame(now){
   if(document.hidden){last=0;requestAnimationFrame(frame);return}
   if(!FrameArt.enter()){FrameArt.splash();last=0;requestAnimationFrame(frame);return}
@@ -1205,7 +1217,13 @@ function frame(now){
   }
   const dt=last?Math.min(.09,(now-last)/1000):0;last=now;time+=dt;
   update(dt);Sound.tick(page==='battle'&&!overlay&&state.phase==='fight');
-  if(pacing.paint())render();
+  const active=pacing.dirty||drag||overlay||scene!==page||time-sceneTime<.36||Inbox.active()||time<until;
+  // Never slow the simulation, gestures or combat. Only decorations on idle screens can wait.
+  const idle=!active&&(page==='home'||page==='select'||page==='guide'||page==='shop');
+  if(idle&&now-idleStamp<(prefs.calm||!detail()?240:61)){
+    requestAnimationFrame(frame);return;
+  }
+  if(pacing.paint()){render();idleStamp=now}
   requestAnimationFrame(frame);
 }
 // The menu needs four textures. Atlas and battle textures may arrive after
@@ -1216,7 +1234,7 @@ const FrameArt=(()=>{
   const combat=[...units,'gates','arches'];
   const maps=new Set(Realms.map(r=>r.art));
   const pending=new Map(),lru=new Set();
-  let stamp='',waiting='',failed=false;
+  let stamp='',waiting='',failed=false,painted='';
   const get=k=>{
     if(images[k])return Promise.resolve(images[k]);
     if(!pending.has(k)){
@@ -1259,7 +1277,7 @@ const FrameArt=(()=>{
         if(page!=='battle'&&page!=='guide')boardCache=null;
         if(!ready){last=0;cancelTouch()}
         pacing.dirty=true;
-        stamp=id;ready=true;return true;
+        painted='';stamp=id;ready=true;return true;
       }
       waiting=id;ready=false;buttons.length=0;cancelTouch();
       requireAll(keys).then(()=>{if(waiting===id)waiting=''}).catch(()=>{if(waiting===id)failed=true});
@@ -1267,6 +1285,9 @@ const FrameArt=(()=>{
     return false;
   }
   function splash(){
+    const key=waiting+'|'+failed+'|'+canvas.width+'|'+canvas.height;
+    if(painted===key&&!pacing.dirty)return;
+    painted=key;pacing.dirty=false;
     const y=H*.49;
     ctx.fillStyle=navy;ctx.fillRect(0,0,W,H);
     ctx.drawImage(images.crest,166,y-78,88,88);
