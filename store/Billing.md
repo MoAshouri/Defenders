@@ -1,6 +1,6 @@
 # Royal Store
 
-نسخهٔ مستقیم ۳.۳.۹ را روی ۳.۱.۹ نصب کنید تا پیشرفت قبلی حفظ شود. برای فروش واقعی، کلید عمومی پرداخت همان برنامه را از هر فروشگاه جداگانه بگیرید. این کلید ارتباطی با فایل خصوصی امضای اندروید ندارد. هشت محصول دائمی و غیرمصرفی زیر را با همین شناسه‌ها ثبت کنید. قیمت از فروشگاه خوانده می‌شود.
+نسخهٔ مستقیم ۳.۴.۰۹ را روی ۳.۳.۳۵ نصب کنید تا پیشرفت قبلی حفظ شود. برای فروش واقعی، کلید عمومی پرداخت همان برنامه را از هر فروشگاه جداگانه بگیرید. این کلید ارتباطی با فایل خصوصی امضای اندروید ندارد. یازده محصول دائمی و غیرمصرفی زیر را با همین شناسه‌ها ثبت کنید. قیمت از فروشگاه خوانده می‌شود.
 
 | Product ID | عنوان | Effect |
 | --- | --- | --- |
@@ -12,8 +12,13 @@
 | `pass_nowruz` | شکوفه‌های نوروز | Permanent Nowruz pass |
 | `pass_sun` | جشن آفتاب | Permanent Solstice pass |
 | `pass_moon` | ماه هالووین | Permanent Halloween pass |
+| `royal_bundle` | گنجینهٔ سلطنتی | Four original skins together |
+| `supporter_pack` | حامی قلمرو | Winged commander frame with a crown |
+| `season_bundle` | سال افسانه‌ها | All four passes and their legendary chapters |
 
-The seasonal premium tracks appear in Commander → Season pass. Each product enables the premium rewards and three Legendary story variants for its matching season only. The store supplies the localized price.
+The UI suppresses a bundle purchase when even one component is owned. The store must supply all comparable prices, in micros and the same currency, before a percentage saving appears. Shard cosmetics, pets and earned tier keepsakes have no marketplace identifiers. The direct build can spend shards and has no payment bridge.
+
+Individual seasonal premium tracks appear in Profile → Battle pass. Each product enables the premium rewards and three Legendary story variants for its matching season only. The store supplies the localized price.
 
 ## Build channels
 

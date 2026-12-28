@@ -5,7 +5,7 @@
   <img alt="Shattered Crown" src="docs/crown.jpg" width="182">
 </div>
 
-# Defenders 3.3.35 • Seasons
+# Defenders 3.4.09 • Royale
 
 Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,249 waves
 
@@ -74,6 +74,16 @@ Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,2
 | 3.3.33 | Separate cloth and copper materials and compare every store model at field size |
 | 3.3.34 | Validate 400 layouts, touch paths, hero facing and the release candidate on Android |
 | 3.3.35 | Connect all 100 stages on a single scrolling map and fit the buildings, paths and gardens to the new courtyard |
+| 3.4.00 | Bundle variable Vazirmatn for Persian text and numbers |
+| 3.4.01 | Introduce four season panoramas, market banners and collectible icons |
+| 3.4.02 | Add shard items, collection ownership and three optional permanent store packs |
+| 3.4.03 | Apply portraits, frames, auras, seasonal themes and victory effects |
+| 3.4.04 | Add try-on controls, wishlist, item comparison and shard checkout |
+| 3.4.05 | Track both reward lanes and add gear, commander XP and batch claims |
+| 3.4.06 | Connect season selection, keepsakes, missions and story |
+| 3.4.07 | Check currency and ownership before displaying bundle savings |
+| 3.4.08 | Add four animal portraits, illustrated regalia and multilingual touch coverage |
+| 3.4.09 | Package the offline Royale update for in-place installation |
 
 ## Playing the first update
 
@@ -106,9 +116,13 @@ Send one land expedition alongside a voyage. A level 3 Citadel allows a second l
 
 Design saves the terrain, castle finish, flag, decorations, lighting and weather locally. Automatic lighting uses the device clock and weather is simulated in three-hour blocks. When the app is backgrounded, the town earns one reserve batch every 15 minutes up to 32 batches (eight hours). Open My Kingdom and tap Collect for both supplies. Reserve supplies do not advance missions or award purchases.
 
-## Distribution
+## Royal market and battle pass
 
-The direct APK works offline and previews all four cosmetics without selling anything. No game server or login is required. Store editions use each marketplace’s Android billing service. See [store setup](store/Billing.md) before enabling payments. No publisher keys are included.
+Open **Store → Shards** to spend shards earned through play. The first page has five individual cosmetics and a five-item set. Each owned piece is removed before the 25% set discount. Turn the page for four companion portraits. Heart an item to save it. Use **Closet** to equip items. Selecting a standard portrait or frame in Profile clears the matching override. The fitting room supports all eight heroes, eighteen towers and ten town buildings. The practice scene is a visual preview and leaves active battles untouched.
+
+Open **Store → Open battle pass** or **Profile → Battle pass**. Each of the four seasons retains 50 free and 50 premium rewards. Tap a tile to inspect a locked reward or collect an available one. Tap **Find me** to jump to your current tier. **Claim all** only claims this season's eligible pass rewards. The free track awards a frame, a portrait and a victory effect at levels 10, 25 and 50. The premium track awards an aura, home theme and crest at the same levels. Previous claims at these milestones unlock the corresponding looks. Premium looks require the matching entitlement. New gear is added to inventory without changing equipped gear.
+
+The direct APK offers shard checkout, free passes, stories and cosmetic previews. Real-money purchases are disabled. No game server or login is required. Store editions use each marketplace’s Android billing service. See [store setup](store/Billing.md) before enabling payments. No publisher keys are included.
 
 ## Previous versions
 
@@ -209,7 +223,7 @@ Keep full health at every keep for three stars or at least 60% for two. Sand Tom
 
 ## Android
 
-Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.3.35 has version code 365. Install over the signed 3.3.34 build to preserve progress. If Android reports a certificate conflict, keep your existing installation and check the certificate before proceeding. Store updates must use the same release certificate and a higher version code.
+Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.4.09 has version code 409. Install over the signed 3.3.35 build to preserve progress. If Android reports a certificate conflict, keep your existing installation and check the certificate before proceeding. Store updates must use the same release certificate and a higher version code.
 
 SHA-256 of the public certificate
 
@@ -218,6 +232,8 @@ SHA-256 of the public certificate
 ```
 
 The signing key stays outside this repository. The Android workflow prepares an unsigned, aligned APK. The offline job signs a disposable copy and exercises the first and 23rd stages on an Android 14 emulator. The archived device workflow checks the 2.0.0 release hash and certificate, installs the file on an Android 14 emulator, disables networking and plays both a classic and a three-route battlefield. The one-time binary patch in `release/` contains the public signing differences for the exact archived 2.0.0 build only. Download the signed APK from Releases to repeat the device test. A new build requires a new signature from the private keystore.
+
+The bundled Vazirmatn variable typeface is distributed under the SIL Open Font License 1.1 in [FontLicense.txt](app/assets/FontLicense.txt).
 
 ## Build and test
 
