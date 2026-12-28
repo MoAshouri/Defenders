@@ -16,17 +16,38 @@ module.exports=async function expansion(tab,tap,wait){
   await tap('forge');await capture('10-gear');
   assert(await tab.evaluate(()=>prefs.profile.collections[0][0][0]===1));
   await tap('back');await tap('select');
+  // Traverse all ten realms using the same drag path as the player.
+  const visited=new Set(),portals=new Set(),realms=new Set();
+  const [x,low,high]=await tab.evaluate(()=>{
+    const r=canvas.getBoundingClientRect();
+    return [r.x+r.width*.5,r.y+156*r.height/H,r.y+(H-172)*r.height/H];
+  });
+  await tap('chapter0');
+  for(let k=0;k<32;k++){
+    const state=await tab.evaluate(()=>({
+      nodes:buttons.filter(b=>/^play\d+$/.test(b.id)).map(b=>+b.id.slice(4)),
+      gates:buttons.filter(b=>/^gate\d+$/.test(b.id)).map(b=>+b.id.slice(4)),
+      top:chart.y===summitY,y:chart.y,chapter,list:chart.list,overlay
+    }));
+    assert(!state.list&&!state.overlay);
+    state.nodes.forEach(i=>visited.add(i));state.gates.forEach(i=>portals.add(i));
+    realms.add(state.chapter);
+    if(state.top)break;
+    await tab.mouse.move(x,low);await tab.mouse.down();
+    await tab.mouse.move(x,state.y>-350?Math.min(high,low+148):high,{steps:5});await tab.mouse.up();
+    await wait(y=>ready&&chart.y<y&&!drag&&buttons.some(b=>b.id==='atlasZoom'),state.y);
+    await tab.waitForTimeout(95);
+  }
+  assert.equal(visited.size,100);assert.equal(realms.size,10);assert.equal(portals.size,10);
+  await capture('11-void');
   for(let c=6;c<10;c++){
     await tap('chapter'+c);
-    await wait(c=>chapter===c&&ready&&buttons.some(b=>b.id==='sheet1'),c);
-    for(let j=0;j<5;j++){
-      const ok=await tab.evaluate(([c,j])=>chapterIndex(c).slice(4*j,4*j+4)
-        .every(i=>buttons.some(b=>b.id==='play'+i)),[c,j]);
-      assert(ok,'Chapter '+c+' screen '+j);
-      if(j<4)await tap('sheet1');
-    }
-    if(c===9)await capture('11-void');
+    await wait(c=>chapter===c&&ready&&buttons.some(b=>b.id==='atlasZoom'),c);
+    await tap('list');
+    assert(await tab.evaluate(c=>chapterIndex(c).every(i=>buttons.some(b=>b.id==='play'+i)),c));
+    if(c!==9)await tap('map');
   }
+  console.log('Continuous scroll crossed all 100 stages, 10 realms and 10 portals. Four frontier lists passed.');
   await tap('play99');await tap('march');
   await wait(()=>page==='battle'&&ready&&state.level===99&&buttons.some(b=>b.id==='go'));
   await tap('bank');await tap('bank');await tap('card16');

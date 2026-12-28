@@ -4,16 +4,7 @@ const chapterIndex=c=>Realms.map((r,i)=>r.chapter===c?i:-1).filter(i=>i>=0);
 const completed=()=>prefs.stars.reduce((sum,n)=>sum+(n||0),0);
 function moveChapter(n){
   chapter=(n+Chapters.length)%Chapters.length;pageTurn=time;
-  if(chapter>=6)chart.list=false;
-  chart.sheet=0;
-  if(page==='select'){
-    const ids=chapterIndex(chapter);
-    const last=prefs.mapVisits?.[chapter];
-    const current=last!=null?ids.indexOf(last):saved&&ids.indexOf(saved.level);
-    const pos=current!=null&&current>=0?current:ids.findIndex(i=>!prefs.ratings[prefs.difficulty][i]);
-    chart.sheet=Math.floor(Math.max(0,pos)/4);
-    if(chapter<6)focusChart(chapter);
-  }
+  if(page==='select')focusChart(chapter);
   prefs.chapter=chapter;write('options',prefs);
 }
 function heroShield(x,y,size){
@@ -144,12 +135,12 @@ function recommendedStage(){
 function suggestRoute(){
   const i=recommendedStage();
   select();moveChapter(Realms[i].chapter);
-  chart.sheet=Math.floor(chapterIndex(chapter).indexOf(i)/4);
+  focusChart(chapter,i);
   brief(i,false);
 }
 function select(){chart.list=false;chart.z=1;page='select';overlay='';toast='';moveChapter(prefs.chapter||0)}
 function cardSelect(){
-  if(chapter>=6)return frontierSelect();
+  if(chapter>=6)return frontierList();
   const data=Chapters[chapter],color=data[3],levels=chapterIndex(chapter);
   const head=Math.min(190,H*.207),foot=124;
   ctx.fillStyle='#071528';ctx.fillRect(0,0,W,H);

@@ -10,36 +10,52 @@ const landmarks=[
   [501,176],[668,139],[504,89],[357,64]
 ];
 const gates=[[676,1138],[327,925],[667,635],[334,531],[328,333],[666,47]];
-const chart={sheet:0,x:512,y:0,z:1,list:false,stage:0,secret:false};
+// The first canvas keeps its old coordinate system. The northern landscapes
+// extend it upward. Each road entry is an x-coordinate in a painted valley.
+const summitY=-5728;
+const ascents=[
+  // First stage ordinate, last ordinate, path, side gate.
+  [-34,-1322,[469,568,511,409,483,586,541,433,480,587,538,439,487,573,515,422,506],[688,-1190]],
+  [-1410,-2768,[587,520,425,487,588,553,446,492,579,519,433,500,607,535,436,507,589,508,410,484],[688,-2680]],
+  [-2860,-4242,[593,517,415,491,581,510,408,486,597,532,420,490,619,539,430,507,597,520,423,512],[691,-4136]],
+  [-4330,-5560,[582,504,406,485,612,524,402,493,586,518,436,515,628,540,403,496,604,514,412,516],[682,-5486]]
+];
+for(const [first,last,xs,gate] of ascents){
+  xs.forEach((x,j)=>landmarks.push([x,Math.round(first+(last-first)*j/(xs.length-1))]));
+  gates.push(gate);
+}
+const chart={x:512,y:0,z:1,list:false,stage:0,secret:false};
 const chartHeight=()=>H-236;
 const projectChart=([x,y])=>[210+(x-chart.x)*chart.z*.78,112+(y-chart.y)*chart.z];
 const tally=c=>chapterIndex(c).reduce((a,i)=>a+prefs.stars[i],0);
 function boundChart(){
   const dx=210/(chart.z*.78);
   chart.x=Math.max(dx,Math.min(1024-dx,chart.x));
-  chart.y=Math.max(0,Math.min(1536-chartHeight()/chart.z,chart.y));
+  chart.y=Math.max(summitY,Math.min(1536-chartHeight()/chart.z,chart.y));
 }
-function focusChart(c){
-  if(c>=6)return;
-  const ids=chapterIndex(c);
-  const visit=prefs.mapVisits?.[c];
-  if(ids.includes(visit)&&landmarks[visit]){
-    chart.x=landmarks[visit][0];chart.y=landmarks[visit][1]-chartHeight()/(2*chart.z);
-    boundChart();return;
-  }
-  chart.x=512;
-  chart.y=(landmarks[ids[0]][1]+landmarks[ids[ids.length-1]][1]-chartHeight()/chart.z)/2;
+function focusChart(c,target){
+  const ids=chapterIndex(c),visit=target??prefs.mapVisits?.[c],half=chartHeight()/(2*chart.z);
+  const dest=ids.includes(visit)?visit:c<6?null:ids.includes(saved?.level)?saved.level:
+    ids.find(i=>!prefs.ratings[prefs.difficulty][i])??ids[ids.length-1];
+  chart.x=c<6&&dest!=null?landmarks[dest][0]:512;
+  const mid=dest==null?(landmarks[ids[0]][1]+landmarks[ids[ids.length-1]][1])/2:landmarks[dest][1];
+  // Leave room above the first stop on a long road, while showing the route ahead.
+  const lead=c>=6&&dest===ids[0]?Math.min(half-80,half*.55):0;
+  chart.y=mid-half-lead;
   boundChart();
 }
 function panChart(dx,dy){
-  if(chapter>=6)return;
   chart.x-=dx/(chart.z*.78);chart.y-=dy/chart.z;boundChart();
   if(dy){
-    const high=1536-chartHeight()/chart.z;
+    const bottom=1536-chartHeight()/chart.z;
     const pos=chart.y+.5*chartHeight()/chart.z;
     const nearest=landmarks.reduce((i,pt,j)=>Math.abs(pt[1]-pos)<Math.abs(landmarks[i][1]-pos)?j:i,0);
-    chapter=chart.y<12?5:chart.y>high-12?0:Realms[nearest].chapter;
+    chapter=chart.y<=summitY+1?Chapters.length-1:chart.y>=bottom-1?0:Realms[nearest].chapter;
   }
+  pacing.dirty=true;
+}
+function rememberChart(){
+  if(prefs.chapter!==chapter){prefs.chapter=chapter;write('options',prefs)}
 }
 function cycleZoom(){
   const center=chart.y+chartHeight()/(2*chart.z);
@@ -72,7 +88,7 @@ function drawPass(a,b,on){
 }
 function marker(i,x,y){
   if(y<69||y>H-25||x<-42||x>462)return;
-  const r=Realms[i],c=r.chapter,last=i===22||Realms[i+1]?.chapter!==c;
+  const r=Realms[i],c=r.chapter,last=Realms[i+1]?.chapter!==c;
   const stars=prefs.ratings[prefs.difficulty][i],active=chapter===c;
   const tick=prefs.calm?0:time,dy=Math.sin(tick*2+i);
   if(prefs.mapVisits?.[c]===i)ellipse(x,y,30,30,'#39280982','#ffdb7f',2);
@@ -104,13 +120,13 @@ function marker(i,x,y){
     path([[u,y-11],[u,y-39]],'#5a2916',3);
     path([[u,y-39],[u+20,y-36+dy*3],[u+13,y-31],[u+20,y-24+dy*3],[u,y-26]],flag);
   }
-  if(y>=132&&y<=H-149&&x>15&&x<405){
-    hit('play'+i,Math.max(0,x-26),y-23,Math.min(52,446-x),50,()=>brief(i,false));
+  if(y>=135&&y<=H-151&&x>15&&x<405){
+    hit('play'+i,Math.max(0,x-26),y-23,Math.min(W,x+26)-Math.max(0,x-26),50,()=>brief(i,false));
   }
 }
 function drawGate(c,pt){
   const [x,y]=projectChart(pt),n=tally(c),open=n>=3;
-  if(x<24||x>396||y<137||y>H-154)return;
+  if(x<24||x>396||y<137||y>H-155)return;
   if(!open)mist(x,y,.49,.78);
   else glow(x,y,39,'#b241fff0');
   ctx.globalAlpha=open?1:.6;
@@ -129,20 +145,44 @@ function modeButton(x,y,w){
     prefs.difficulty=(d+1)%3;write('options',prefs)
   },['green','orange','red'][d],15);
 }
+// Cache only the feathered overlaps, never a full-height bitmap.
+const scrollLayers=[['worldmap',0,1536,0],['voyage',-2896,2944,48],['summit',summitY,2944,112]];
+const cloudEdges=new Map();
+function drawScroll(){
+  const left=projectChart([0,0])[0],width=1024*chart.z*.78;
+  for(const [key,top,height,blend] of scrollLayers){
+    const end=top+height;
+    if(end<chart.y||top>chart.y+chartHeight()/chart.z)continue;
+    const img=images[key],opaque=height-blend,src=img.height*opaque/height;
+    const y=projectChart([0,top])[1],edge=y+opaque*chart.z;
+    ctx.drawImage(img,0,0,img.width,src,left,y,width,opaque*chart.z+.6);
+    if(!blend||edge>H-123)continue;
+    if(!cloudEdges.has(key)){
+      const band=document.createElement('canvas');
+      band.width=img.width;band.height=Math.ceil(img.height-src);
+      const g=band.getContext('2d');
+      g.drawImage(img,0,src,img.width,img.height-src,0,0,band.width,band.height);
+      const mask=g.createLinearGradient(0,0,0,band.height);
+      mask.addColorStop(0,'#fff');mask.addColorStop(1,'#ffffff00');
+      g.globalCompositeOperation='destination-in';g.fillStyle=mask;g.fillRect(0,0,band.width,band.height);
+      cloudEdges.set(key,band);
+    }
+    ctx.drawImage(cloudEdges.get(key),left,edge,width,blend*chart.z);
+  }
+}
 function stageSelect(){
-  if(chapter>=6)return frontierSelect();
   if(chart.list)return cardSelect();
   boundChart();
-  const [x,y]=projectChart([0,0]);
   ctx.fillStyle=navy;ctx.fillRect(0,0,W,H);
   ctx.save();ctx.beginPath();ctx.rect(0,112,W,chartHeight());ctx.clip();
-  ctx.drawImage(images.worldmap,x,y,1024*chart.z*.78,1536*chart.z);
+  drawScroll();
   ctx.fillStyle=grad(112,H-124,['#0d152369','#11173404','#101b230c','#0a1a3689']);ctx.fillRect(0,112,W,chartHeight());
-  for(let k=0;k<8;k++){
+  for(let k=Math.floor((chart.y-230)/178);k<=Math.ceil((chart.y+chartHeight()/chart.z-70)/178);k++){
     const py=145+k*178;
+    if(py<summitY||py>1536)continue;
     if(prefs.discovered.some((d,i)=>d&&i<landmarks.length&&Math.abs(landmarks[i][1]-py)<116))continue;
     const [u,v]=projectChart([k%2?277:742,py]);
-    mist(u+(prefs.calm?0:Math.sin(time*.23+k)*32),v,1.08,.67);
+    mist(u+(prefs.calm?0:Math.sin(time*.23+k)*32),v,1.08,py<0?.33:.67);
   }
   const pts=landmarks.map(projectChart);
   for(let i=1;i<pts.length;i++)drawPass(pts[i-1],pts[i],!!prefs.stars[i-1]);
@@ -183,82 +223,32 @@ function remember(i){
   const visits=prefs.mapVisits??={};
   if(visits[c]!==i){visits[c]=i;write('options',prefs)}
 }
-function areaSigil(c,x,y,r){
-  ctx.save();ctx.translate(x,y);ctx.scale(r/16,r/16);
-  const col=Chapters[c][3];
-  ellipse(0,0,15,15,'#081a31ef',col,1.4);
-  if(c===6){
-    rect(-9,-5,7,14,1,'#bb6140',gold);rect(1,-8,7,17,1,'#d37642',gold);
-    for(const i of [-6,4])path([[i,-7],[i-2,-10],[i+1,-12]],'#fbe2ba',2);
-  }else if(c===7){
-    path([[-9,-10],[9,-10]],gold,2);path([[0,-9],[-4,7]],white,2);coin(-4,7,5);
-  }else if(c===8){
-    path([[-11,-2],[0,1],[11,-2]],aqua,3);
-    for(let i of [-9,9])path([[i-1,5],[i,-8],[i+2,-5]],gold,2.5);
-    path([[-6,8],[6,8]],aqua,1.8);
-  }else path([[4,-13],[-5,0],[2,0],[-5,13],[8,-3],[1,-3]],'#e6b0ff');
-  ctx.restore();
-}
-function turnSheet(d){
-  const ids=chapterIndex(chapter),max=Math.ceil(ids.length/4);
-  chart.sheet=(chart.sheet+d+max)%max;remember(ids[chart.sheet*4]);
-}
-function frontierSelect(){
-  const ids=chapterIndex(chapter),area=Regions[chapter-6],pages=Math.ceil(ids.length/4);
-  const group=ids.slice(chart.sheet*4,chart.sheet*4+4),color=area.title[3];
-  const img=images.voyage,k=chapter-6,side=img.width/2;
+// The optional quick list shares the same destination as the continuous map.
+function frontierList(){
+  const ids=chapterIndex(chapter),area=Regions[chapter-6];
   ctx.fillStyle=navy;ctx.fillRect(0,0,W,H);
-  const h=H-301,z=Math.max(W,h)/side;
-  const drift=(chart.sheet/(pages-1)-.5)*.68;
-  const sw=W/z,sh=h/z;
-  ctx.drawImage(img,k%2*side+(side-sw)*(.5+drift),Math.floor(k/2)*side+(side-sh)*(.5-drift),sw,sh,0,110,W,h);
-  ctx.fillStyle=grad(0,H,chart.list?['#071a34fa','#08193388','#06172cef']:['#071a3444','#0819330e','#06172c32']);ctx.fillRect(0,0,W,H);
+  drawScroll();
+  ctx.fillStyle=grad(0,H,['#071a34fa','#08193399','#06172cef']);ctx.fillRect(0,0,W,H);
   button('back',10,10,49,46,'',()=>page='home','dark');
   path([[39,22],[29,33],[39,44]],white,3);
-  label(name(area.title),185,33,21,color,227);modeButton(306,14,104);
-  button(chart.list?'map':'list',11,66,93,42,chart.list?tr('نقشه','Map'):tr('فهرست','List'),()=>chart.list=!chart.list,'blue',15);
+  label(name(area.title),185,33,21,area.title[3],227);modeButton(306,14,104);
+  button('map',11,66,93,42,tr('نقشه','Map'),()=>{chart.list=false;focusChart(chapter)},'blue',15);
   label(name(area.rule),258,87,14,white,288);
-  const y=H-192,available=y-121;
-  if(chart.list){
-    ids.forEach((stage,j)=>{
-      const x=12+(j%4)*101,h=Math.min(91,available/5-6),top=119+Math.floor(j/4)*(h+6);
-      const v=prefs.ratings[prefs.difficulty][stage];
-      tile(x,top,92,h,'dark',11,prefs.mapVisits?.[chapter]===stage);
-      label(num(stage+1),x+46,top+h*.37,18,v?gold:white,69);
-      for(let s=0;s<3;s++)star(x+46+(s-1)*17,top+h*.75,7,v>s);
-      hit('play'+stage,x,top,92,h,()=>{chart.sheet=Math.floor(j/4);chart.list=false;brief(stage,false)});
-    });
-  }else{
-    const step=available/Math.max(2,group.length);
-    const pts=group.map((id,j)=>[210+(j%2?86:-86)+Math.sin(id*3.18+chart.sheet)*36,119+available-step*(j+.53)]);
-    if(!prefs.calm&&detail())mist(264+Math.sin(time*.15)*114,163,.77,.28);
-    for(let j=1;j<pts.length;j++)drawPass(pts[j-1],pts[j],!!prefs.stars[group[j-1]]);
-    group.forEach((stage,j)=>{
-      const [x,cy]=pts[j],left=x>210?x-113:x+113;
-      marker(stage,x,cy);
-      rect(left-70,cy-15,140,30,13,'#071d36d9','#f4dc9299',1);
-      label(name(Realms[stage].name),left,cy,15,white,129);
-      hit('title'+stage,left-70,cy-20,140,40,()=>brief(stage,false));
-    });
-    if(group.length===1){
-      const boss=bossOf(group[0]),cy=120+available*.29;
-      glow(210,cy,92,boss.color+'8a');sprite(boss.icon,210,cy-8,128);
-      label(name(boss.name),210,cy+67,19,gold);
-    }
-  }
-  if(!chart.list)for(const d of [-1,1]){
-    const x=d<0?11:346;
-    button('sheet'+d,x,y,63,59,'',()=>turnSheet(d),'blue');
-    path([[x+32-5*d,y+19],[x+32+5*d,y+29],[x+32-5*d,y+39]],white,3);
-  }
-  button('gate'+chapter,83,y,254,59,'',()=>brief(ids[ids.length-1],true),'purple');
-  relicArt(15,114,y+29,47);
-  label(name(area.challenge[0])+'  •  '+num(tally(chapter))+' ★',231,y+18,15,gold,193);
-  label(tr('صفحه ','Page ')+num(chart.sheet+1)+' / '+num(pages),231,y+40,13,white,173);
-  for(let j=0;j<prefs.portals[prefs.difficulty][chapter];j++)star(292+j*11,y+41,5.5);
+  const y=H-192,h=Math.min(105,(y-121)/5-6);
+  ids.forEach((stage,j)=>{
+    const x=12+(j%4)*101,top=119+Math.floor(j/4)*(h+6),v=prefs.ratings[prefs.difficulty][stage];
+    tile(x,top,92,h,'dark',11,prefs.mapVisits?.[chapter]===stage);
+    label(num(stage+1),x+46,top+h*.37,18,v?gold:white,69);
+    for(let s=0;s<3;s++)star(x+46+(s-1)*17,top+h*.75,7,v>s);
+    hit('play'+stage,x,top,92,h,()=>{chart.list=false;focusChart(chapter,stage);brief(stage,false)});
+  });
+  button('gate'+chapter,38,y,344,58,'',()=>brief(ids[ids.length-1],true),'purple');
+  relicArt(15,76,y+28,45);
+  label(name(area.challenge[0])+'  •  '+num(tally(chapter))+' ★',224,y+29,16,gold,235);
   realmBar();
 }
 function brief(i,secret){
+  chapter=Realms[i].chapter;rememberChart();
   if(!secret)remember(i);
   chart.stage=i;chart.secret=secret;overlay='brief';
 }

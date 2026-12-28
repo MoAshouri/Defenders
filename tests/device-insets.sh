@@ -20,8 +20,8 @@ tap() {
   case "$y" in
     1060|1306|1152|1368|1496|1445|1497) y=$((y-safe_bottom));;
     302) y=$((y+safe_top));;
-    428|625) y=$((y+safe_top-(safe_top+safe_bottom)*28/100));;
-    774|880|1065|1154) y=$((y+(safe_top-safe_bottom)/2));;
+    428|562|625) y=$((y+safe_top-(safe_top+safe_bottom)*28/100));;
+    630|774|880|1065|1154) y=$((y+(safe_top-safe_bottom)/2));;
   esac
   adb shell input tap "$x" "$y"
   sleep 2

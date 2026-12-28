@@ -1041,6 +1041,15 @@ canvas.addEventListener('pointerdown',e=>{
   drag={id:e.pointerId,x,y,x0:x,y0:y,button:pressed,moved:false,scene:page,modal:overlay};
   canvas.setPointerCapture(e.pointerId);
 });
+canvas.addEventListener('wheel',e=>{
+  if(!ready||page!=='select'||chart.list||overlay)return;
+  e.preventDefault();
+  const scale=e.deltaMode===1?16:e.deltaMode===2?chartHeight():1;
+  panChart(-e.deltaX*scale,-e.deltaY*scale);
+  clearTimeout(wheelSave);
+  wheelSave=setTimeout(()=>{if(page==='select')rememberChart()},240);
+},{passive:false});
+let wheelSave;
 canvas.addEventListener('pointermove',e=>{
   if(!drag||drag.id!==e.pointerId)return;
   const {x,y}=coords(e);
@@ -1064,6 +1073,7 @@ canvas.addEventListener('pointercancel',cancelTouch);
 canvas.addEventListener('pointerup',e=>{
   if(!drag||drag.id!==e.pointerId)return;
   Sound.open();const {x,y}=coords(e),d=drag,b=buttonAt(x,y);
+  if(d.panning&&page==='select'&&!overlay)rememberChart();
   cancelTouch();if(d.panning||d.scene!==page||d.modal!==overlay)return;
   if(page==='select'&&chart.list&&!overlay&&Math.abs(d.x0-x)>74&&Math.abs(d.y0-y)<58){
     moveChapter(chapter+(d.x0>x?1:-1));return;
@@ -1246,12 +1256,11 @@ const FrameArt=(()=>{
   function needed(){
     if(page==='battle')return [...combat,Realms[state.level].art,...(state.level<3?[['jade','night','caldera'][state.level]]:[])];
     if(page==='hall')return [heroLand[heroTab]];
-    if(page==='kingdom')return ['gates','forts','jade','rose','night','sprites','courtyard','chamber','royals','civics','district'];
+    if(page==='kingdom')return ['gates','forts','jade','rose','night','sprites','garden','worldmap','courtyard','chamber','royals','civics','district'];
     if(page==='shop')return [...units,'gates','royals','civics','district'];
     if(page==='guide'||page==='court'||page==='arena')return units;
     if(page!=='select')return [];
-    const keys=['worldmap'];
-    if(chapter>=6)keys.push(...combat,'voyage',Chapters[chapter][2]);
+    const keys=['worldmap','voyage','summit'];
     if(chart.list&&chapter<6)keys.push('banner','gates',...chapterIndex(chapter).map(i=>Realms[i].art));
     if(overlay==='brief'||overlay==='new')keys.push(...combat,Realms[chart.stage].art);
     return keys;

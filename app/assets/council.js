@@ -28,10 +28,18 @@ const Council=(()=>{
   function menu(top,h,inside=false){
     const k=realm();
     labels.forEach((title,i)=>{
-      const x=inside?32+i%2*182:i%2?288:12,y=top+(inside?13:Math.min(29,h*.035))+(i>>1)*50;
-      button(keys[i],x,y,inside?174:120,41,name(title),()=>open(i),styles[i],15);
-      if(i===2&&!k.truce)star(x+110,y+3,10);
-      if(i===1&&k.expeditions.some(t=>!t.left))star(x+110,y+3,10);
+      const x=inside?32+i%2*182:i%2?302:18;
+      const y=inside?top+13+(i>>1)*50:top+h*.144-44+(i>>1)*46;
+      if(inside)button(keys[i],x,y,174,41,name(title),()=>open(i),styles[i],15);
+      else{
+        const selected=pressed===keys[i];
+        rect(x,y+4,100,37,11,'#14223660');
+        rect(x,y+1,100,36,11,grad(y,y+37,selected?['#9b7038','#5d3620']:['#294e72','#0b2544']),'#ffe0a2',1.5);
+        path([[x+12,y+5],[x+88,y+5]],'#ffffff3c',1);
+        label(name(title),x+50,y+19,14,white,86);
+        hit(keys[i],x,y-2,100,43,()=>open(i));
+      }
+      if((i===2&&!k.truce)||(i===1&&k.expeditions.some(t=>!t.left)))star(x+(inside?110:92),y+3,9);
     });
   }
   function frame(title){
