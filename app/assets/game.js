@@ -534,6 +534,43 @@ function castCue(m){
   const seconds=m.cast>0?m.cast:m.timer+1.25;
   return seconds<=1.25*speed?seconds/speed:0;
 }
+// Project the same target selection as Battle.skill, without mutating its lists.
+function threat(m){
+  const id=battle.bossID(),cue=castCue(m),s=state;
+  if(!cue||id<6)return;
+  const color=Bosses[id].color;
+  const ring=(v,r,col=color)=>{
+    const x=X(v.x),y=Y(v.y);
+    ellipse(x,y,r,r*.55,'#220d2b2b','#301628',4);
+    ellipse(x,y,r,r*.55,'',col,2.3);
+  };
+  const gap=t=>(t.x-m.x)**2+(t.y-m.y)**2;
+  if(id===6||id===11){
+    const group=s.towers.filter(Boolean);
+    const target=id===6?group.filter(t=>gap(t)<310**2).slice(0,m.rank+1):group.sort((a,b)=>gap(a)-gap(b)).slice(0,1);
+    for(const t of target){
+      ring(t,27,'#ff944d');
+      const x=X(t.x),y=Y(t.y)-40;
+      ellipse(x,y,9,9,'#902810','#fff387',1.6);label('!',x,y,15,white);
+    }
+  }
+  if(id===7)for(const t of s.towers)if(t)ring(t,21);
+  if(id===8||id===10)for(const t of s.monsters){
+    if(id===8?t.lane===m.lane:Enemies[t.type].trait==='wing')ring(t,15,id===8?gold:'#9bff95');
+  }
+  if(id===9||id===14)for(const offset of id===9?[1]:[0,1]){
+    const lane=battle.lanes[(m.lane+offset)%battle.lanes.length],pos={};
+    lane.place(Math.min(m.dist*(id===9?.54:.7),lane.length*.62),pos);
+    ring(pos,19);ring(pos,13,'#fff2b3');
+    path([[X(pos.x),Y(pos.y)-15],[X(pos.x),Y(pos.y)-5]],white,2.4);
+  }
+  if(id===13)ring(m,36);
+  if(id===12||id===7){
+    const y=dock-21;
+    rect(114,y-13,192,26,11,'#160e29f0',color,1.6);
+    label(tr('تأخیر در جادوها','Spell delay'),210,y,14,white,178);
+  }
+}
 function monster(m){
   const x=X(m.x),y=Y(m.y),e=Enemies[m.type],w=Math.min(X(e.size)*(m.type===5?1.14:1),Math.max(33,(y-fieldTop)*1.12));
   const moving=!prefs.calm&&m.frozen<=0;
@@ -545,6 +582,14 @@ function monster(m){
     glow(x,cy,w*.8,c+'a0');
     ellipse(x,y,39,12,'#230f3099',c,2);
     const cue=castCue(m);
+    if(cue){
+      const id=battle.bossID()-6;
+      if(id>=0){
+        const [dx,dy]=[[.09,.01],[-.27,-.05],[0,-.18],[.13,0],[-.19,-.19],[.11,-.14],[.29,-.24],[.19,-.12],[.32,-.18]][id];
+        const px=x+(m.dir<0?-1:1)*dx*w,py=cy+dy*w;
+        glow(px,py,17,c+'b3');spark(px,py,6,'#fff5c2');
+      }
+    }
     if(cue){
       if(!warned.has(m)&&interactive()){Sound.play('warn');warned.add(m)}
       const size=prefs.calm?1:cue;
@@ -667,6 +712,7 @@ function field(){
     ctx.globalAlpha=Math.max(flash,frost)*(prefs.calm?.13:.39);ctx.fillStyle=flash>0?'#fc391e':'#81edff';
     ctx.fillRect(0,fieldTop,W,ground);ctx.globalAlpha=1;
   }
+  for(const m of s.monsters)if(m.type===5&&m.hp>0)threat(m);
   if(aim){
     ctx.fillStyle=aim==='hero'?'#004f3542':'#4c1b0f42';ctx.fillRect(0,fieldTop,W,ground);
     if(drag&&drag.y<dock&&drag.y>=fieldTop){
@@ -1148,7 +1194,7 @@ function frame(now){
 // first paint. Publish an image only when decoding has actually completed.
 const FrameArt=(()=>{
   const menu=['cover','crest','heroes','relics'];
-  const units=['sprites','reborn','kings','horde','forts','vanguard','salvo','zenith','tempest','legions','swarm'];
+  const units=['sprites','reborn','kings','horde','forts','vanguard','salvo','zenith','tempest','legions','swarm','tyrants'];
   const combat=[...units,'gates'];
   const maps=new Set(Realms.map(r=>r.art));
   const pending=new Map(),lru=new Set();

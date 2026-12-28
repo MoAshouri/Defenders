@@ -112,55 +112,19 @@ const Motion=(()=>{
     if([87,95,97,101,108,112].includes(id))parts.push(hand(77,49,1,22));
     add(id,kind,...parts);
   }
-  // Boss costumes
-  const rigs=[6,29,7,10,28,34,31,46,33,35,52,8,42,39,58,53,47,54,30,10,
-    43,23,55,32,21,20,31,42,9,34,56,39,55,29,27,59,35,11,36,8,0,11,52,23,27,45,10,24,46,44];
-  for(const [i,id] of rigs.entries())if(i>40)types.set(80+i,types.get(id));
+  add(121,'heavy',...feet(31,65,77,12),hand(24,48,-1));
+  add(122,'heavy',...feet(35,67,76),hand(29,43,-1),hand(76,61));
+  add(123,'fly',wing(37,42),wing(70,45,1));
+  add(124,'maw',['jaw',47,52,[47,49,100,59,100,78,53,73,32,58]],tail(28,77));
+  add(125,'fly',wing(53,44),tail(33,71));
+  add(126,'heavy',...feet(34,64,74,13),hand(22,48,-1),hand(74,54));
+  add(127,'float',staff(79,52,72));
+  add(128,'coil',tail(26,70),['jaw',71,39,[68,38,100,35,100,49,73,48]]);
+  add(129,'heavy',hand(76,43),hand(33,59,-1));
   function costume(id,x,y,w,h,flip,pose){
-    if(id<120){
-      const k=(id-80)%20;
-      return cellSprite(id,id<100?images.legions:images.swarm,k%5,k/5|0,176,x,y,w,h,flip,pose);
-    }
-    const k=id-80,boss=k>=41,base=rigs[k],j=boss?(k-41)%4:Math.floor(k/10);
-    const c=['#ff662d','#ffca57','#7cfff9','#dc8aff'][j],edge='#240f2e';
-    const size=Math.min(w,h),t=prefs.calm?0:time;
-    ctx.save();ctx.translate(x,y);ctx.scale(size/100,size/100);
-    if(boss){
-      ctx.save();ctx.rotate(t*.4);
-      for(let i=0;i<8;i++){
-        ctx.rotate(TAU/8);path([[-8,-35],[0,-58],[8,-35]],edge);
-        path([[-4,-36],[0,-52],[4,-36]],c);
-      }
-      ctx.restore();
-    }
-    if(k%5===1||k%5===4)for(const d of [-1,1]){
-      ctx.save();ctx.scale(d,1);
-      path([[10,18],[53,-30],[45,7],[38,3],[34,18]],edge);
-      path([[14,15],[49,-23],[41,2],[35,-3],[33,14]],c);
-      ctx.restore();
-    }
-    ctx.save();
-    ctx.filter='hue-rotate('+([325,17,163,265][j]+k%4*13)+'deg) saturate(1.35)';
-    sprite(base,0,0,93,93,flip,pose);ctx.restore();
-    ctx.translate(0,pose?Math.sin(pose.phase)*1.6:0);
-    if(k%5===2||boss){
-      path([[-25,-41],[-10,-34],[0,-51],[10,-34],[25,-41],[15,-23],[-15,-23]],edge);
-      path([[-20,-37],[-9,-30],[0,-46],[9,-30],[20,-37],[13,-26],[-13,-26]],c);
-      spark(0,-33,6,white);
-    }
-    for(const d of [-1,1]){
-      ctx.save();ctx.scale(d,1);
-      if(k%5===0||k%5===3||boss){
-        path([[13,0],[27,-14],[42,-11],[39,7],[25,13]],edge);
-        path([[17,0],[28,-11],[39,-9],[35,3],[25,7]],c);
-        path([[20,-1],[29,-9],[38,-8]],white);
-      }
-      ctx.restore();
-    }
-    if(j===1)ellipse(0,7,8,8,'#302132',c,3);
-    if(j===3)ellipse(0,-32,25,6,'',c,3);
-    if(j===2)star(0,-32,9,true);
-    ctx.restore();
+    const boss=id>=121,k=boss?id-121:(id-80)%20,cols=boss?3:5;
+    return cellSprite(id,boss?images.tyrants:id<100?images.legions:images.swarm,
+      k%cols,k/cols|0,boss?272:176,x,y,w,h,flip,pose);
   }
   function assemble(id,img,box){
     if(cache.has(id))return cache.get(id);
@@ -243,6 +207,12 @@ const Motion=(()=>{
         case 'jaw':a=.16+.15*Math.sin(phase*1.5);break;
         case 'spine':dy=2*Math.cos(phase);break;
       }
+      if(id===122&&part==='arm')a+=wind*.33;
+      if(id===123)a-=side*.35*wind;
+      if(id===124&&part==='jaw')a+=wind*.24;
+      if(id===126&&part==='arm')dx+=wind*7;
+      if(id===126&&part==='weapon')dx-=wind*7;
+      if(id===129&&part==='weapon')dy-=wind*6;
       if(type==='spider'){a*=.38;dx*=.52}
       if(type==='coil'&&part==='tail')a=.17*Math.cos(phase);
       ctx.save();ctx.translate(u+dx,v+dy);ctx.rotate(a);ctx.translate(-u,-v);layer(i+1);ctx.restore();
@@ -251,7 +221,7 @@ const Motion=(()=>{
   }
   function foe(m){
     const boss=m.type===5,kind=types.get(foeIcon(m.type)),phase=m.dist/(kind==='gallop'?17:kind==='scuttle'?10:kind==='heavy'?20:14)+m.id;
-    const wind=boss&&m.cast>0?Math.min(1,(1.28-m.cast)*1.25):m.heal<.22&&m.heal>0?1-m.heal/.22:0;
+    const wind=boss&&castCue(m)>0?Math.min(1,(1.35-castCue(m))*1.25):m.heal<.22&&m.heal>0?1-m.heal/.22:0;
     return {phase,gait:1,wind,strike:(m.action||0)/.32,hit:m.hit/.09,t:state.clock+m.id*.76};
   }
   function collapse(e,x,y,t){
