@@ -22,7 +22,10 @@ let saved=Checkpoint.loaded.battle;
 const tr=(fa,en)=>prefs.fa?fa:en, name=o=>o[prefs.fa?0:1];
 function num(n){return prefs.fa?String(n).replace(/[0-9]/g,c=>'۰۱۲۳۴۵۶۷۸۹'[+c]):String(n)}
 const gold='#ffdc72',white='#fff7e1',aqua='#a5e7ff',navy='#0a2039';
-const X=x=>x*W/1024,Y=y=>fieldTop+y*ground/1536;
+// Projection and distances share one scale. Camera coordinates stay in UI points.
+const fieldScale=()=>Math.min(W/1024,ground/1536),lengthOnField=d=>d*fieldScale();
+const X=x=>W*.5+lengthOnField(x-512),Y=y=>fieldTop+ground*.5+lengthOnField(y-768);
+const worldX=x=>512+(x-W*.5)/fieldScale(),worldY=y=>768+(y-fieldTop-ground*.5)/fieldScale();
 const crops=[
  [61,3,270,349],[405,15,270,337],[786,1,246,350],
  [54,360,255,358],[398,360,279,358],[749,360,316,358],
@@ -497,7 +500,7 @@ function drawEffects(under=false){
     }else if(e.type==='raise'){
       for(let i=0;i<6;i++)spark(x+22*Math.cos(i*TAU/6+t*3),y-66*t+7*Math.sin(i*TAU/6+t*3),4,'#fff9a8');
     }else if(e.type==='dust'){
-      const px=x+X(e.vx*e.age),py=y+X(e.vy*e.age+195*e.age**2);
+      const px=x+lengthOnField(e.vx*e.age),py=y+lengthOnField(e.vy*e.age+195*e.age**2);
       ellipse(px,py,e.size*(1-t),e.size*(1-t),e.color);
     }else if(e.type==='float'){
       const yy=y-(prefs.calm?8:t*30);
@@ -519,9 +522,9 @@ function drawEffects(under=false){
   }
 }
 function drawRange(x,y,r,color){
-  ctx.save();ellipse(X(x),Y(y),X(r),r*ground/1536,color+'22','#1b302667',3.6);
+  ctx.save();ellipse(X(x),Y(y),lengthOnField(r),lengthOnField(r),color+'22','#1b302667',3.6);
   ctx.setLineDash([6,4]);ctx.lineDashOffset=-time*10;
-  ellipse(X(x),Y(y),X(r),r*ground/1536,'',color,2.1);ctx.restore();
+  ellipse(X(x),Y(y),lengthOnField(r),lengthOnField(r),'',color,2.1);ctx.restore();
 }
 function pad(i){
   const [mx,my]=battle.realm.pads[i],x=X(mx),y=Y(my);
@@ -580,7 +583,7 @@ function threat(m){
   }
 }
 function monster(m){
-  const x=X(m.x),y=Y(m.y),e=Enemies[m.type],w=Math.min(X(e.size)*(m.type===5?1.14:1),Math.max(33,(y-fieldTop)*1.12));
+  const x=X(m.x),y=Y(m.y),e=Enemies[m.type],w=Math.min(Math.max(.315,fieldScale())*e.size*(m.type===5?1.14:1),Math.max(33,(y-fieldTop)*1.12));
   const moving=!prefs.calm;
   const pose=moving?Motion.foe(m):null;
   const flying=Motion.types.get(foeIcon(m.type))==='fly';
@@ -687,7 +690,7 @@ function field(){
   const mid=fieldTop+ground/2;
   ctx.translate(210+camera.x,mid+camera.y);ctx.scale(camera.z,camera.z);ctx.translate(-210,-mid);
   if(!prefs.calm&&shake>.1)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
-  ctx.drawImage(terrain(s.level),0,fieldTop,W,ground);
+  paintTerrain(s.level);
   daylight(r);localLight(r);defenses();siege();roadSigns();fallFlames();
   if(s.practice&&s.phase==='prep'&&s.suggestPad>=0&&slot<0){
     const [x,y]=r.pads[s.suggestPad];
@@ -730,7 +733,7 @@ function field(){
   if(aim){
     ctx.fillStyle=aim==='hero'?'#004f3542':'#4c1b0f42';ctx.fillRect(0,fieldTop,W,ground);
     if(drag&&drag.y<dock&&drag.y>=fieldTop){
-      const [x,y]=unproject(drag.x,drag.y),u=x*1024/W,v=(y-fieldTop)*1536/ground;
+      const [x,y]=unproject(drag.x,drag.y),u=worldX(x),v=worldY(y);
       if(aim==='spike'||aim==='snare'){
         const kind=+(aim==='snare'),site=Tactics.site(battle,u,v,kind);
         if(site)drawRange(site.x,site.y,Tactics.radius(kind),kind?aqua:gold);
@@ -990,7 +993,7 @@ function closest(x,y){
 }
 function onMap(x,y){
   if(aim){
-    const u=x*1024/W,v=(y-fieldTop)*1536/ground;
+    const u=worldX(x),v=worldY(y);
     if(aim==='spike'||aim==='snare'){
       if(Tactics.place(battle,u,v,aim==='snare'?1:0)){Sound.play('build');save()}
       else inform(tr('جای خالی روی مسیر را انتخاب کن','Pick an empty space on the road'));
@@ -1209,7 +1212,7 @@ function frame(now){
 const FrameArt=(()=>{
   const menu=['cover','crest','heroes','relics'];
   const units=['sprites','reborn','kings','horde','forts','vanguard','salvo','zenith','tempest','legions','swarm','tyrants'];
-  const combat=[...units,'gates'];
+  const combat=[...units,'gates','arches'];
   const maps=new Set(Realms.map(r=>r.art));
   const pending=new Map(),lru=new Set();
   let stamp='',waiting='',failed=false;
@@ -1222,14 +1225,14 @@ const FrameArt=(()=>{
   };
   const requireAll=keys=>Promise.all([...new Set(keys)].map(get));
   function needed(){
-    if(page==='battle')return [...combat,Realms[state.level].art];
+    if(page==='battle')return [...combat,Realms[state.level].art,...(state.level<3?[['jade','night','caldera'][state.level]]:[])];
     if(page==='hall')return [heroLand[heroTab]];
-    if(page==='kingdom')return ['gates','forts','jade','rose','night','worldmap','sprites'];
-    if(page==='shop')return [...units,'gates'];
+    if(page==='kingdom')return ['gates','forts','jade','rose','night','sprites','courtyard','chamber','royals','civics','district'];
+    if(page==='shop')return [...units,'gates','royals','civics','district'];
     if(page==='guide'||page==='court'||page==='arena')return units;
     if(page!=='select')return [];
     const keys=['worldmap'];
-    if(chapter>=6)keys.push(...combat,Chapters[chapter][2]);
+    if(chapter>=6)keys.push(...combat,'voyage',Chapters[chapter][2]);
     if(chart.list&&chapter<6)keys.push('banner','gates',...chapterIndex(chapter).map(i=>Realms[i].art));
     if(overlay==='brief'||overlay==='new')keys.push(...combat,Realms[chart.stage].art);
     return keys;

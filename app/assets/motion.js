@@ -268,7 +268,7 @@ const Motion=(()=>{
   function collapse(e,x,y,t){
     const id=foeIcon(e.id),kind=types.get(id),float=kind==='float'||kind==='tide';
     const bulky=kind==='heavy'||kind==='scuttle',flight=kind==='fly',d=e.dir||1;
-    const sz=X(Enemies[e.id].size)*(1-t*(float?.37:.11));
+    const sz=Math.max(.315,fieldScale())*Enemies[e.id].size*(1-t*(float?.37:.11));
     ctx.globalAlpha=Math.min(.91,(1-t)*1.8);
     if(!float)footprint(x,y,sz*(flight?.18+t*.16:.33),1-t);
     ctx.translate(x-d*t*(bulky?2:11),y-sz*.36+(float?-26*t:flight?23*t*t:bulky?6*t:11*t-8*Math.sin(t*Math.PI)));

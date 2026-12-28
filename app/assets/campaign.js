@@ -206,8 +206,13 @@ function turnSheet(d){
 function frontierSelect(){
   const ids=chapterIndex(chapter),area=Regions[chapter-6],pages=Math.ceil(ids.length/4);
   const group=ids.slice(chart.sheet*4,chart.sheet*4+4),color=area.title[3];
-  backdrop(images[area.title[2]],0,0,W,H);
-  ctx.fillStyle=grad(0,H,['#071a34fa','#08193388','#06172cef']);ctx.fillRect(0,0,W,H);
+  const img=images.voyage,k=chapter-6,side=img.width/2;
+  ctx.fillStyle=navy;ctx.fillRect(0,0,W,H);
+  const h=H-301,z=Math.max(W,h)/side;
+  const drift=(chart.sheet/(pages-1)-.5)*.68;
+  const sw=W/z,sh=h/z;
+  ctx.drawImage(img,k%2*side+(side-sw)*(.5+drift),Math.floor(k/2)*side+(side-sh)*(.5-drift),sw,sh,0,110,W,h);
+  ctx.fillStyle=grad(0,H,chart.list?['#071a34fa','#08193388','#06172cef']:['#071a3444','#0819330e','#06172c32']);ctx.fillRect(0,0,W,H);
   button('back',10,10,49,46,'',()=>page='home','dark');
   path([[39,22],[29,33],[39,44]],white,3);
   label(name(area.title),185,33,21,color,227);modeButton(306,14,104);
@@ -224,34 +229,21 @@ function frontierSelect(){
       hit('play'+stage,x,top,92,h,()=>{chart.sheet=Math.floor(j/4);chart.list=false;brief(stage,false)});
     });
   }else{
-    const step=Math.min(150,available/4);
-    const pts=group.map((_,j)=>[j%2?301:116,120+step*(j+.46)]);
+    const step=available/Math.max(2,group.length);
+    const pts=group.map((id,j)=>[210+(j%2?86:-86)+Math.sin(id*3.18+chart.sheet)*36,119+available-step*(j+.53)]);
+    if(!prefs.calm&&detail())mist(264+Math.sin(time*.15)*114,163,.77,.28);
     for(let j=1;j<pts.length;j++)drawPass(pts[j-1],pts[j],!!prefs.stars[group[j-1]]);
     group.forEach((stage,j)=>{
-      const [x,cy]=pts[j],r=Realms[stage],left=j%2?22:216,v=prefs.ratings[prefs.difficulty][stage];
-      const picked=prefs.mapVisits?.[chapter]===stage;
-      const h=Math.min(step-10,85),w=182;
-      const size=Math.min(56,h-10);
-      rect(left,cy-h/2,w,h,13,'#06182bf2',picked?gold:color,1.3);
-      ctx.save();rounded(left+6,cy-size/2,size,size,10);ctx.clip();
-      backdrop(terrain(stage,true),left+6,cy-size/2,size,size);ctx.restore();
-      areaSigil(chapter,left+6+size-6,cy+size/2-7,11);
-      const mid=left+(w+size+6)/2;
-      label(name(r.name),mid,cy-11,15,white,w-size-15);
-      label(num(r.waves)+tr(' موج  •  ',' waves  •  ')+num(r.keeps.length)+tr(' دژ',' keeps'),mid,cy+14,12,aqua,w-size-11);
-      if(picked)ellipse(x,cy,34,34,'#181d39aa',gold,2);
-      ellipse(x,cy,26,26,grad(cy-26,cy+26,v?['#c3761f','#602111']:['#235a83','#081933']),v?gold:aqua,2);
-      ellipse(x,cy,22,22,'','#e8fbff55',1);
-      label(num(stage+1),x,cy-1,19,white,44);
-      areaSigil(chapter,x-25,cy-16,14);
-      rect(x-28,cy+18,56,16,7,navy,color);
-      for(let n=0;n<3;n++)star(x+(n-1)*16,cy+26,6.5,n<v);
-      hit('play'+stage,13,cy-step*.45,394,step*.91,()=>brief(stage,false));
+      const [x,cy]=pts[j],left=x>210?x-113:x+113;
+      marker(stage,x,cy);
+      rect(left-70,cy-15,140,30,13,'#071d36d9','#f4dc9299',1);
+      label(name(Realms[stage].name),left,cy,15,white,129);
+      hit('title'+stage,left-70,cy-20,140,40,()=>brief(stage,false));
     });
     if(group.length===1){
-      const boss=bossOf(group[0]),cy=120+available*.60;
-      glow(210,cy,102,boss.color+'8a');sprite(boss.icon,210,cy-8,146);
-      label(name(boss.name),210,cy+82,19,gold);
+      const boss=bossOf(group[0]),cy=120+available*.29;
+      glow(210,cy,92,boss.color+'8a');sprite(boss.icon,210,cy-8,128);
+      label(name(boss.name),210,cy+67,19,gold);
     }
   }
   if(!chart.list)for(const d of [-1,1]){

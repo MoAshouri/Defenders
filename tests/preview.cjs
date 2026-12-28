@@ -65,7 +65,11 @@ const {chromium} = require('playwright-core');
     await tap('scout');await tap('return');
     await tap('zoom');assert(await page.evaluate(()=>camera.z>1));await tap('zoom');
     await tap('card0');
-    await page.touchscreen.tap(89,252);
+    const padPoint=await page.evaluate(()=>{
+      const [x,y]=battle.realm.pads[2],box=canvas.getBoundingClientRect();
+      return [box.x+X(x)*box.width/W,box.y+Y(y)*box.height/H];
+    });
+    await page.touchscreen.tap(...padPoint);
     assert(await page.evaluate(()=>!!state.towers[2]));
     await tap('go');await wait(()=>state.monsters.length>0);
     await tap('pause');await tap('menu');

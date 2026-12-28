@@ -75,8 +75,8 @@ function giftMenu(){
 function giftCircle(t,r,color,dash){
   ctx.setLineDash(dash);
   const x=X(t.x),y=Y(t.y);
-  ellipse(x,y,X(r),r*ground/1536,'','#081730',5);
-  ellipse(x,y,X(r),r*ground/1536,'',color,2);
+  ellipse(x,y,lengthOnField(r),lengthOnField(r),'','#081730',5);
+  ellipse(x,y,lengthOnField(r),lengthOnField(r),'',color,2);
   ctx.setLineDash([]);
 }
 function addedRoad(t,from,to){
@@ -85,7 +85,7 @@ function addedRoad(t,from,to){
   ctx.beginPath();
   for(const radius of [to,from]){
     ctx.moveTo(X(t.x+radius),Y(t.y));
-    ctx.ellipse(X(t.x),Y(t.y),X(radius),radius*ground/1536,0,0,TAU);
+    ctx.ellipse(X(t.x),Y(t.y),lengthOnField(radius),lengthOnField(radius),0,0,TAU);
   }
   ctx.clip('evenodd');
   for(const road of battle.lanes){

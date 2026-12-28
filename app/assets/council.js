@@ -25,11 +25,11 @@ const Council=(()=>{
     if(section<0)return false;
     open(-1);return true;
   }
-  function menu(top,h){
+  function menu(top,h,inside=false){
     const k=realm();
     labels.forEach((title,i)=>{
-      const x=i%2?288:12,y=top+Math.min(29,h*.035)+(i>>1)*50;
-      button(keys[i],x,y,120,41,name(title),()=>open(i),styles[i],15);
+      const x=inside?32+i%2*182:i%2?288:12,y=top+(inside?13:Math.min(29,h*.035))+(i>>1)*50;
+      button(keys[i],x,y,inside?174:120,41,name(title),()=>open(i),styles[i],15);
       if(i===2&&!k.truce)star(x+110,y+3,10);
       if(i===1&&k.expeditions.some(t=>!t.left))star(x+110,y+3,10);
     });

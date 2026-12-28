@@ -102,7 +102,7 @@ const Vfx=(()=>{
     ctx.restore();
   }
   function halo(e,t,x,y){
-    const r=e.r*(prefs.calm?1:1-(1-t)**3),rx=X(r),ry=r*ground/1536;
+    const r=e.r*(prefs.calm?1:1-(1-t)**3),rx=lengthOnField(r),ry=rx;
     ellipse(x,y,rx,ry,e.color+'1e',e.color,1.8);
     if(e.mix!==undefined){
       const [a,b]=Fusions[e.mix],d=Math.max(12,rx*.82);
