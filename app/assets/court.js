@@ -52,9 +52,12 @@ const Court=(()=>{
     label(name(C.titles[c.title]),264,y+44,20,gold,202);
     label(tr('سطح فرمانده  ','Commander level  ')+num(C.level(prefs)),264,y+81,16,aqua);
     function option(key,i,x,v,w,b){
-      const locked=key!=='avatar'&&C.level(prefs)<C.ranks[i],chosen=i===c[key];
+      const locked=key!=='avatar'&&C.level(prefs)<C.ranks[i],chosen=i===c[key]&&!Collection.active(key);
       rect(x,v,w,b,10,chosen?'#235764':'#0c2241',chosen?gold:'#416789',chosen?2.5:1);
-      hit(key+i,x,v,w,b,()=>{if(C.equip(prefs,key,i))keep(true);else Sound.play('deny')});
+      hit(key+i,x,v,w,b,()=>{if(C.equip(prefs,key,i)){
+        if(prefs.regalia)delete prefs.regalia[key];
+        keep(true);
+      }else Sound.play('deny')});
       if(locked)label(tr('سطح ','Lv. ')+num(C.ranks[i]),x+w/2,v+b-12,12,aqua,w-4);
       return locked;
     }

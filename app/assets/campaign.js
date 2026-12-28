@@ -275,6 +275,8 @@ function storyPanel(ending){
   const id=ending?state.hero.id:resume?saved.hero?.id||0:prefs.active;
   const bob=prefs.calm?0:Math.sin(time*2.7)*3;
   if(ending){
+    const prize=Collection.active('victory');
+    if(prize)Jewel.fest(prize,35,top,350,193);
     if(prefs.quality&&!prefs.calm&&age<1.6){
       for(let j=0;j<20;j++){
         const a=TAU*j/20,r=32+age*(85+j%4*17);

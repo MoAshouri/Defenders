@@ -130,6 +130,8 @@ function ranger(){
   const pose={phase:(h.stride||0)/29,t,gait:walking?1:0,flip:h.facing<0,wind,
     strike:Math.max(strike,ult),fall:h.fallen>0?1-h.fallen/.78:0,hit:Math.max(0,((h.hurt||0)-.36)/.12)};
   footprint(x,y,19);
+  const aura=Collection.active('aura');
+  if(aura)Jewel.aura(aura,x,y,25);
   ellipse(x,y,21,6,'#081b3688',col,1.8);
   ctx.save();ctx.translate(x,y);
   if(h.fallen>0){ctx.globalAlpha=h.fallen/.78;if(!prefs.calm)ctx.rotate((h.facing||1)*pose.fall*.85)}

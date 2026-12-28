@@ -19,10 +19,16 @@ function profileBadge(x,y,size){
   ellipse(x,y,size+3,size+3,'#613315','#050e21',2);
   ctx.save();ctx.beginPath();ctx.arc(x,y,size,0,TAU);ctx.clip();
   const c=prefs.command;
-  if(c.avatar)heroArt(c.avatar-1,x,y+size*.18,2.25*size);
+  const portrait=Collection.active("avatar");
+  if(portrait)Jewel.portrait(portrait.s,x,y,size);
+  else if(c.avatar)heroArt(c.avatar-1,x,y+size*.18,2.25*size);
   else ctx.drawImage(images.crest,x-size,y-size,size*2,size*2);
   ctx.restore();
   if(skinActive('founders_banner'))skinSeal(x,y,size*2.4,gold);
+  const rim=Collection.active('frame'),badge=Collection.active('signature');
+  if(rim)Jewel.frame(rim,x,y,size);
+  if(badge)Jewel.seal(badge,x,y,size);
+  if(rim)return;
   if(c.frame){
     const color=Command.frames[c.frame];
     ellipse(x,y,size,size,'',color,4);
@@ -77,6 +83,8 @@ function home(){
   }
   ctx.fillStyle=grad(Math.min(h*.68,base-90),base+28,['#0d214300','#0a1c3770','#06152e']);
   ctx.fillRect(0,Math.min(h*.68,base-90),W,H);
+  const theme=Collection.active('theme');
+  if(theme)Jewel.fest(theme,0,0,W,base-130,true);
   ambient(false,38);
   const y=base;
   const tag=y-35;

@@ -75,3 +75,101 @@ const Collection=(()=>{
   }
   return {items,by,owned,worn,equip,exchange,quote,active,landmark,parts};
 })();
+
+// Shared art direction. The same drawing routines power previews and live outfits.
+const Jewel=(()=>{
+  const clock=()=>prefs.calm||!detail()?0:time;
+  function text(s,x,y,size=16,color=white,width=380,weight=700){
+    label(s,x,y,size,color,width,'center',false,weight);
+  }
+  function icon(i,x,y,size){
+    const a=images.treasures;if(!a)return;
+    const dx=[0,.247,.501,.754,1],dy=[0,.23,.491,.738,1];
+    const u=i%4,v=i>>2,w=dx[u+1]-dx[u],h=dy[v+1]-dy[v];
+    ctx.drawImage(a,dx[u]*a.width,dy[v]*a.height,w*a.width,h*a.height,x-size*w*2,y-size*h*2,size*w*4,size*h*4);
+  }
+  function strip(key,i,x,y,w,h,col=gold){
+    const a=images[key];if(!a)return;
+    ctx.save();rounded(x,y,w,h,16);ctx.clip();
+    const ht=a.height/4;
+    const wid=Math.min(a.width,(ht-5)*w/h);
+    ctx.drawImage(a,0,i*ht+2,wid,ht-5,x,y,w,h);
+    const shade=ctx.createLinearGradient(x,y,x+w,y);
+    ['#06082800','#0c123600','#070d29ae','#060d27e0'].forEach((c,j)=>shade.addColorStop([0,.4,.65,1][j],c));
+    ctx.fillStyle=shade;ctx.fillRect(x,y,w,h);
+    for(let j=0;j<8;j++)spark(x+7+(j*51)%Math.floor(w*.5),y+h*(.9-((j*.3338+clock()*.14)%1)*.8),1.8+Math.sin(j+clock()*3),white);
+    ctx.restore();
+    rect(x,y,w,h,16,'',col+'af',1.5);
+    rect(x+3,y+3,w-6,h-6,13,'','#fff5c129');
+  }
+  function portrait(s,x,y,r){
+    const a=images.panorama;if(!a)return;
+    const size=a.height*.242;
+    ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.clip();
+    ctx.drawImage(a,a.width*[.106,.097,.082,.055][s],a.height*(s*.25+.003),size,size,x-r,y-r,r*2,r*2);ctx.restore();
+  }
+  function frame(k,x,y,r){
+    const col=k.color,s=k.s;
+    ellipse(x,y,r+1,r+1,'','#261937',6);ellipse(x,y,r+1,r+1,'',col,3);
+    ellipse(x,y,r-3,r-3,'','#ffe6adba',1);
+    for(let j=0;j<8;j++){
+      const a=TAU*j/8;
+      spark(x+Math.cos(a)*r,y+Math.sin(a)*r,r*(.14+.045*Math.sin(clock()*3+j)),white);
+    }
+    if(s==null)skinSeal(x,y,r*2.4,col);
+    icon(s==null?8:4+s,x,y-r*.87,r*.85);
+  }
+  function seal(k,x,y,r){
+    const v=clock();
+    glow(x,y+r*.8,r*.75,k.color+'a1');
+    icon(k.s,x,y+r*.78,r*(.83+.04*Math.cos(v*3)));
+    for(const d of [-1,1])spark(x+d*r*.52,y+r*.84,4,gold);
+  }
+  function aura(k,x,y,r){
+    const col=k.color;
+    ellipse(x,y,r,r*.3,col+'2a',col,1.6);
+    for(let j=0;j<7;j++){
+      const a=j*TAU/7+clock()*1.8;
+      spark(x+r*Math.cos(a),y+r*(.28*Math.sin(a)-.65-.63*Math.sin(j*12+clock()*2)),r*.17,col);
+    }
+  }
+  function fest(k,x,y,w,h,theme=false){
+    ctx.save();rounded(x,y,w,h,10);ctx.clip();
+    const t=clock(),col=k.color;
+    const count=theme?17:32;
+    ctx.fillStyle=grad(y,y+h,[col+'48',col+'00','#19094f66']);ctx.fillRect(x,y,w,h);
+    for(const d of [0,1])glow(x+w*d,y+h*.5,h*.48,col+'93');
+    for(let j=0;j<count;j++){
+      const f=(j*.618+t*(theme?.07:.24))%1;
+      const u=x+w*((j*17%37)/37+.035*Math.cos(j+f*6)),v=y+h*f;
+      if(k.s===1)ellipse(u,v,2,4,col);else spark(u,v,(j%3+2)*(theme?1:1.42),j%3?col:white);
+    }
+    icon(4+k.s,x+w*.19,y+h*.27,Math.min(theme?52:62,h*.33));ctx.restore();
+  }
+  function base(title,back,amber=gold){
+    ctx.fillStyle=grad(0,H,['#171b42','#111636','#080f24']);ctx.fillRect(0,0,W,H);
+    glow(57,202,270,'#3f499855');glow(360,H-90,303,'#68359339');
+    for(let i=0;i<38;i++)spark((i*61)%418,(i*101)%H,1.7,'#fff8de4f');
+    text(title,210,33,23,amber,188,900);
+    rect(13,12,44,42,14,'#202c50','#939ed078');
+    path([[39,24],[29,33],[39,42]],white,3);hit('back',12,10,46,46,back);
+  }
+  function cta(id,x,y,w,h,txt,action,tone='ink',size=16){
+    const [top,base,rim,ink]=({
+      ink:['#2d3960','#1c274a','#7d90bb87','#eff3ff'],
+      plum:['#8441ba','#4b288a','#d2a3ff','#fff0ff'],
+      sun:['#ffe599','#f5a034','#fff1b2','#45210c'],
+      sea:['#52ead1','#23b394','#b7ffde','#082f36']
+    })[tone];
+    const v=y+(pressed===id?2:0);
+    rect(x,y+3,w,h,13,'#07091f');rect(x,v,w,h,13,grad(v,v+h,[top,base]),rim,1.3);
+    rect(x+3,v+3,w-6,h-6,10,'','#ffffff27');
+    text(txt,x+w/2,v+h/2+1,size,ink,w-13,800);
+    hit(id,x,y,w,h+2,action);
+  }
+  function meter(x,y,w,f,c){
+    rect(x,y,w,9,5,'#060c21','#c7dcff3b');
+    if(f>0)rect(x+1,y+1,(w-2)*Math.min(1,f),7,4,grad(y,y+8,[white,c,c]));
+  }
+  return {clock,icon,strip,portrait,frame,seal,aura,fest,text,base,cta,meter};
+})();
