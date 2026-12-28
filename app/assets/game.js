@@ -573,7 +573,7 @@ function threat(m){
 }
 function monster(m){
   const x=X(m.x),y=Y(m.y),e=Enemies[m.type],w=Math.min(X(e.size)*(m.type===5?1.14:1),Math.max(33,(y-fieldTop)*1.12));
-  const moving=!prefs.calm&&m.frozen<=0;
+  const moving=!prefs.calm;
   const pose=moving?Motion.foe(m):null;
   const flying=Motion.types.get(foeIcon(m.type))==='fly';
   const cy=Math.max(fieldTop+11+w*.5,y-w*.401-(flying?7:0));
@@ -611,7 +611,7 @@ function monster(m){
       spark(x+Math.cos(a)*w*.45,cy+Math.sin(a)*w*.39,pose.wind*6,c);
     }
   }
-  if(pose&&detail()===2&&!flying&&m.dist>40&&['heavy','run','gallop'].includes(Motion.types.get(foeIcon(m.type)))){
+  if(pose&&m.frozen<=0&&detail()===2&&!flying&&m.dist>40&&['heavy','run','gallop'].includes(Motion.types.get(foeIcon(m.type)))){
     const dust=(pose.phase/Math.PI)%1;
     if(dust<.44){
       ctx.save();ctx.globalAlpha=(.44-dust)*1.25;

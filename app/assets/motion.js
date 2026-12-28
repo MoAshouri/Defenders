@@ -18,7 +18,10 @@ const Motion=(()=>{
     ['claw',b,y,[100,y-11,b-6,y,b-9,100,100,100]]];
   const stinger=['sting',26,48,[0,0,100,0,100,20,68,34,41,23,29,39,32,49,12,52,0,51]];
   const legs=(y)=>[foot(14,y,9,-1),foot(35,y+3,10,1),foot(58,y+4,10,-1),foot(81,y,11,1)];
-  add(6,'run',...feet(26,56,71,10),hand(68,59),hand(22,51,-1));
+  add(6,'run',
+    ['rear',34,69,[0,71,20,73,30,64,41,67,40,76,43,100,0,100]],
+    ['front',55,69,[43,72,51,63,61,66,65,75,81,82,84,100,42,100]],
+    ['weapon',71,54,[65,51,78,52,83,43,100,28,100,66,70,73,64,64]],hand(22,51,-1,15));
   add(7,'gallop',foot(23,61,13,-1),foot(56,69,11,1),foot(77,74,8,-1),tail(19,35));
   add(8,'heavy',foot(37,73,15,1),hand(25,49,-1),hand(72,54));
   add(9,'float',staff(76,51,74),tail(22,62));
@@ -74,7 +77,7 @@ const Motion=(()=>{
     add(id,archer?'bow':'cast',...(archer||id%8===6?feet(40,61,76,8):[]),weapon,['arm',39,49,[28,47,38,43,47,49,56,52,55,62,38,65,29,60]]);
   }
   for(const id of [61,69]){
-    add(id,'blade',['sword',31,56,[16,48,31,44,37,56,35,63,61,79,60,90,31,78,10,66]],hand(70,47,1,39),...feet(36,63,78,9));
+    add(id,'blade',['sword',25,68,[16,61,26,55,32,62,32,69,38,65,59,83,64,92,47,88,30,80,22,85,16,77]],hand(70,47,1,39),...feet(36,63,78,9));
   }
   for(const id of [65,73])add(id,'fly',wing(39,44),...feet(34,63,74,10),hand(74,55));
   for(const id of [66,74])add(id,'dash',hand(32,50,-1,48),hand(69,50,1,48),...feet(34,66,75,9));
@@ -126,9 +129,11 @@ const Motion=(()=>{
     return cellSprite(id,boss?images.tyrants:id<100?images.legions:images.swarm,
       k%cols,k/cols|0,boss?272:176,x,y,w,h,flip,pose);
   }
-  function assemble(id,img,box){
-    if(cache.has(id))return cache.get(id);
-    const parts=joints.get(id),n=id>=60?192:128;
+  function assemble(id,img,box,span){
+    const hero=id>=60&&id<76,parts=joints.get(id);
+    const n=hero&&span*pixel>192?Math.min(352,Math.ceil(Math.max(...box.slice(2))/16)*16):hero||id>=121?192:128;
+    const key=id*512+n;
+    if(cache.has(key))return cache.get(key);
     const c=document.createElement('canvas');c.width=n;c.height=(parts.length+1)*n;
     const g=c.getContext('2d');g.scale(n/100,n/100);
     g.drawImage(img,...box,0,0,100,100);
@@ -150,27 +155,36 @@ const Motion=(()=>{
         const ax=p[j],ay=p[j+1],bx=p[(j+2)%p.length],by=p[(j+3)%p.length];
         if(ax===bx&&(ax<=0||ax>=100)||ay===by&&(ay<=0||ay>=100))continue;
         const len=Math.hypot(bx-ax,by-ay)||1;
-        const pad=kind==='sword'?8:kind==='left'||kind==='right'?6:4.7;
+        if(kind==='sword'||id===6&&['rear','front'].includes(kind))continue;
+        const limb=kind==='front'||kind==='rear';
+        if(limb&&Math.max(ay,by)>y+8)continue;
+        const pad=kind==='left'||kind==='right'?4:3.6;
         const nx=(by-ay)*pad/len,ny=(ax-bx)*pad/len;
         g.moveTo(ax+nx,ay+ny);g.lineTo(bx+nx,by+ny);
         g.lineTo(bx-nx,by-ny);g.lineTo(ax-nx,ay-ny);g.closePath();
       }
-      g.moveTo(x+9,y);g.arc(x,y,9,0,Math.PI*2);
+      const radius=kind==='sword'?6:8;
+      g.moveTo(x+radius,y);g.arc(x,y,radius,0,Math.PI*2);
       g.clip();
       g.drawImage(c,0,n*(i+1),n,n,0,0,100,100);
       g.restore();
     }
     const rig={c,n,parts};
-    if(cache.size>=20)cache.delete(cache.keys().next().value);
-    cache.set(id,rig);return rig;
+    let bytes=c.width*c.height*4;
+    for(const item of cache.values())bytes+=item.c.width*item.c.height*4;
+    while(cache.size&&(bytes>10485760||cache.size>=32)){
+      const [old,item]=cache.entries().next().value;
+      bytes-=item.c.width*item.c.height*4;cache.delete(old);
+    }
+    cache.set(key,rig);return rig;
   }
   function draw(id,img,box,x,y,w,h,flip,p){
-    const {c,n,parts}=assemble(id,img,box),type=types.get(id);
+    const {c,n,parts}=assemble(id,img,box,Math.max(w,h)),type=types.get(id);
     const gait=p.gait,phase=p.phase,swing=Math.sin(phase)*gait,air=type==='fly';
     const weight=type==='heavy'?.7:type==='run'||type==='dash'?1.26:1;
     const wind=p.wind||0,hit=p.hit||0,strike=p.strike||0,fall=p.fall||0;
     const breath=Math.sin(p.t*3.1)*1.25,beat=Math.sin(p.t*10+phase*.18);
-    const bob=type==='engine'?0:air?beat*3:type==='float'?breath*2.7:Math.abs(swing)*2.8*weight;
+    const bob=type==='engine'?0:air?beat*3:type==='float'?breath*2.7:Math.abs(swing)*1.6*weight;
     const lean=type==='dash'?9:type==='bow'?1:type==='blade'?5:3;
     ctx.save();ctx.translate(x,y);ctx.scale((flip?-w:w)/100,h/100);
     ctx.translate(lean*strike-wind*2-hit*3,-bob-breath*.42+wind*1.6+fall*8);
@@ -196,9 +210,10 @@ const Motion=(()=>{
       switch(part){
         case 'front':case 'rear':{
           const step=(phase+(side===1?Math.PI:0))+(type==='gallop'&&u<40?1.32:0);
-          a=(air?.08:.22)*Math.cos(step)*gait*weight;
-          dy=air?beat*1.8:Math.min(0,Math.sin(step))*4.2*gait+fall*2;
-          dx=-Math.cos(step)*gait*1.7;break;
+          const lift=Math.max(0,-Math.sin(step)),sweep=Math.cos(step)*gait*weight;
+          a=(air?.08:.165)*sweep;
+          dy=air?beat*1.8:bob+breath*.42+(1-Math.cos(a))*(93-v)-lift*6.4*gait+fall*2;
+          dx=air?0:1.55*sweep;break;
         }
         case 'left':case 'right':a=side*(beat*.27-wind*.16+strike*.12+fall*.55);break;
         case 'arm':case 'weapon':
@@ -210,7 +225,7 @@ const Motion=(()=>{
         case 'staff':case 'spear':
           a=.043*swing+.016*breath+(type==='hammer'?.2:type==='bow'?.065:.125)*(strike-wind);
           dx=type==='bow'?3*strike-wind:0;break;
-        case 'sword':a=.062*swing-.17*wind+.15*strike;dx=2.8*strike;break;
+        case 'sword':a=.046*swing-.11*wind+.11*strike;dx=1.4*strike;break;
         case 'wheel':a=phase*1.9;break;
         case 'drill':dx=2*Math.sin(phase*3);break;
         case 'jaw':a=.16+.15*Math.sin(phase*1.5);break;
@@ -227,20 +242,35 @@ const Motion=(()=>{
       if(id===129&&part==='weapon')dy-=wind*6;
       if(type==='spider'){a*=.38;dx*=.52}
       if(type==='coil'&&part==='tail')a=.17*Math.cos(phase);
-      ctx.save();ctx.translate(u+dx,v+dy);ctx.rotate(a);ctx.translate(-u,-v);layer(i+1);ctx.restore();
+      ctx.save();ctx.translate(u+dx,v+dy);ctx.rotate(a);ctx.translate(-u,-v);
+      if(part==='left'||part==='right'){
+        // The wing tip lags the shoulder, joined at the same elbow axis.
+        const elbow=u*.53+(side>0?47:0),tilt=side*.094*Math.sin(p.t*10+phase*.18-.85);
+        for(const tip of [false,true]){
+          ctx.save();ctx.beginPath();
+          const left=tip===(side<0);ctx.rect(left?-1:elbow-.35,-1,left?elbow+1.35:102-elbow,102);ctx.clip();
+          if(tip){ctx.translate(elbow,0);ctx.transform(1,tilt,0,1,0,0);ctx.translate(-elbow,0)}
+          layer(i+1);ctx.restore();
+        }
+      }else layer(i+1);
+      ctx.restore();
     }
     ctx.restore();
   }
+  const held=new WeakMap();
   function foe(m){
-    const boss=m.type===5,kind=types.get(foeIcon(m.type)),phase=m.dist/(kind==='gallop'?17:kind==='scuttle'?10:kind==='heavy'?20:14)+m.id;
+    if(m.frozen>0&&held.has(m))return held.get(m);
+    const boss=m.type===5,kind=types.get(foeIcon(m.type)),phase=m.dist/(kind==='gallop'?17:kind==='scuttle'?10:kind==='heavy'?20:kind==='coil'?11:kind==='spider'?8:kind==='fly'?23:14)+m.id;
     const wind=boss&&castCue(m)>0?Math.min(1,(1.35-castCue(m))*1.25):m.heal<.22&&m.heal>0?1-m.heal/.22:0;
-    return {phase,gait:1,wind,strike:(m.action||0)/.32,hit:m.hit/.09,t:state.clock+m.id*.76};
+    const pose={phase,gait:1,wind,strike:(m.action||0)/.32,hit:m.hit/.09,t:state.clock+m.id*.76};
+    held.set(m,pose);return pose;
   }
   function collapse(e,x,y,t){
     const id=foeIcon(e.id),kind=types.get(id),float=kind==='float'||kind==='tide';
     const bulky=kind==='heavy'||kind==='scuttle',flight=kind==='fly',d=e.dir||1;
     const sz=X(Enemies[e.id].size)*(1-t*(float?.37:.11));
     ctx.globalAlpha=Math.min(.91,(1-t)*1.8);
+    if(!float)footprint(x,y,sz*(flight?.18+t*.16:.33),1-t);
     ctx.translate(x-d*t*(bulky?2:11),y-sz*.36+(float?-26*t:flight?23*t*t:bulky?6*t:11*t-8*Math.sin(t*Math.PI)));
     ctx.rotate(d*t*(float?-.12:bulky?.39:1.04));
     sprite(id,0,0,sz,sz,d<0,{t:e.age,phase:0,gait:0,fall:t,hit:1-t});
