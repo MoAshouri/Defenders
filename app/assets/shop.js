@@ -3,14 +3,26 @@ const products=[
   ['founders_banner',['نشان بنیان‌گذار','Founders’ standard'],['پرچم طلایی و نشان ویژهٔ فرمانده','Golden banner and commander crest'],'#ffcd6c'],
   ['aurora_heroes',['شفق قطبی','Aurora guard'],['ظاهر فیروزه‌ای برای هشت قهرمان','Turquoise regalia for all eight heroes'],'#71ffec'],
   ['ember_towers',['آتش سلطنتی','Royal embers'],['ظاهر مسی و نشان شعله برای برج‌ها','Copper plating and fire sigils for towers'],'#ff9d62'],
-  ['royal_court',['دربار زرین','Royal court'],['قلعهٔ تاج‌دار، برجک‌ها و نشان دربار','Crowned citadel, turrets and royal crests'],'#ffdd88']
+  ['royal_court',['دربار زرین','Royal court'],['قلعهٔ تاج‌دار، برجک‌ها و نشان دربار','Crowned citadel, turrets and royal crests'],'#ffdd88'],
+  ['royal_bundle',['گنجینهٔ سلطنتی','Royal treasury'],['هر چهار پوستهٔ اصلی در یک بسته','All four original cosmetics in one set'],'#ffd678'],
+  ['supporter_pack',['حامی قلمرو','Patron of the realm'],['قاب بال‌دار و تاج اختصاصی فرمانده','A winged frame and a royal crown for your profile'],'#ff93b8'],
+  ['season_bundle',['سال افسانه‌ها','Year of legends'],['هر چهار مسیر ویژه و ۱۲ مأموریت افسانه‌ای','Four premium passes and 12 legendary chapters'],'#d1adff']
 ];
+const bundles=()=>({royal_bundle:products.slice(0,4).map(p=>p[0]),season_bundle:Seasons.products});
+function canOrder(sku){
+  const price=market.prices[sku];
+  return !!window.DefendersMarket&&market.status==='ready'&&typeof price==='string'&&!!price.trim()&&
+    (products.some(p=>p[0]===sku)||Seasons.products.includes(sku))&&!market.owned.includes(sku)&&
+    !bundles()[sku]?.some(k=>market.owned.includes(k));
+}
 const market={owned:[],prices:{},status:'direct',vendor:'',index:0,original:false,preview:'',pick:0,tier:0,actual:false};
 window.marketUpdate=(vendor,status,owned,prices)=>{
   const known=new Set([...products.map(row=>row[0]),...Seasons.products]);
   market.vendor=vendor;
   market.status=['ready','loading','unavailable'].includes(status)?status:'unavailable';
-  market.owned=Array.isArray(owned)?[...new Set(owned.filter(id=>known.has(id)))]:[];
+  const sets=bundles();
+  const receipts=Array.isArray(owned)?owned.filter(id=>known.has(id)):[];
+  market.owned=[...new Set(receipts.concat(...receipts.map(k=>sets[k]||[])))];
   market.prices=market.status==='ready'&&prices?prices:{};
   if(market.pending&&market.status!=='loading'){
     const sku=market.pending;
@@ -22,8 +34,7 @@ window.marketUpdate=(vendor,status,owned,prices)=>{
 };
 function requestPurchase(id){
   const bridge=window.DefendersMarket;
-  if(!bridge||market.status!=='ready'||!market.prices[id]||market.owned.includes(id)||
-    !products.some(p=>p[0]===id)&&!Seasons.products.includes(id))return false;
+  if(!canOrder(id))return false;
   market.pending=id;market.status='loading';
   try{bridge.purchase(id);return true}
   catch(_){window.marketUpdate(market.vendor,'unavailable',market.owned,null);return false}
