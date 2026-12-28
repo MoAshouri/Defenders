@@ -12,13 +12,14 @@ html,body{height:100%;overflow:hidden;background:#05172b}
 body{display:grid;place-items:center}
 canvas{display:block}
 #loading{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#07192f;color:#ffe2a2;font:bold 21px sans-serif;letter-spacing:3px}
+#loading::before{content:"";width:96px;height:96px;background:url('art/crest.png') center/cover;border-radius:22px;margin:0 auto 20px}
 i{height:4px;border-radius:4px;background:linear-gradient(90deg,#fc942a,#fff1a2);margin-top:16px;animation:wait 1s ease-in-out infinite alternate}
 @keyframes wait{from{transform:scaleX(.12)}to{transform:scaleX(1)}}
 </style>
 </head>
 <body>
 <canvas id="game" aria-label="Defenders"></canvas>
-<div id="loading"><img src="art/crest.png" alt="" width="96" height="96" style="margin:0 auto 20px;border-radius:22px">DEFENDERS<i></i></div>
+<div id="loading">DEFENDERS<i></i></div>
 <script src="heroes.js"></script>
 <script src="tactics.js"></script>
 <script src="regions.js"></script>
