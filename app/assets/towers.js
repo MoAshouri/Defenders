@@ -37,11 +37,19 @@ const Bastion=(()=>{
     ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);
     // Keep the masonry stationary. The moving assembly overlaps the fixed
     // parapet, with the pivot just above the joint.
-    if(kick&&[0,1,6,10,11].includes(k)){
+    if(kick&&k===1){
+      // Move the barrel aperture only. Neither the flag nor the stone drum recoils.
+      const p=anchor(k,lv,w,b);
+      const x=p.launchX,y=p.launchY-5;
+      ctx.save();ctx.beginPath();ctx.rect(-w,-w,w*2,w*2);
+      ctx.ellipse(x,y,.17*w,.108*w,-.29,0,TAU);ctx.clip('evenodd');body();ctx.restore();
+      ctx.save();ctx.translate(-2.1*kick,.9*kick);
+      ctx.beginPath();ctx.ellipse(x,y,.228*w,.162*w,-.29,0,TAU);ctx.clip();body();ctx.restore();
+    }else if(kick&&[0,6,10,11].includes(k)){
       const cut=-w*([.37,.42,0,0,0,0,.39,0,0,0,.43,.27][k]);
       ctx.save();ctx.beginPath();ctx.rect(-w,cut-4,2*w,w);ctx.clip();body();ctx.restore();
       ctx.save();ctx.translate(0,cut);
-      if(k===11)ctx.rotate(.12*kick);else ctx.translate(-kick*(k===1?4:2.6),kick*(k===1?2:1));
+      if(k===11)ctx.rotate(.12*kick);else ctx.translate(-kick*2.6,kick);
       ctx.translate(0,-cut);ctx.beginPath();ctx.rect(-w,-w*1.12,2*w,w*1.12+cut);ctx.clip();
       body();ctx.restore();
     }else body();

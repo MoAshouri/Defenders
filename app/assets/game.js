@@ -349,10 +349,13 @@ function start(level,data=null,difficulty=prefs.difficulty,secret=false,trial=nu
 function resumeGame(){if(saved)start(saved.level,JSON.parse(JSON.stringify(saved)))}
 function clearChoice(){slot=card=-1;aim=false}
 function inform(s,duration=1.8){toast=s;until=time+duration}
+const fusionNames=new WeakMap();
 function effect(type,x,y,life,extra={}){
+  if(type==='ring'&&extra.mix!==undefined&&fx.some(p=>p.mix===extra.mix&&p.age<.15&&Math.hypot(p.x-x,p.y-y)<100))return;
+  if(type==='dust'&&fx.length>35&&fx.some(p=>p.type==='dust'&&p.age<.036&&Math.abs(p.x-x)<24&&Math.abs(p.y-y)<28))return;
   if(speed>1&&['dust','smoke','fragments','scorch','spark'].includes(type))life/=Math.sqrt(speed);
-  const cap=[65,160,250][detail()];
-  if(type==='dust'&&fx.length>=cap*.69)return;
+  const cap=[48,96,156][detail()];
+  if((type==='dust'||type==='smoke'||type==='scorch')&&fx.length>=cap*.48)return;
   if(fx.length>=cap){
     const i=fx.findIndex(e=>e.type==='dust'||e.type==='scorch');
     if(i<0)return;
@@ -398,7 +401,10 @@ function eventFx(kind,x,y,a,b,c){
     case 'trap':effect('ring',x,y,.45,{r:Tactics.radius(a),color:a?aqua:gold});burst(x,y,a?aqua:gold,15);break;
     case 'fusion':
       effect('ring',x,y,.42,{r:133,mix:a,color:'#e6b5ff'});
-      inform(name(Fusions[a][2]),.95);break;
+      if(time-(fusionNames.get(Fusions[a])??-2)>1.2){
+        fusionNames.set(Fusions[a],time);inform(name(Fusions[a][2]),.95);
+      }
+      break;
     case 'evolve':shake=3;effect('ring',x,y,.64,{r:146,color:gold});burst(x,y-60,a,24,235);break;
     case 'upgrade':case 'build':burst(x,y-60,a,16,190);effect('ring',x,y,.5,{r:80,color:a});break;
     case 'shot':
@@ -424,7 +430,9 @@ function eventFx(kind,x,y,a,b,c){
       effect('float',x,y-118,.9,{text:tr('سپر ','Guard ')+num(a),color:aqua});break;
     case 'leak':flash=.38;shake=5;effect('float',x,y-80,.86,{text:'−'+num(a),color:'#ff7777'});break;
     case 'meteor':shake=7;burst(x,y,'#ff9c2a',24,330);effect('ring',x,y,.51,{r:224,color:'#ff7628'});
-      effect('comet',x,y,.29);break;
+      if(!prefs.calm)effect('comet',x,y,.29);
+      else effect('strike',x,y,.13,{id:4,color:'#ffc079',spin:0});
+      break;
     case 'blizzard':frost=.72;break;
     case 'boss':
       introUntil=time+(prefs.calm?3.5:5);shake=4;zoom(1);clearChoice();toast='';break;
@@ -470,9 +478,9 @@ function starsWon(){
 }
 function drawEffects(under=false){
   for(const e of fx){
-    if(under!==(e.type==='ring'||e.type==='scorch'))continue;
+    if(under!==(e.type==='ring'||e.type==='scorch'||e.type==='dust'||e.type==='smoke'||e.type==='fragments'))continue;
     const t=e.age/e.life,x=X(e.x),y=Y(e.y);
-    ctx.save();ctx.globalAlpha=Math.min(1,(1-t)*2);
+    ctx.save();ctx.globalAlpha=Math.min(fx.length>52&&e.type!=='float'?.62:1,(1-t)*2);
     if(e.type==='ray')Vfx.hero(e,t,x,y);
     else if(e.type==='strike')Vfx.strike(e,t,x,y);
     else if(e.type==='smoke'){
@@ -627,11 +635,16 @@ function monster(m){
     ellipse(x,cy,w*.46,w*.5,'#69dcff66','#ddffff',1.3);
     spark(x-w*.29,cy-10,6,'#f5ffff');
   }
-  if(m.hp<m.max||m.type===5){
-    const bw=Math.max(26,w*.74),by=cy-w*.48-6;
+  if(m.hp<m.max||m.type===5)healthQueue.push({m,w,x,cy});
+}
+const healthQueue=[];
+function fieldVitals(){
+  healthQueue.sort((a,b)=>b.m.hp/b.m.max-a.m.hp/a.m.max);
+  for(const {m,w,x,cy} of healthQueue){
+    const bw=Math.max(26,w*.74),by=Math.max(fieldTop+2,cy-w*.48-6);
     rect(x-bw/2-1,by-1,bw+2,6,2,'#281622');
     const hp=Math.max(0,m.hp/m.max);
-    if(hp>.005)rect(x-bw/2,by,bw*hp,4,1,hp>.5?'#7cee3b':hp>.22?'#ffc522':'#ff4832');
+    if(hp>0)rect(x-bw/2,by,Math.max(1.8,bw*hp),4,1,hp>.5?'#7cee3b':hp>.22?'#ffc522':'#ff4832');
   }
 }
 function projectile(b){
@@ -689,7 +702,7 @@ function field(){
     if(idx!==-1&&!s.towers[idx])drawRange(...r.pads[idx],battle.stats(card).range,Towers[card].color);
   }
   drawEffects(true);
-  depthItems.length=0;
+  healthQueue.length=0;depthItems.length=0;
   for(let i=0;i<s.towers.length;i++){
     const t=s.towers[i];
     if(!t)pad(i);else depthItem(t.y,t,i);
@@ -712,6 +725,7 @@ function field(){
     ctx.globalAlpha=Math.max(flash,frost)*(prefs.calm?.13:.39);ctx.fillStyle=flash>0?'#fc391e':'#81edff';
     ctx.fillRect(0,fieldTop,W,ground);ctx.globalAlpha=1;
   }
+  fieldVitals();keepMeters();
   for(const m of s.monsters)if(m.type===5&&m.hp>0)threat(m);
   if(aim){
     ctx.fillStyle=aim==='hero'?'#004f3542':'#4c1b0f42';ctx.fillRect(0,fieldTop,W,ground);

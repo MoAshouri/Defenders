@@ -201,6 +201,9 @@ function roadSigns(){
     if(on)traceLane(battle.lanes[i],i,Math.min(1,elapsed/(focus?2.25:1.65)));
     if((!focus&&s.phase==='prep')||on)laneSymbol(i,Math.min(404,x+17),Math.max(fieldTop+15,y-14));
   });
+}
+function keepMeters(){
+  const s=state,r=battle.realm;
   if(r.chapter||r.keeps.length>1)r.keeps.forEach(([px,py],i)=>{
     const x=X(px),y=Math.min(dock-11,Y(py+83)),hp=s.castles[i];
     rect(x-34,y-8,68,16,8,'#0d162a','#ffd683',1.25);

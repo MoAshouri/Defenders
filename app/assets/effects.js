@@ -81,9 +81,33 @@ const Vfx=(()=>{
       else for(let j=0;j<3;j++)spark(d*(.66+j*.17),0,3+j*2,'#e1ffff');
     }
   }
+  function rune(k,x,y){
+    ctx.save();ctx.translate(x,y);
+    ellipse(0,0,7,7,'#111c33ed',Towers[k].color,1.25);
+    const stroke=p=>path(p,Towers[k].color,1.7);
+    if(k===2)for(let j=0;j<3;j++){stroke([[-5,0],[5,0]]);ctx.rotate(TAU/6)}
+    else if(k===12)stroke([[0,-5],[0,0],[4,2]]);
+    else if(k===15){ellipse(0,0,5,5,Towers[k].color);ellipse(2,-1,4,4,navy)}
+    else if(k===5)ellipse(0,1,3.2,4,Towers[k].color);
+    else if(k===7||k===8)spark(0,0,5,Towers[k].color);
+    else if(k===14)for(let j=0;j<3;j++){stroke([[0,0],[2,-4],[4,-3]]);ctx.rotate(TAU/3)}
+    else{
+      const points=({1:[[-4,4],[3,-4],[4,-2]],3:[[2,-5],[-3,0],[2,0],[-2,5]],
+        4:[[-3,3],[-4,0],[0,-5],[4,1],[2,4],[-3,3]],6:[[-4,4],[4,-4],[0,-4]],
+        9:[[-4,0],[0,-5],[4,0],[0,5],[-4,0]],10:[[-4,4],[0,-5],[4,4],[0,2],[-4,4]],
+        11:[[-4,3],[-3,-2],[0,-4],[3,-2],[4,3],[-4,3]],13:[[-5,3],[-3,-3],[0,2],[3,-4],[5,3]],
+        16:[[-5,-2],[4,-2],[4,0],[0,0],[0,5]],17:[[0,5],[0,-5],[4,0],[-4,0]]})[k];
+      if(points)stroke(points);
+    }
+    ctx.restore();
+  }
   function halo(e,t,x,y){
     const r=e.r*(prefs.calm?1:1-(1-t)**3),rx=X(r),ry=r*ground/1536;
     ellipse(x,y,rx,ry,e.color+'1e',e.color,1.8);
+    if(e.mix!==undefined){
+      const [a,b]=Fusions[e.mix],d=Math.max(12,rx*.82);
+      rune(a,x-d,y);rune(b,x+d,y);
+    }
     if(!detail()||prefs.calm)return;
     if(e.pulse){
       for(let j=1;j<=2;j++)ellipse(x,y,rx*(1-j*.19),ry*(1-j*.19),'#0000',e.color+'af',1.4);
