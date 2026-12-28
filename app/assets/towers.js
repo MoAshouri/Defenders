@@ -9,12 +9,12 @@ const Bastion=(()=>{
   function art(k,lv,x,base,span,b=0){
     if(b){
       const img=images[evolved[Math.floor(k/6)]];
-      ctx.drawImage(img,(b-1)*160,k%6*160,160,160,x-span/2,base-span,span,span);
+      Wardrobe.plate(img,[(b-1)*160,k%6*160,160,160],'e'+(3*k+b),x-span/2,base-span,span,span);
       return;
     }
     if(k>=12){
       const s=192;
-      ctx.drawImage(images.vanguard,(lv-1)*s,(k-12)*s,s,s,x-span/2,base-span,span,span);
+      Wardrobe.plate(images.vanguard,[(lv-1)*s,(k-12)*s,s,s],k*3+lv,x-span/2,base-span,span,span);
       return;
     }
     if(lv===1){
@@ -23,7 +23,7 @@ const Bastion=(()=>{
       sprite(id,x,base-h*.5,span,h);
     }else{
       const row=(lv-2)*3+(k>>2);
-      ctx.drawImage(images.forts,(k%4)*192,row*192,192,192,x-span*(lv===2?.55:.5),base-span,span*(lv===2?1.10:1),span);
+      Wardrobe.plate(images.forts,[(k%4)*192,row*192,192,192],k*3+lv,x-span*(lv===2?.55:.5),base-span,span*(lv===2?1.10:1),span);
     }
   }
   const evolved=['salvo','zenith','tempest'];
@@ -31,7 +31,6 @@ const Bastion=(()=>{
   function evolve(t){if(t&&!prefs.calm)assembly.set(t,time)}
   function paint(k,lv,b,x,y,w,kick=0,flip=false,clock=0){
     const costume=skinActive('ember_towers');
-    if(costume){ctx.save();ctx.filter='sepia(.85) saturate(2.8) hue-rotate(328deg)'}
     const col=b?accent[b]:Towers[k].color;
     const body=()=>art(k,lv,0,0,w,b);
     ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);
@@ -79,7 +78,11 @@ const Bastion=(()=>{
       ctx.restore();
     }
     ctx.restore();
-    if(costume){ctx.restore();skinSeal(x,y-w*.5,w,'#ffb55a')}
+    if(costume){
+      const a=w*.074,cy=y-w*.204;
+      ellipse(x,cy,a,a*1.22,'#802814','#ffc764',1.1);
+      path([[x-a*.61,cy],[x,cy-a*1.18],[x+a*.66,cy],[x,cy+a*.68]],'#ffde7e');
+    }
     if(b){
       insignia(x+w*.28,y-w*.16,b,w/111);
       if(kick>0){

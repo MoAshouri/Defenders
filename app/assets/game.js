@@ -175,6 +175,7 @@ function sprite(id,x,y,w,h=w,flip=false,pose=null){
     box=[cols[r][c],rows[r],cols[r][c+1]-cols[r][c],rows[r+1]-rows[r]];
   }
   const [sx,sy,sw,sh]=box,k=Math.min(w/sw,h/sh),dw=sw*k,dh=sh*k;
+  if((id<5||id>=12&&id<19)&&skinActive('ember_towers'))return Wardrobe.plate(source,box,'base'+id,x-dw/2,y-dh/2,dw,dh);
   if(pose&&Motion.types.has(id))return Motion.draw(id,source,box,x,y,dw,dh,flip,pose);
   if(flip){ctx.save();ctx.translate(x,y);ctx.scale(-1,1);ctx.drawImage(source,sx,sy,sw,sh,-dw/2,-dh/2,dw,dh);ctx.restore()}
   else ctx.drawImage(source,sx,sy,sw,sh,x-dw/2,y-dh/2,dw,dh);
@@ -1268,7 +1269,7 @@ const FrameArt=(()=>{
   function splash(){
     const y=H*.49;
     ctx.fillStyle=navy;ctx.fillRect(0,0,W,H);
-    profileBadge(210,y-34,44);
+    ctx.drawImage(images.crest,166,y-78,88,88);
     filigree(210,y+25,118);
     label(failed?tr('برای تلاش دوباره لمس کن','Tap to retry'):tr('در حال آماده‌سازی…','Loading…'),210,y+57,17,gold,346);
   }

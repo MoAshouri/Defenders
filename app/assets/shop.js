@@ -3,9 +3,9 @@ const products=[
   ['founders_banner',['نشان بنیان‌گذار','Founders’ standard'],['پرچم طلایی و نشان ویژهٔ فرمانده','Golden banner and commander crest'],'#ffcd6c'],
   ['aurora_heroes',['شفق قطبی','Aurora guard'],['ظاهر فیروزه‌ای برای هشت قهرمان','Turquoise regalia for all eight heroes'],'#71ffec'],
   ['ember_towers',['آتش سلطنتی','Royal embers'],['ظاهر مسی و نشان شعله برای برج‌ها','Copper plating and fire sigils for towers'],'#ff9d62'],
-  ['royal_court',['دربار زرین','Royal court'],['بال‌های طلایی و نشان سلطنتی برای بناهای شهر','Golden wings and royal crests for town buildings'],'#ffdd88']
+  ['royal_court',['دربار زرین','Royal court'],['قلعهٔ تاج‌دار، برجک‌ها و نشان دربار','Crowned citadel, turrets and royal crests'],'#ffdd88']
 ];
-const market={owned:[],prices:{},status:'direct',vendor:'',index:0,original:false,preview:''};
+const market={owned:[],prices:{},status:'direct',vendor:'',index:0,original:false,preview:'',pick:0,tier:0,actual:false};
 window.marketUpdate=(vendor,status,owned,prices)=>{
   const known=new Set([...products.map(row=>row[0]),...Seasons.products]);
   market.vendor=vendor;
@@ -31,6 +31,42 @@ function requestPurchase(id){
 function skinActive(sku){
   return market.preview?market.preview===sku:market.owned.includes(sku)&&prefs.skins?.[sku];
 }
+// Mask only dyed cloth or lower stonework. A bounded cache keeps each draw off the readback path.
+const Wardrobe=(()=>{
+  const cache=new Map();
+  function material(img,box,key,cloth){
+    const label=(cloth?'cloth':'plate')+key;
+    if(cache.has(label))return cache.get(label);
+    const c=document.createElement('canvas');
+    const scale=Math.min(1,(cloth?320:192)/Math.max(box[2],box[3]));
+    const w=c.width=Math.round(box[2]*scale),h=c.height=Math.round(box[3]*scale);
+    const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,...box,0,0,w,h);
+    const pixels=g.getImageData(0,0,w,h),p=pixels.data;
+    for(let j=0;j<p.length;j+=4){
+      if(p[j+3]<120)continue;
+      const r=p[j],g=p[j+1],b=p[j+2],hi=Math.max(r,g,b),lo=Math.min(r,g,b);
+      const y=Math.floor(j/4/w)/h,x=(j/4%w)/w;
+      if(cloth){
+        if(y<.43||y>.91||x>.76||hi<32||hi-lo<15)continue;
+        if(r>g&&g>b&&r-g<104&&g-b>16||r>179&&g>102&&b>58)continue;
+        const stitch=y>.69&&Math.abs(Math.cos(x*15)*.024+.804-y)<.008;
+        p[j]=stitch?234:hi*.23;p[j+1]=stitch?242:hi*1.22;p[j+2]=stitch?172:hi*1.18;
+      }else{
+        if(y<.53||hi<30||hi-lo>72||b>r+58||g>r+39)continue;
+        const edge=Math.abs(y-.757-.036*Math.cos(x*TAU))<.014;
+        p[j]=edge?255:hi*1.5;p[j+1]=edge?185:hi*.77;p[j+2]=edge?62:hi*.4;
+      }
+    }
+    g.putImageData(pixels,0,0);
+    if(cache.size>=28)cache.delete(cache.keys().next().value);
+    cache.set(label,c);return c;
+  }
+  function plate(img,box,key,x,y,w,h){
+    if(!skinActive('ember_towers'))ctx.drawImage(img,...box,x,y,w,h);
+    else ctx.drawImage(material(img,box,key,false),x,y,w,h);
+  }
+  return {material,plate};
+})();
 function skinSeal(x,y,w,color){
   ctx.save();ctx.translate(x,y);ctx.scale(w/100,w/100);
   for(const d of [-1,1]){
@@ -51,10 +87,10 @@ function standard(x,y,s){
 function shopView(){
   sceneBase(tr('بازار سلطنتی','ROYAL STORE'),()=>page='home');
   const [id,title,info,col]=products[market.index],owned=market.owned.includes(id),worn=skinActive(id);
-  const bottom=H-204,cy=(bottom+142)/2,span=Math.min(176,(bottom-212)*.74);
+  const bottom=H-204;
   products.forEach(([sku,title],i)=>{
     const x=12+i*100;
-    button('sku'+i,x,91,95,62,'',()=>{market.index=i;market.original=false},i===market.index?'purple':'dark',13);
+    button('sku'+i,x,91,95,62,'',()=>{market.index=i;market.original=false;market.pick=i===1?prefs.active:0;market.tier=0;market.actual=false},i===market.index?'purple':'dark',13);
     const cx=x+47;
     if(i===0)standard(cx,108,26);
     if(i===1)heroShield(cx,108,27);
@@ -65,20 +101,42 @@ function shopView(){
   });
   panel(16,161,388,bottom-149);
   label(name(title),210,198,24,col,331);
-  glow(210,cy,span*1.1,col+'78');
-  for(let i=0;i<16;i++){
-    const a=TAU*i/16+(prefs.calm?0:time*.2);
-    spark(210+Math.cos(a)*span*.75,cy+Math.sin(a)*span*.47,2+i%4,col);
+  const count=[1,8,18,10][market.index],pick=market.pick%count;
+  const tier=market.index===1?(market.tier%2?20:1):market.index===2?3-market.tier%3:1;
+  const obj=[null,Heroes.roster[pick]?.[0],Towers[pick]?.name,Kingdom.names[pick]][market.index];
+  const mid=(bottom+150)/2,sz=market.actual?[88,55,[0,50,57,62][tier],100][market.index]:Math.min(131,Math.max(64,bottom-385));
+  const side=market.original?0:1;
+  for(let a=0;a<2;a++){
+    const x=130+160*a;
+    rect(x-75,mid-sz*.5-8,150,sz+36,13,'#071c36',a===side?col:'#456487',a===side?2:1);
+    glow(x,mid,sz*.65,'#5fa1ca67');
+    try{
+      market.preview=a?id:'default';
+      if(!market.index){
+        const w=Math.min(sz,97);ctx.drawImage(images.gates,0,256,256,256,x-w/2,mid-w/2,w,w);
+        if(a)standard(x+w*.34,mid-w*.29,w*.37);
+      }else if(market.index===1)heroArt(pick,x,mid,sz,tier);
+      else if(market.index===2)Bastion.preview(pick,tier,0,x,mid,sz);
+      else City.building(pick,x,mid+sz*.08,sz,Math.max(1,prefs.kingdom.levels[pick]));
+    }finally{market.preview=''}
+    label(a?tr('پوسته','Skin'):tr('اصلی','Original'),x,mid+sz/2+13,14,a===side?col:white,118);
+    hit('inspect'+a,x-75,mid-sz*.5-8,150,sz+36,()=>market.original=!a);
   }
-  try{
-  market.preview=market.original?'default':id;
-  if(!market.index){profileBadge(210,cy,span*.36);if(!market.original)standard(210+span*.32,cy+span*.14,span*.63)}
-  if(market.index===1)heroArt(prefs.active,210,cy,span);
-  if(market.index===2)Bastion.preview(1,3,0,210,cy,span*.94);
-  if(market.index===3)City.building(0,210,cy+span*.07,span,prefs.kingdom.levels[0]);
-  }finally{market.preview=''}
-  label(name(info),210,bottom-45,16,white,341);
-  label(tr('دائمی   •   فقط ظاهری','Permanent   •   Cosmetic only'),210,bottom-16,14,aqua,340);
+  if(count>1)for(const d of [-1,1]){
+    const x=d<0?18:360;
+    button('model'+d,x,mid-24,42,48,d<0?'‹':'›',()=>market.pick=(pick+count+d)%count,'blue',23);
+  }
+  const nameLine=obj?name(obj)+'  ·  '+num(pick+1)+' / '+num(count):tr('روی دژ میدان','On the battlefield keep');
+  label(nameLine,210,222,15,white,330);
+  if(market.index===1||market.index===2){
+    const x=38,y=bottom-85;
+    button('tier',x,y,165,37,tr('تغییر سطح  ','Change level  ')+num(tier),()=>market.tier++,'dark',14);
+  }
+  const more=market.index===1||market.index===2;
+  button('fieldSize',more?217:113,bottom-85,more?165:194,37,market.actual?tr('نمای بزرگ','Enlarge'):tr('اندازهٔ واقعی','Actual size'),
+    ()=>market.actual=!market.actual,'blue',14);
+  label(name(info),210,bottom-27,14,white,341);
+  label(owned?(worn?tr('فعال','Equipped'):tr('خریداری شده','Owned')):tr('پیش‌نمایش','Preview'),210,bottom-6,12,aqua,300);
   const buy=!!window.DefendersMarket&&market.status==='ready'&&!!market.prices[id];
   const text=owned?(worn?tr('بازگردانی ظاهر اصلی','Use original'):tr('فعال کردن','Equip')):
     buy?tr('خرید   ','Buy   ')+market.prices[id]:market.original?tr('نمایش پوسته','Preview skin'):tr('مقایسه با ظاهر اصلی','Compare with original');

@@ -132,7 +132,7 @@ const Motion=(()=>{
   function assemble(id,img,box,span){
     const hero=id>=60&&id<76,parts=joints.get(id);
     const n=hero&&span*pixel>192?Math.min(352,Math.ceil(Math.max(...box.slice(2))/16)*16):hero||id>=121?192:128;
-    const key=id*512+n;
+    const key=id*512+n+(hero&&img!==images.heroes?100000:0);
     if(cache.has(key))return cache.get(key);
     const c=document.createElement('canvas');c.width=n;c.height=(parts.length+1)*n;
     const g=c.getContext('2d');g.scale(n/100,n/100);
