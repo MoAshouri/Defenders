@@ -3,40 +3,14 @@
 // Both the preview and the live field use this same composition.
 const Bastion=(()=>{
   const accent=['','#c086ff','#ffb834','#65ecff'];
-  const head=[.49,.62,.71,.76,.73,.68,.59,.72,.72,.71,.68,.50,.69,.69,.69,.69,.69,.69];
+  const head=[.49,.62,.71,.76,.73,.68,.59,.72,.72,.71,.68,.50,.625,.697,.651,.687,.705,.622];
   const muzzle=[.34,.23,0,0,0,0,.4,0,0,0,.27,0,0,0,0,0,0,0];
   const size=lv=>[0,50,57,62][lv];
   function art(k,lv,x,base,span){
     if(k>=12){
-      // Reuse the masonry from the illustrated atlas under a dedicated weapon.
-      const baseId=[7,5,3,8,1,9][k-12],c=Towers[k].color;
-      ctx.save();ctx.translate(x,base);ctx.scale(span/100,span/100);
-      art(baseId,lv,0,0,85);
-      if(lv>=2)for(const d of [-1,1]){
-        path([[d*29,-5],[d*47,-22],[d*40,-49],[d*31,-33]],'#251d37');
-        path([[d*33,-10],[d*44,-24],[d*40,-41],[d*36,-27]],c);
-      }
-      ctx.translate(0,-68);
-      ellipse(0,0,26,26,'#101433','#3b2137',6);ellipse(0,0,25,25,'',c,3);
-      if(k===12){
-        for(let i=0;i<12;i++){ctx.rotate(TAU/12);path([[0,-19],[0,-22]],gold,2)}
-        path([[0,-16],[0,0],[10,5]],white,4);
-      }else if(k===13){
-        for(let i=0;i<6;i++){ctx.rotate(TAU/6);path([[-5,1],[-7,-18],[0,-34],[5,-15],[4,1]],c)}
-        ellipse(0,0,9,9,'#c42846',gold,3);
-      }else if(k===14){
-        for(let i=0;i<3;i++){ctx.rotate(TAU/3);path([[0,0],[0,-23],[13,-32],[8,-17],[13,-9]],c)}
-        spark(0,0,8,white);
-      }else if(k===15){
-        ellipse(-2,0,19,19,c);ellipse(5,-5,16,16,'#161438');spark(8,-4,8,white);
-      }else if(k===16){
-        path([[-18,13],[-7,-14],[1,-5],[9,-18],[20,13]],c);
-        path([[-4,14],[4,3],[-2,-3],[7,-13]],'#762e12',4);
-      }else{
-        path([[0,-22],[16,0],[0,22],[-16,0],[0,-22]],c,5);spark(0,0,10,white);
-      }
-      if(lv===3)for(const d of [-1,1])spark(28*d,3,8,gold);
-      ctx.restore();return;
+      const s=192;
+      ctx.drawImage(images.vanguard,(lv-1)*s,(k-12)*s,s,s,x-span/2,base-span,span,span);
+      return;
     }
     if(lv===1){
       const id=towerIcon(k);
@@ -93,6 +67,23 @@ const Bastion=(()=>{
       art(k,lv,0,0,w);ctx.restore();
     }else art(k,lv,0,0,w);
     const cy=-head[k]*w,dx=muzzle[k]*w;
+    if(clock&&k>=12){
+      ctx.save();ctx.translate(0,cy);ctx.scale(w/62,w/62);
+      const t=clock*(k===14?2.7:1.4),q=Math.sin(t);
+      if(k===12){
+        ctx.rotate(t);path([[0,3],[0,-7]],'#402217',1.9);ellipse(0,0,1.7,1.7,gold);
+      }else if(k===14||k===15){
+        ctx.rotate(t);for(let i=0;i<(k===14?3:1);i++){
+          ctx.rotate(TAU/3);ctx.beginPath();ctx.arc(0,0,k===14?13:10,0,.78);
+          ctx.lineWidth=1.35;ctx.strokeStyle=k===14?'#b5fff3':'#ffdbff';ctx.stroke();
+        }
+      }else if(k===16&&kick>.08){
+        for(let side of [-1,1])path([[side*6,7],[side*15,18],[side*11,19],[side*21,28]],'#ffdd83',1.4);
+      }else if(k===13||k===17){
+        for(let side of [-1,1])spark(side*(12+q*3),4+side*5*q,2.2,k===13?'#deff7a':'#a4ffff');
+      }
+      ctx.restore();
+    }
     if(kick>0||clock&&k>=2&&k!==6&&k!==10&&k!==11){
       ctx.save();ctx.globalAlpha=.7;
       glow(dx,cy,9+4*Math.sin(clock*3)**2+kick*9,col+'a9');
