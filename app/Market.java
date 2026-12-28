@@ -78,10 +78,12 @@ final class Market {
         }catch(Exception invalid){return new JSONArray();}
         return items;
     }
-    private void publish(String status,JSONObject prices){
+    private void publish(String status,JSONObject prices){publish(status,prices,null);}
+    private void publish(String status,JSONObject prices,JSONObject amounts){
         if(closed)return;
         view.evaluateJavascript("window.marketUpdate&&window.marketUpdate("+JSONObject.quote(vendor)+","+
-            JSONObject.quote(status)+","+owned()+","+(prices==null?"null":prices.toString().replace("<","\\u003c"))+")",null);
+            JSONObject.quote(status)+","+owned()+","+(prices==null?"null":prices.toString().replace("<","\\u003c"))+","+
+            (amounts==null?"null":amounts.toString().replace("<","\\u003c"))+")",null);
     }
     private void reset(){
         if(bound){activity.unbindService(link);bound=false;}
@@ -141,19 +143,25 @@ final class Market {
                     token=b.getString("INAPP_CONTINUATION_TOKEN");
                     if(!seen.add(token)||seen.size()>100)throw new IOException();
                 }while(token!=null&&!token.isEmpty());
-                JSONObject prices=new JSONObject();
+                JSONObject prices=new JSONObject(),amounts=new JSONObject();
                 try{
                     Bundle req=new Bundle();req.putStringArrayList("ITEM_ID_LIST",new ArrayList<>(Arrays.asList(ITEMS)));
                     Bundle b=api.getSkuDetails(3,app,"inapp",req);check(b);
                     for(String item:b.getStringArrayList("DETAILS_LIST")){
                         JSONObject p=new JSONObject(item);
-                        if(valid(p.getString("productId")))prices.put(p.getString("productId"),p.getString("price"));
+                        String product=p.optString("productId"),label=p.optString("price","").trim();
+                        if(!valid(product)||label.isEmpty()||"null".equals(label))continue;
+                        prices.put(product,label);
+                        long micros=p.optLong("price_amount_micros",0);
+                        String currency=p.optString("price_currency_code","");
+                        if(micros>0&&currency.matches("[A-Z]{3}"))
+                            amounts.put(product,new JSONArray().put(currency).put(micros));
                     }
                 }catch(Exception ignored){} // Restore is independent of product availability.
                 ui.post(()->{
                     if(closed||id!=ticket)return;
                     cache.edit().putString("receipts",receipts.toString()).apply();
-                    busy=false;publish("ready",prices);
+                    busy=false;publish("ready",prices,amounts);
                 });
             }catch(Exception ex){ui.post(()->{if(id==ticket)fail();});}
         });

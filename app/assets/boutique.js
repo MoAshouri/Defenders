@@ -225,6 +225,11 @@ const Emporium=(()=>{
     ctx.strokeStyle=active?'#ffb8cf':'#d5dcf1';ctx.lineWidth=1.6;ctx.stroke();ctx.restore();
     hit(key,x-19,y-19,38,38,()=>{prefs.starsList??={};prefs.starsList[k.id]=!active;write('options',prefs)});
   }
+  function restore(){
+    if(market.status==='loading')return;
+    market.restoring=true;
+    try{window.DefendersMarket.restore()}catch{market.restoring=false;inform(tr('اتصال برقرار نشد','Store unavailable'))}
+  }
   function wallet(){
     rect(318,16,88,33,16,'#090e28','#907bb695');icon(9,332,32,31);
     text(num(prefs.profile.dust),375,33,16,'#f6d7ff',50,800);
@@ -325,7 +330,7 @@ const Emporium=(()=>{
     if(pages>1){
       for(const d of [-1,1])button('turn'+d,d<0?13:354,H-54,53,39,d<0?'‹':'›',()=>turn(d),'dark');
       text(num(sheet+1)+' / '+num(pages),210,H-32,16,gold,160);
-    }else if(window.DefendersMarket)cta('restore',18,H-54,384,41,market.status==='loading'?tr('اتصال…','Connecting…'):tr('بازیابی خریدها','Restore purchases'),()=>window.DefendersMarket.restore());
+    }else if(window.DefendersMarket)cta('restore',18,H-54,384,41,market.status==='loading'?tr('اتصال…','Connecting…'):tr('بازیابی خریدها','Restore purchases'),restore);
     else text(tab===1?tr('با تکه‌های بازی خرید کن؛ بدون پرداخت پول','Spend earned shards. No real payment.'):tr('نسخهٔ مستقیم  ·  خرید با تکه‌های بازی فعال است','Direct edition  ·  Shard purchases are available'),210,H-31,14,'#bdc8e6');
   }
   function compare(k,y,h){
@@ -418,6 +423,7 @@ const Emporium=(()=>{
     if(market.index<4)compare(k,171,H-360);else contents(k,171,H-360);
     const status=got?tr('در کلکسیون تو','In your collection'):local?
       (q.total>q.cost?tr('۲۵٪ تخفیف  ·  صرفه‌جویی ','25% off  ·  Save ')+num(q.total-q.cost)+tr(' تکه',' shards'):tr('خرید با تکه‌های به‌دست‌آمده در بازی','Purchase with earned shards')):
+      savings(k.id)?num(savings(k.id))+tr('٪ ارزان‌تر از خرید جداگانه','% less than buying separately'):
       covered?tr('بخشی از این بسته را داری؛ خرید تکراری بسته است','Already own part of this pack. Duplicate sale blocked.'):
       k.level?tr('از مسیر فصل بگیر','Claim on the season track'):paid?tr('خرید دائمی از فروشگاه','One-time store purchase'):
       tr('پرداخت پولی در دسترس نیست','Real-money purchases unavailable');
@@ -433,13 +439,15 @@ const Emporium=(()=>{
       if(toggle){if(C.equip(k))Sound.play('build')}
       else if(local){if(enough)prompt={cost:q.cost};else inform(tr('برای تکهٔ بیشتر بازی کن یا صندوق باز کن','Play or open a chest for more shards'))}
       else if(paid)prompt={price:market.prices[k.id]};
+      else if(returnPass)back();
       else if(pass||k.level)goPass(k.pass??k.s);
       else if(market.index<4)market.original=!market.original;
       else back();
     },toggle?'sea':paid||local&&enough?'sun':'ink',18);
-    if(window.DefendersMarket&&k.paid)cta('restore',19,H-71,182,44,tr('بازیابی خریدها','Restore'),()=>window.DefendersMarket.restore(),'ink',14);
+    if(window.DefendersMarket&&k.paid)cta('restore',19,H-71,182,44,tr('بازیابی خریدها','Restore'),restore,'ink',14);
     const x=window.DefendersMarket&&k.paid?211:19;
-    cta('seePass',x,H-71,401-x,44,tr('بتل‌پس فصل','Battle pass'),()=>goPass(k.pass??k.s),'plum',16);
+    if(pass||k.level)cta('seePass',x,H-71,401-x,44,tr('بازار سلطنتی','Royal market'),open,'plum',16);
+    else cta('seePass',x,H-71,401-x,44,tr('بتل‌پس فصل','Battle pass'),()=>goPass(k.pass??k.s),'plum',16);
     if(prompt)confirmation(k);
   }
   return {open,back,turn,inspect,art,view:()=>item?detailView(item):grid()};

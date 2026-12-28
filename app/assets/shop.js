@@ -16,14 +16,28 @@ function canOrder(sku){
     !bundles()[sku]?.some(k=>market.owned.includes(k));
 }
 const market={owned:[],prices:{},status:'direct',vendor:'',index:0,original:false,preview:'',pick:0,tier:0,actual:false};
-window.marketUpdate=(vendor,status,owned,prices)=>{
+function savings(id){
+  if(!canOrder(id)||!bundles()[id])return 0;
+  const ids=[id,...bundles()[id]],units=market.amounts||{};
+  if(!ids.every(k=>canOrder(k)&&Array.isArray(units[k])&&/^[A-Z]{3}$/.test(units[k][0])&&
+    units[k][0]===units[id][0]&&Number.isSafeInteger(units[k][1])&&units[k][1]>0))return 0;
+  const sum=ids.slice(1).reduce((v,k)=>v+units[k][1],0);
+  return Number.isSafeInteger(sum)?Math.max(0,Math.floor((sum-units[id][1])*100/sum)):0;
+}
+window.marketUpdate=(vendor,status,owned,prices,amounts)=>{
   const known=new Set([...products.map(row=>row[0]),...Seasons.products]);
   market.vendor=vendor;
   market.status=['ready','loading','unavailable'].includes(status)?status:'unavailable';
   const sets=bundles();
   const receipts=Array.isArray(owned)?owned.filter(id=>known.has(id)):[];
   market.owned=[...new Set(receipts.concat(...receipts.map(k=>sets[k]||[])))];
+  market.amounts=market.status==='ready'?amounts:null;
   market.prices=market.status==='ready'&&prices?prices:{};
+  if(market.restoring&&market.status!=='loading'){
+    market.restoring=false;
+    inform(market.status!=='ready'?tr('اتصال برقرار نشد','Store unavailable'):receipts.length?
+      tr('خریدهای بازیابی‌شده  ','Restored orders  ')+num(new Set(receipts).size):tr('خرید قبلی پیدا نشد','No previous purchases'),2.5);
+  }
   if(market.pending&&market.status!=='loading'){
     const sku=market.pending;
     market.pending='';

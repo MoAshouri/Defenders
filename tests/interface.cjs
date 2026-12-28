@@ -89,3 +89,52 @@ for(const store of ['bazaar','myket']){
  assert(r('Seasons.select(prefs,2);window.marketUpdate(supplier,"ready",[sku],prices);!Seasons.claim(prefs,1,true,market.owned)'));
 }
 console.log('Mock Bazaar and Myket callbacks only: cancel, offline, restore and season isolation');
+
+for(const supplier of ['bazaar','myket']){
+  const db={},run=boot(db);
+  run(`let orders=[],items=products.concat(Seasons.products.map(x=>[x])).map(x=>x[0]);
+    window.DefendersMarket={purchase:id=>orders.push(id)};
+    const vendor='${supplier}',prices={},amounts={};
+    for(const id of items){prices[id]='1 IRR';amounts[id]=['IRR',1000000]}
+    amounts.royal_bundle=['IRR',3000000];prices.royal_bundle='3 IRR';
+    window.marketUpdate(vendor,'ready',[],prices,amounts)`);
+  assert(run('savings("royal_bundle")===25'));
+  assert(run('amounts.aurora_heroes[0]="EUR";!savings("royal_bundle")'));
+  assert(run('delete amounts.aurora_heroes;!savings("royal_bundle")'));
+  assert(run('window.marketUpdate(vendor,"ready",["aurora_heroes"],prices);!canOrder("royal_bundle")'));
+  assert(run('window.marketUpdate(vendor,"ready",["pass_sun"],prices);!canOrder("season_bundle")'));
+  assert(run('window.marketUpdate(vendor,"ready",["season_bundle","royal_bundle","supporter_pack"],prices);market.owned.length===11&&items.every(k=>!requestPurchase(k))'));
+  assert(run('Collection.equip(Collection.by.royal_bundle)&&products.slice(0,4).every(([id])=>skinActive(id))'));
+  assert(run('Collection.equip(Collection.by.supporter_pack)&&Collection.active("frame").id==="supporter_pack"'));
+  for(let s=0;s<4;s++){
+    run(`Seasons.select(prefs,${s});Seasons.progress(prefs,'waves',294)`);
+    assert(run('SeasonPass.pending().length===100&&SeasonPass.grant(SeasonPass.pending(),true)'));
+    assert(run('!SeasonPass.pending().length&&!SeasonPass.grant([[2,false]],false)'));
+    assert(run('Collection.items.filter(k=>k.level&&k.s===prefs.command.active&&Collection.owned(k)).length===6'));
+  }
+  assert(run('prefs.profile.dust===16+4*(340+660)&&prefs.profile.boxes===121'));
+  assert(run('window.marketUpdate(vendor,"ready",[],prices);!Collection.active("frame")&&!skinActive("aurora_heroes")'));
+  assert(run('Collection.items.filter(k=>k.level&&Collection.owned(k)).length===12'));
+  assert(run('window.marketUpdate(vendor,"ready",["season_bundle"],prices);!SeasonPass.pending().length&&Collection.items.filter(k=>k.level&&Collection.owned(k)).length===24'));
+}
+console.log('Two store mocks, partial bundles, currency checks, 400 unique pass claims and restored collectibles passed');
+
+{
+  const db={},r=boot(db);
+  r('const f=Collection.by.spring_face,b=Collection.by.star_set;const buy=Collection.exchange');
+  assert(r('!buy(b,180)&&!buy(f,0)&&!buy(Collection.by.pass_yule,1)&&prefs.profile.dust===16'));
+  assert(r('buy(f,16)&&!buy(f,16)&&Collection.equip(f)&&!prefs.profile.dust'));
+  assert(r('Collection.quote(b).cost===168&&Collection.quote(b).missing.length===4'));
+  assert(r('prefs.profile.dust=220;!buy(b,180)&&buy(b,168)&&!buy(b,168)&&Collection.equip(b)&&prefs.profile.dust===52'));
+  const u=boot(db);
+  assert(u('Collection.active("frame").id==="sun_frame"&&Collection.active("theme").id==="night_home"&&Collection.active("avatar").id==="spring_face"'));
+  assert(u('Collection.equip(Collection.by.star_set)&&!Collection.active("aura")&&!Collection.active("theme")'));
+  const q=boot({},'snapshot');
+  assert(q('!Collection.exchange(Collection.by.spring_face,16)&&prefs.profile.dust===16&&!Collection.owned(Collection.by.spring_face)'));
+  assert(q('!SeasonPass.grant([[1,false]],false)&&prefs.profile.dust===16&&SeasonPass.pending().length===1'));
+  assert(q('!SeasonPass.grant([[1,false],[1,false]],true)&&prefs.profile.dust===16&&!prefs.command.seasons[prefs.command.active].free[1]'));
+  const mirror={},m=boot(mirror,'snapshot.bak');
+  assert(m('Collection.exchange(Collection.by.spring_face,16)&&prefs.profile.dust===0'));
+  assert(boot(mirror)('Collection.owned(Collection.by.spring_face)&&prefs.profile.dust===0'));
+}
+console.log('Shard checkout, remaining-set price, persistence, replay, quota rollback and mirror recovery passed');

@@ -18,6 +18,7 @@ const Court=(()=>{
   }
   function open(key='main',source=null){
     origin=key==='story'&&Number.isInteger(source)?source:null;
+    if(source==='shopDetail'&&section==='landmarks')key='landmarks';
     if(source!=='shopDetail'){
       fromPass=source==='child';
       if(!fromPass)fromShop=source==='shop';
