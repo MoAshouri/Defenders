@@ -44,13 +44,17 @@ const Collection=(()=>{
     const missing=list.filter(v=>!owned(v)),total=missing.reduce((n,x)=>n+x.cost,0);
     return {missing,total,cost:k.id==='star_set'?total*3/4:total};
   }
+  function commit(){
+    const rev=Checkpoint.revision;
+    return write('options',prefs)||Checkpoint.revision>rev;
+  }
   function exchange(k,confirmed){
     const {missing,cost}=quote(k),p=prefs.profile,j=prefs.jewels;
     if(!cost||cost!==confirmed||!Number.isFinite(p.dust)||p.dust<cost)return false;
     const before=p.dust;
     prefs.jewels={...j};for(const x of missing)prefs.jewels[x.id]=true;
     p.dust-=cost;
-    if(write('options',prefs))return true;
+    if(commit())return true;
     prefs.jewels=j;p.dust=before;return false;
   }
   function active(slot){
@@ -70,10 +74,10 @@ const Collection=(()=>{
       if(x.slot!=='frame'&&x.paid)prefs.skins[x.id]=on;
       else prefs.regalia[x.slot]=on?x.id:null;
     }
-    if(write('options',prefs))return true;
+    if(commit())return true;
     prefs.regalia=old;prefs.skins=skins;return false;
   }
-  return {items,by,owned,worn,equip,exchange,quote,active,landmark,parts};
+  return {commit,items,by,owned,worn,equip,exchange,quote,active,landmark,parts};
 })();
 
 // Shared art direction. The same drawing routines power previews and live outfits.

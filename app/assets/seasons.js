@@ -29,6 +29,13 @@ const Seasons=(()=>{
   function gift(level,premium){
     return level%5===0?['boxes',premium?2:1]:['dust',(premium?12:4)+Math.floor(level/5)];
   }
+  // Retain the legacy chest/shard base. Extra rewards are deterministic.
+  function extra(index,level,premium){
+    if(level%5===2)return {xp:premium?20:10};
+    if(level%5!==3)return null;
+    const step=Math.floor(level/5);
+    return {set:[4,1,0,5][index],item:(step+index+(premium?3:0))%6,grade:step>=7?2:1};
+  }
   function claim(p,level,premium=false,owned=[]){
     const c=p.command,a=c.seasons[c.active];
     if(!Number.isInteger(level)||level<1||level>tier(a))return false;
@@ -36,6 +43,12 @@ const Seasons=(()=>{
     const claimed=premium?a.special:a.free;
     if(claimed[level])return false;
     const [kind,n]=gift(level,premium);
+    const add=extra(c.active,level,premium);
+    if(add?.xp)p.profile.xp+=add.xp;
+    if(add?.set!=null){
+      const stock=add.set?p.profile.collections[add.set-1]:p.profile.gear;
+      stock[add.item][add.grade]++;
+    }
     p.profile[kind]+=n;claimed[level]=true;return true;
   }
   const missions=[
@@ -87,6 +100,6 @@ const Seasons=(()=>{
     a.story=Math.max(a.story||0,t.part+1);a.claims[key]=true;
     a.xp=Math.min(2940,a.xp+(t.legendary?120:60));p.profile.boxes++;return true;
   }
-  return {chapter,complete,tales,select,missions,eventGift,wear,products,catalog,current,tier,init,progress,gift,claim};
+  return {extra,chapter,complete,tales,select,missions,eventGift,wear,products,catalog,current,tier,init,progress,gift,claim};
 })();
 if(typeof module!=='undefined')module.exports=Seasons;
