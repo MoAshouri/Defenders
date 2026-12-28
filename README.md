@@ -5,7 +5,7 @@
   <img alt="Shattered Crown" src="docs/crown.jpg" width="182">
 </div>
 
-# Defenders 3.3.28 • Seasons
+# Defenders 3.3.29 • Seasons
 
 Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,249 waves
 
@@ -67,6 +67,7 @@ Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,2
 | 3.3.26 | Render 54 distinct branch weapons with fitted muzzles and a one-time assembly animation |
 | 3.3.27 | Give the forty frontier enemies their own silhouettes and movement rigs |
 | 3.3.28 | Paint nine boss encounters and reveal skill targets before impact even at fourfold speed |
+| 3.3.29 | Preserve facing and feet across both hero costumes and originate casts at their weapons |
 
 ## Playing the first update
 
@@ -202,7 +203,7 @@ Keep full health at every keep for three stars or at least 60% for two. Sand Tom
 
 ## Android
 
-Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.3.28 has version code 358. Install over the signed 3.1.9 build to preserve progress. If Android reports a certificate conflict, keep your existing installation and check the certificate before proceeding. Store updates must use the same release certificate and a higher version code.
+Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.3.29 has version code 359. Install over the signed 3.1.9 build to preserve progress. If Android reports a certificate conflict, keep your existing installation and check the certificate before proceeding. Store updates must use the same release certificate and a higher version code.
 
 SHA-256 of the public certificate
 

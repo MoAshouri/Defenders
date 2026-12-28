@@ -54,8 +54,10 @@ const Vfx=(()=>{
     }
   }
   function hero(e,t,x,y){
-    const k=e.id,c=e.color,dx=X(e.tx)-x,dy=Y(e.ty)-y+11,d=Math.hypot(dx,dy);
-    ctx.translate(x,y-24);ctx.rotate(Math.atan2(dy,dx));
+    const k=e.id,c=e.color,dir=e.tx<x?-1:1;
+    const ax=x+dir*[20,0,14,18,14,24,0,19][k],ay=y+[-24,-24,-41,-42,-40,-27,-24,-35][k];
+    const dx=X(e.tx)-ax,dy=Y(e.ty)-13-ay,d=Math.hypot(dx,dy);
+    ctx.translate(ax,ay);ctx.rotate(Math.atan2(dy,dx));
     if(k===1||k===6){
       ctx.translate(d,0);ctx.rotate(k===1?-.7:.5);
       ctx.beginPath();ctx.moveTo(-20,-8);ctx.quadraticCurveTo(3,19,21,-9);

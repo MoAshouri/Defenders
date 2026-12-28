@@ -38,17 +38,22 @@ function heroArt(i,x,y,size,lv=1,pose=null){
     ellipse(x,y,size*.47,size*.46,'',lv===30?gold:hue,Math.max(1,size*.012));
   }
   const box=[cols[c]+1,rows[r]+1,cols[c+1]-cols[c]-2,rows[r+1]-rows[r]-2];
-  if(pose&&!prefs.calm)Motion.draw(60+cell,images.heroes,box,x,y,size,size,pose.flip,pose);
-  else ctx.drawImage(images.heroes,...box,x-size/2,y-size/2,size,size);
+  const scale=size/Math.max(box[2],box[3]),w=box[2]*scale,h=box[3]*scale;
+  const cy=y+(size-h)/2;
+  if(pose&&!prefs.calm)Motion.draw(60+cell,images.heroes,box,x,cy,w,h,pose.flip,pose);
+  else{
+    ctx.save();ctx.translate(x,cy);if(pose?.flip)ctx.scale(-1,1);
+    ctx.drawImage(images.heroes,...box,-w/2,-h/2,w,h);ctx.restore();
+  }
   if(costume){ctx.restore();skinSeal(x,y,size,'#7affef')}
-  if(lv===30)insignia(x,y-size*.41,2,size/74);
+  if(lv===30)insignia(x-size*.39,y+size*.33,2,size/96);
 }
 const heroLand=['jade','rose','lava','snow','night','lava','dune','coral'];
 function hall(){
   sceneBase(tr('تالار قهرمانان','HEROES'),()=>page=returnPage);
   const i=heroTab,[n,hue,r,delay,p,skills,ultimate]=Heroes.roster[i],xp=prefs.xp[i],lv=Heroes.rank(xp);
   const base=H-303,mid=(base+70)/2,sz=Math.min(210,base-251);
-  const top=Math.min(mid-45,base-164-sz*.5);
+  const top=Math.max(91+sz*.5,Math.min(mid-45,base-164-sz*.5));
   ctx.save();rounded(16,87,388,base-97,23);ctx.clip();
   const img=images[heroLand[i]],scale=Math.max(388/img.width,(base-97)/img.height);
   ctx.drawImage(img,210-img.width*scale/2,87+(base-97-img.height*scale)*.5,img.width*scale,img.height*scale);

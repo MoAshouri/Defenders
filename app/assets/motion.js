@@ -175,6 +175,15 @@ const Motion=(()=>{
     ctx.save();ctx.translate(x,y);ctx.scale((flip?-w:w)/100,h/100);
     ctx.translate(lean*strike-wind*2-hit*3,-bob-breath*.42+wind*1.6+fall*8);
     ctx.rotate(.018*swing*weight-.085*hit-.032*wind+.048*strike);
+    if(id>=60&&id<76){
+      const role=(id-60)%8;
+      if(role===0)ctx.translate(-2.1*wind,0);
+      if(role===1)ctx.translate(3*strike,1.5*strike);
+      if(role===4)ctx.rotate(.065*strike);
+      if(role===5)ctx.translate(-4*wind,-3*wind);
+      if(role===6)ctx.translate(2.2*strike,2.6*strike);
+      if(role===7){ctx.translate(-1.5*wind,3*wind+2*strike);ctx.scale(1,1-.049*wind)}
+    }
     if(type==='coil'){ctx.translate(2*Math.sin(phase),0);ctx.transform(1,0,.062*swing,1-.028*swing,0,0)}
     if(type==='engine')ctx.translate(0,Math.sin(phase*3)*.64);
     if(type==='ooze')ctx.scale(1+.037*swing,1-.054*swing);
@@ -207,6 +216,9 @@ const Motion=(()=>{
         case 'jaw':a=.16+.15*Math.sin(phase*1.5);break;
         case 'spine':dy=2*Math.cos(phase);break;
       }
+      if(type==='bow'&&part==='arm')dx=3*strike-3.5*wind;
+      if((id===64||id===72)&&part==='staff')a+=.13*strike;
+      if((id===65||id===73)&&part==='weapon')dx+=2.5*(strike-wind);
       if(id===122&&part==='arm')a+=wind*.33;
       if(id===123)a-=side*.35*wind;
       if(id===124&&part==='jaw')a+=wind*.24;
