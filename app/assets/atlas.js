@@ -96,7 +96,7 @@ function home(){
   filigree(210,y-71,102);
   button('roster',23,tag-23,116,40,tr('مسیر پیشنهادی','Next stage'),suggestRoute,'blue',14);
   button('treasury',149,tag-23,116,40,tr('خزانه','Treasury'),openVault,'dark',16);
-  button('shop',275,tag-23,120,40,tr('فروشگاه','Store'),()=>{market.original=false;page='shop';window.DefendersMarket?.restore()},'dark',16);
+  button('shop',275,tag-23,120,40,tr('فروشگاه','Store'),()=>Emporium.open(),'purple',16);
   readyBadge(255,tag-21,prefs.profile.boxes);
   button('heroes',12,11,45,43,'',openHall,'dark');
   heroShield(34,32,41);

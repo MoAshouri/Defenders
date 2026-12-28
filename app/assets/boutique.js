@@ -173,3 +173,270 @@ const Jewel=(()=>{
   }
   return {clock,icon,strip,portrait,frame,seal,aura,fest,text,base,cta,meter};
 })();
+
+const Emporium=(()=>{
+  const C=Collection,J=Jewel,{text,icon,cta}=J;
+  const tabs=[['ویترین','Featured'],['تکه‌ها','Shards'],['بسته‌ها','Packs'],['پسندها','Wishlist'],['کلکسیون','Closet']];
+  let tab=0,sheet=0,item=null,prompt=null,demo=false,fired=-2,returnPass=false;
+  function open(){
+    page='shop';item=prompt=null;returnPass=false;sheet=tab=0;demo=false;
+    market.original=false;window.DefendersMarket?.restore();
+  }
+  function inspect(k,fromPass=false){
+    page='shop';item=k;demo=false;prompt=null;returnPass=fromPass;
+    const index=C.items.indexOf(k);
+    Object.assign(market,{index,original:false,pick:index===1?prefs.active:0,tier:0,actual:false});
+  }
+  function back(){
+    if(prompt)prompt=null;
+    else if(demo)demo=false;
+    else if(returnPass){item=null;returnPass=false;Court.open('pass','shopDetail')}
+    else if(item)item=null;
+    else page='home';
+  }
+  function goPass(s=prefs.command.active){
+    if(s!==prefs.command.active)keep(Seasons.select(prefs,s));
+    Court.open('pass','shop');
+  }
+  function list(){
+    const a=C.items;
+    if(tab===0)return [a[1],a[2],a[3],a[0],a[11],a[16]];
+    if(tab===1)return a.slice(11,17);
+    if(tab===2)return [a[4],a[5],a[6],...a.slice(7,11)];
+    if(tab===3)return a.filter(x=>prefs.starsList?.[x.id]);
+    return a.filter(x=>!x.id.endsWith('_bundle')&&x.id!=='star_set'&&C.owned(x));
+  }
+  function turn(d){
+    if(item)return;
+    const total=Math.max(1,Math.ceil(list().length/6));
+    if(total>1)sheet=(sheet+d+total)%total;
+    else{tab=(tab+d+tabs.length)%tabs.length;sheet=0}
+  }
+  function love(k,x,y){
+    const active=prefs.starsList?.[k.id],key='heart'+k.id;
+    ellipse(x,y,14,14,'#0a122dcc',active?'#ff8bab':'#bfc7ea59');
+    ctx.save();ctx.translate(x,y+1);ctx.beginPath();ctx.moveTo(0,7);
+    ctx.bezierCurveTo(-17,-4,-5,-12,0,-6);ctx.bezierCurveTo(5,-12,17,-4,0,7);
+    ctx.fillStyle=active?'#ff7097':'#20294a';ctx.fill();
+    ctx.strokeStyle=active?'#ffb8cf':'#d5dcf1';ctx.lineWidth=1.6;ctx.stroke();ctx.restore();
+    hit(key,x-19,y-19,38,38,()=>{prefs.starsList??={};prefs.starsList[k.id]=!active;write('options',prefs)});
+  }
+  function wallet(){
+    rect(318,16,88,33,16,'#090e28','#907bb695');icon(9,332,32,31);
+    text(num(prefs.profile.dust),375,33,16,'#f6d7ff',50,800);
+    hit('wallet',315,11,92,44,()=>{if(!item){tab=1;sheet=0}else inform(tr('تکه‌ها را از نبرد و صندوق بگیر','Earn shards from battles and chests'))});
+  }
+  function model(i,x,y,w,tier=3,pick=0,original=false){
+    const prev=market.preview;
+    try{
+      market.preview=original?'default':products[i][0];
+      if(i===0){
+        ctx.drawImage(images.gates,0,256,256,256,x-w/2,y-w/2,w,w);
+        if(!original)standard(x+w*.34,y-w*.29,w*.42);
+      }else if(i===1)heroArt(pick,x,y,w,tier);
+      else if(i===2)Bastion.preview(pick,tier,0,x,y,w);
+      else City.building(pick,x,y+w*.06,w,Math.max(1,prefs.kingdom.levels[pick]));
+    }finally{market.preview=prev}
+  }
+  function art(k,x,y,w,full=false){
+    const i=C.items.indexOf(k);
+    if(i<4){model(i,x,y,w,i===1?1:3,i===1?prefs.active:i===2?1:0);return}
+    if(k.pass!=null){J.portrait(k.pass,x,y,w*.45);ellipse(x,y,w*.45,w*.45,'',k.color,2);icon(10,x+w*.32,y+w*.2,w*.48);return}
+    if(k.slot==='avatar'){J.portrait(k.s,x,y,w*.46);ellipse(x,y,w*.46,w*.46,'',k.color,2);return}
+    if(k.slot==='frame'||k.slot==='signature'){
+      const r=w*.34;
+      ellipse(x,y,r,r,'#203351',gold);ctx.drawImage(images.crest,x-r*.72,y-r*.72,r*1.44,r*1.44);
+      if(k.slot==='frame')J.frame(k,x,y+r*.11,r);else J.seal(k,x,y,r);return;
+    }
+    if(k.slot==='aura'){J.aura(k,x,y+w*.36,w*.43);heroArt(prefs.active,x,y,w*.78);return}
+    if(full&&(k.slot==='theme'||k.slot==='victory')){
+      const u=w*1.54;
+      ctx.save();rounded(x-u/2,y-w/2,u,w,15);ctx.clip();
+      backdrop(images.cover,x-u/2,y-w/2,u,w,.35);
+      J.fest(k,x-u/2,y-w/2,u,w,k.slot==='theme');
+      if(k.slot==='victory')icon(12,x,y,w*.68);
+      ctx.restore();return;
+    }
+    icon(i===4?8:i===6?10:k.id==='star_set'?1:k.slot==='theme'?k.s+4:12,x,y,w*.92);
+    if(k.slot==='victory')icon(k.s+4,x+w*.31,y+w*.23,w*.46);
+  }
+  function badge(k){
+    if(C.owned(k))return C.worn(k)?tr('فعال','Equipped'):tr('در کلکسیون','Owned');
+    if(k.cost||k.id==='star_set')return num(C.quote(k).cost)+tr(' تکه',' shards');
+    if(k.level)return tr('سطح ','Level ')+num(k.level);
+    if(canOrder(k.id))return market.prices[k.id];
+    return tr('پیش‌نمایش','Preview');
+  }
+  function card(k,x,y,w,h){
+    const c=k.color,i=C.items.indexOf(k),id='sku'+i;
+    const cy=y+(h-55)*.53+6,diam=Math.min(130,h-52);
+    rect(x,y+4,w,h,16,'#050a1b');
+    rect(x,y,w,h,16,grad(y,y+h,[qualityColors[k.rank]+'39','#1a2243','#101831']),qualityColors[k.rank]+'90',1.2);
+    ctx.save();rounded(x+1,y+1,w-2,h-2,15);ctx.clip();
+    glow(x+w/2,cy,diam*.9,c+'48');
+    for(let j=0;j<12;j++){
+      const a=j*TAU/12,p=(b,r)=>[x+w/2+Math.sin(b)*r,cy+Math.cos(b)*r];
+      path([p(a,0),p(a,diam),p(a+.24,diam)],'#ffffff08');
+    }
+    for(let j=0;j<4;j++)spark(x+13+j*47,y+31+Math.abs(Math.cos(j*11))*(h-95),2+Math.sin(j+J.clock()*3),c);
+    art(k,x+w/2,cy+Math.sin(J.clock()*1.7+i)*1.8,diam);
+    rect(x,y+h-52,w,54,0,grad(y+h-52,y+h,['#0d143600','#101934f1','#0c1128']));
+    if(pressed===id)rect(x,y,w,h,12,'#ffffff14');
+    ctx.restore();
+    rect(x+7,y+7,56,20,9,'#0b102ba8');
+    text(name(qualityNames[k.rank]),x+35,y+17,11,qualityColors[k.rank],51,800);
+    text(name(k.title),x+w/2,y+h-36,16,white,w-14,900);
+    const earned=k.cost||k.id==='star_set',got=C.owned(k),buy=canOrder(k.id);
+    const ink=got?'#83f6c7':earned?'#e2baff':buy?gold:'#b6cdeb';
+    if(earned&&!got)icon(9,x+w/2-36,y+h-15,19);
+    text(badge(k),x+w/2+(!got&&earned?9:0),y+h-14,13,ink,w-25,700);
+    love(k,x+w-21,y+21);hit(id,x,y,w,h,()=>inspect(k));
+  }
+  function grid(){
+    J.base(tr('بازار سلطنتی','Royal market'),back);wallet();
+    const s=prefs.command.active,arr=list(),pages=Math.max(1,Math.ceil(arr.length/6));
+    sheet=Math.min(sheet,pages-1);
+    const bh=Math.min(119,92+(H-676)*.13),y=66+bh+9;
+    const banner=[0,2,1,3,3][tab];
+    J.strip('bazaar',banner,12,66,396,bh);
+    text([tr('بازار کاروان','Caravan market'),tr('کارگاه بلور','Crystal studio'),tr('گنجینه‌ها','Treasuries'),tr('دلخواه تو','Saved for you'),tr('تالار افتخار','Hall of fame')][tab],313,66+bh*.29,19,gold,167,900);
+    text([tr('بتل‌پس ','Pass · ')+name(Seasons.catalog[s][0]),tr('از نبردها تکه بگیر','Earn shards in battle'),tr('چهار فصل، یک بسته','Four passes, one pack'),num(arr.length)+tr(' نشان‌شده',' saved'),num(arr.length)+tr(' آیتم باز شده',' unlocked')][tab],313,66+bh*.54,13,white,172);
+    rect(238,66+bh*.68,150,23,10,'#ffdc79');
+    text(tr('ورود به بتل‌پس','Open battle pass'),313,66+bh*.68+12,13,'#402315',141,900);
+    hit('seePass',12,66,396,bh,()=>goPass());
+    rect(12,y,396,43,14,'#080f29','#5464a659');
+    tabs.forEach((pair,i)=>{
+      const x=14+(prefs.fa?4-i:i)*78.4;
+      if(i===tab)rect(x,y+3,78,37,11,grad(y,y+40,['#6650ac','#403586']),'#c6aaff');
+      text(name(pair),x+39,y+22,14,i===tab?white:'#b7c4e5',73,i===tab?900:700);
+      hit('tab'+i,x,y,78,43,()=>{tab=i;sheet=0});
+    });
+    const top=y+54,step=(H-top-59)/3;
+    arr.slice(sheet*6,sheet*6+6).forEach((k,i)=>card(k,12+(prefs.fa?1-i%2:i%2)*203,top+Math.floor(i/2)*step,193,step-10));
+    if(!arr.length){
+      icon(tab===3?14:8,210,top+step,103);
+      text(tab===3?tr('قلب روی آیتم‌ها را بزن','Tap hearts to build your wishlist'):tr('اولین آیتمت را باز کن','Unlock your first item'),210,top+step+78,19,gold);
+      cta('browse',118,top+step+106,184,43,tr('دیدن ویترین','Explore'),()=>tab=0,'plum');
+    }
+    if(pages>1){
+      for(const d of [-1,1])button('turn'+d,d<0?13:354,H-54,53,39,d<0?'‹':'›',()=>turn(d),'dark');
+      text(num(sheet+1)+' / '+num(pages),210,H-32,16,gold,160);
+    }else if(window.DefendersMarket)cta('restore',18,H-54,384,41,market.status==='loading'?tr('اتصال…','Connecting…'):tr('بازیابی خریدها','Restore purchases'),()=>window.DefendersMarket.restore());
+    else text(tab===1?tr('با تکه‌های بازی خرید کن؛ بدون پرداخت پول','Spend earned shards. No real payment.'):tr('نسخهٔ مستقیم  ·  خرید با تکه‌های بازی فعال است','Direct edition  ·  Shard purchases are available'),210,H-31,14,'#bdc8e6');
+  }
+  function compare(k,y,h){
+    const m=market,i=m.index,count=[1,8,18,10][i],pick=m.pick%count;
+    const level=i===1?(m.tier%2?20:1):i===2?3-m.tier%3:1;
+    const title=[null,Heroes.roster[pick]?.[0],Towers[pick]?.name,Kingdom.names[pick]][i];
+    const cy=y+(h-86)/2,sz=m.actual?[90,55,[0,50,57,62][level],93][i]:Math.min(131,h-154);
+    if(demo){
+      const v=J.clock(),d=prefs.calm?1:Math.min(1,(time-fired)*1.7);
+      ctx.save();rounded(23,y,374,h-87,16);ctx.clip();
+      backdrop(images.cover,23,y,374,h-87,.67);
+      rect(23,y,374,h-87,0,'#07143b5e');
+      ellipse(210,cy+44,188,35,'#0f243acd','#b3e5fe8c',2);
+      model(0,302,cy-24,87,1,0,i!==0||m.original);
+      model(i,133,cy+6-Math.sin(v*3)*2,Math.min(116,sz),level,pick,m.original);
+      const b=1-Math.abs(.5-d)*2;
+      glow(133,cy,88,k.color+'67');
+      if(d<1||prefs.calm){
+        const px=145+153*d,py=cy-20-48*b;
+        glow(px,py,44,k.color+'c6');spark(px,py,18,k.color);
+        if(d>.72)ellipse(298,cy-23,d*38,d*38,'',gold,3);
+      }
+      ctx.restore();text(tr('میدان تمرین  ·  برای شلیک بزن','Practice  ·  Tap to fire'),210,y+h-109,14,white,330);
+      hit('fire',23,y,374,h-87,()=>{fired=time;Sound.play('build')});
+    }else{
+      for(let a=0;a<2;a++){
+        const x=126+a*168,active=a!==+m.original;
+        rect(x-78,y,156,h-88,17,grad(y,y+h-88,[active?k.color+'38':'#364066','#0b1029']),active?k.color:'#606586',active?2:1);
+        ellipse(x,cy+sz*.34,sz*.46,sz*.11,'#090f28',k.color+'68');
+        glow(x,cy,sz*.65,k.color+'4a');
+        model(i,x,cy-9,sz,level,pick,!a);
+        text(a?tr('پوسته','Skin'):tr('اصلی','Original'),x,y+h-109,15,active?k.color:'#c0cbea',125);
+        hit('inspect'+a,x-66,y,132,h-88,()=>m.original=!a);
+      }
+    }
+    if(count>1)for(const d of [-1,1])button('model'+d,d<0?10:368,cy-22,42,44,d<0?'‹':'›',()=>m.pick=(pick+d+count)%count,'dark');
+    text(title?name(title)+'   ·   '+num(pick+1)+' / '+num(count):tr('پرچم دروازهٔ نبرد','Battlefield banner'),210,y+h-66,16,white,345);
+    const many=i===1||i===2;
+    if(many)cta('tier',19,y+h-43,114,39,tr('سطح ','Level ')+num(level),()=>m.tier++,'ink',14);
+    cta('fieldSize',many?142:19,y+h-43,many?128:210,39,m.actual?tr('نمای بزرگ','Enlarge'):tr('اندازهٔ واقعی','True size'),()=>m.actual=!m.actual,'ink',14);
+    cta('practice',many?279:238,y+h-43,many?122:163,39,demo?tr('مقایسه','Compare'):tr('تمرین','Try it'),()=>{demo=!demo;fired=time},'plum',14);
+  }
+  function contents(k,y,h){
+    const group=bundles()[k.id]?.map(id=>C.by[id])||C.parts(k);
+    const show=group.length>1,sz=Math.min(202,h-(show?111:49));
+    const cy=y+sz/2+7;
+    rect(20,y,380,h,19,grad(y,y+h,[k.color+'2a','#121c3c','#0d162e']),k.color+'8f');
+    glow(210,cy,sz*.86,k.color+'50');
+    art(k,210,cy+2*Math.sin(J.clock()*2),sz,true);
+    if(show){
+      const step=368/group.length;
+      group.forEach((o,j)=>{
+        const x=26+step*j;
+        rect(x+2,y+h-91,step-4,82,11,'#202545',C.owned(o)?'#76edb8':o.color+'8f');
+        art(o,x+step/2,y+h-61,49);
+        text(name(o.title),x+step/2,y+h-25,12,C.owned(o)?'#8ef7c9':white,step-11);
+        if(C.owned(o))spark(x+12,y+h-78,7,aqua);
+        hit('part'+j,x+2,y+h-91,step-4,82,()=>inspect(o));
+      });
+    }else text(k.level?(k.plus?tr('ویژه','Premium'):tr('رایگان','Free'))+tr('  ·  سطح ','  ·  Level ')+num(k.level):k.pass!=null?tr('بدون انقضا  ·  داستان و جایزه','Permanent  ·  Story and rewards'):tr('فقط ظاهری  ·  بدون تغییر قدرت','Cosmetic  ·  Same combat stats'),210,y+h-28,15,k.color,335);
+  }
+  function confirmation(k){
+    buttons.length=0;
+    const y=H/2-170,q=prompt;
+    rect(0,0,W,H,0,'#02061bdb');
+    rect(23,y,374,340,23,grad(y,y+340,['#312656','#111735']),k.color,1.5);
+    art(k,210,y+66,91);
+    text(name(k.title),210,y+139,21,k.color,334,900);
+    text(q.cost?tr('هزینه  ','Cost  ')+num(q.cost)+tr(' تکه',' shards'):q.price,210,y+183,19,white,332);
+    text(q.cost?tr('موجودی بعد از خرید  ','Balance after purchase  ')+num(prefs.profile.dust-q.cost):
+      tr('ادامه در فروشگاه نصب‌شده','Continue in your store app'),210,y+219,15,aqua,326);
+    cta('cancel',42,y+266,152,49,tr('انصراف','Cancel'),back);
+    cta('confirm',206,y+266,171,49,tr('تأیید خرید','Confirm'),()=>{
+      if(prompt!==q)return;
+      prompt=null;
+      const ok=q.cost?C.exchange(k,q.cost):market.prices[k.id]===q.price&&requestPurchase(k.id);
+      if(ok&&q.cost){Sound.play('build');inform(tr('به کلکسیون اضافه شد','Added to your collection'))}
+      if(!ok)inform(tr('خرید انجام نشد؛ دوباره بررسی کن','Purchase failed. Check again.'));
+    },'sun');
+  }
+  function detailView(k){
+    const c=k.color,got=C.owned(k),paid=canOrder(k.id),q=C.quote(k);
+    const pass=k.pass!=null||k.id==='season_bundle',local=q.cost>0;
+    const covered=bundles()[k.id]?.some(x=>market.owned.includes(x));
+    J.base(tr('جزئیات','Details'),back);wallet();
+    rect(15,68,390,87,16,grad(67,155,['#232948','#121b38']),c+'72');
+    love(k,382,94);
+    text(name(k.title),205,96,22,c,294,900);
+    text(name(k.info),210,132,15,white,365);
+    if(market.index<4)compare(k,171,H-360);else contents(k,171,H-360);
+    const status=got?tr('در کلکسیون تو','In your collection'):local?
+      (q.total>q.cost?tr('۲۵٪ تخفیف  ·  صرفه‌جویی ','25% off  ·  Save ')+num(q.total-q.cost)+tr(' تکه',' shards'):tr('خرید با تکه‌های به‌دست‌آمده در بازی','Purchase with earned shards')):
+      covered?tr('بخشی از این بسته را داری؛ خرید تکراری بسته است','Already own part of this pack. Duplicate sale blocked.'):
+      k.level?tr('از مسیر فصل بگیر','Claim on the season track'):paid?tr('خرید دائمی از فروشگاه','One-time store purchase'):
+      tr('پرداخت پولی در دسترس نیست','Real-money purchases unavailable');
+    text(status,210,H-166,14,got?'#90f4c9':aqua,388);
+    const enough=prefs.profile.dust>=q.cost;
+    const toggle=got&&!pass;
+    const action=toggle?(C.worn(k)?tr('بازگشت به ظاهر قبلی','Unequip'):tr('فعال کردن','Equip')):
+      local?enough?tr('خرید با ','Buy with ')+num(q.cost)+tr(' تکه',' shards'):num(q.cost-prefs.profile.dust)+tr(' تکه کم داری',' shards short'):
+      paid?tr('خرید   ','Buy   ')+market.prices[k.id]:
+      pass||k.level?tr('مشاهدهٔ بتل‌پس','View battle pass'):
+      market.index<4?(market.original?tr('نمایش پوسته','Preview skin'):tr('مقایسه با ظاهر اصلی','Compare original')):tr('بازگشت به بازار','Return to market');
+    cta('buy',19,H-139,382,52,action,()=>{
+      if(toggle){if(C.equip(k))Sound.play('build')}
+      else if(local){if(enough)prompt={cost:q.cost};else inform(tr('برای تکهٔ بیشتر بازی کن یا صندوق باز کن','Play or open a chest for more shards'))}
+      else if(paid)prompt={price:market.prices[k.id]};
+      else if(pass||k.level)goPass(k.pass??k.s);
+      else if(market.index<4)market.original=!market.original;
+      else back();
+    },toggle?'sea':paid||local&&enough?'sun':'ink',18);
+    if(window.DefendersMarket&&k.paid)cta('restore',19,H-71,182,44,tr('بازیابی خریدها','Restore'),()=>window.DefendersMarket.restore(),'ink',14);
+    const x=window.DefendersMarket&&k.paid?211:19;
+    cta('seePass',x,H-71,401-x,44,tr('بتل‌پس فصل','Battle pass'),()=>goPass(k.pass??k.s),'plum',16);
+    if(prompt)confirmation(k);
+  }
+  return {open,back,turn,inspect,art,view:()=>item?detailView(item):grid()};
+})();

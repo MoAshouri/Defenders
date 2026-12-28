@@ -19,7 +19,7 @@ module.exports=async function third(tab,tap,wait){
         if(market.preview||!buttons.some(b=>b.id==='fieldSize'))throw Error('Leaking preview '+i);
       }
     },count);
-    await tap('fieldSize');await shot('sku'+sku);
+    await tap('fieldSize');await shot('sku'+sku);await tap('back');
   }
   await tap('back');
   const pairs=await tab.evaluate(()=>{

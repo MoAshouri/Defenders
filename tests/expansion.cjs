@@ -10,9 +10,9 @@ module.exports=async function expansion(tab,tap,wait){
   await tap('shop');await tap('sku2');await capture('09-store');
   await tap('buy');
   assert(await tab.evaluate(()=>market.original&&market.owned.length===0&&!prefs.skins));
-  await tap('sku3');await tap('buy');
+  await tap('back');await tap('sku3');await tap('buy');
   assert(await tab.evaluate(()=>market.original&&market.owned.length===0&&!skinActive('royal_court')));
-  await tap('back');await tap('treasury');await tap('tab1');await tap('set1');
+  await tap('back');await tap('back');await tap('treasury');await tap('tab1');await tap('set1');
   await tap('forge');await capture('10-gear');
   assert(await tab.evaluate(()=>prefs.profile.collections[0][0][0]===1));
   await tap('back');await tap('select');

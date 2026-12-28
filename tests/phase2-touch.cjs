@@ -27,7 +27,7 @@ module.exports=async function(tab,tap,wait){
  await tab.evaluate(()=>{mainMenu();page='shop';pacing.dirty=true});
  for(let i=0;i<4;i++){
    await tap('sku'+i);await shot('store'+i);await tap('buy');
-   assert(await tab.evaluate(()=>market.original&&!market.preview&&!window.DefendersMarket));
+   assert(await tab.evaluate(()=>market.original&&!market.preview&&!window.DefendersMarket));await tap('back');
  }
  await tab.evaluate(()=>{mainMenu();page='kingdom';prefs.calm=true;pacing.dirty=true});
  await wait(()=>buttons.some(b=>b.id==='plot9'));
