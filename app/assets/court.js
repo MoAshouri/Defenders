@@ -8,17 +8,32 @@ const Court=(()=>{
     ['medals',['دستاوردها','Milestones'],10,'#ffd466'],
     ['journal',['مأموریت‌ها','Missions'],13,'#acffc5'],
     ['album',['کارت‌های دشمن','Bestiary'],8,'#d3b9ff'],
-    ['pass',['مسیر فصل','Season pass'],6,'#9bffdb'],
+    ['pass',['بتل‌پس','Battle pass'],6,'#9bffdb'],
     ['festival',['رویداد فصل','Festival'],14,'#fdc9cf'],
     ['archive',['بایگانی فصل‌ها','All seasons'],7,'#ffcfa5'],
   ];
-  let origin=null;
+  let origin=null,fromShop=false,fromPass=false;
+  function child(key){
+    open(key,'child');
+  }
   function open(key='main',source=null){
-    origin=key==='story'?source:null;
+    origin=key==='story'&&Number.isInteger(source)?source:null;
+    if(source!=='shopDetail'){
+      fromPass=source==='child';
+      if(!fromPass)fromShop=source==='shop';
+      if(key==='pass')SeasonPass.open();
+    }
     if(key==='album')cardChoice=0;
     section=key;sheet=0;page='court';overlay='';cancelTouch();
   }
-  function back(){if(section==='main')page='home';else if(section==='story')open('festival');else open()}
+  function back(){
+    if(section==='pass'&&SeasonPass.dismiss())return;
+    if(section==='main')page='home';
+    else if(fromPass){fromPass=false;open('pass',fromShop?'shop':null)}
+    else if(section==='story')open('festival');
+    else if(section==='pass'&&fromShop){fromShop=false;page='shop'}
+    else open();
+  }
   function entry(y){
     button('commander',329,y,84,46,tr('فرمانده','Profile'),()=>open(),'dark',15);
     readyBadge(402,y+2,C.level(prefs)-realm().pay);
@@ -212,45 +227,17 @@ const Court=(()=>{
     rect(122,176,Math.max(2,l===50?247:247*(a.xp%60)/60),9,5,color);
     return a;
   }
-  function pass(){
-    const a=ribbon(),sku=Seasons.products[realm().active],owned=market.owned.includes(sku);
-    label(tr('رایگان','Free'),151,258,15,'#94ffd3');
-    label(tr('ویژه','Premium'),318,258,15,'#e8aaff');
-    label(tr('موج ۱۰   •   غول ۱۰   •   پیروزی ۴۰ تجربه','Wave +10   •   Boss +10   •   Win +40 XP'),210,227,15,aqua,367);
-    const h=(H-396)/5;
-    for(let i=0;i<5;i++){
-      const n=sheet*5+i+1,y=278+i*h,can=n<=Seasons.tier(a);
-      rect(15,y,390,h-6,12,can?'#1e4263':'#0a1a33','#46638a');
-      ellipse(45,y+h/2-3,18,18,navy,can?gold:'#536986');label(num(n),45,y+h/2-2,16,can?gold:white);
-      for(const premium of [false,true]){
-        const [kind,count]=Seasons.gift(n,premium),x=premium?237:73;
-        const done=(premium?a.special:a.free)[n],available=can&&(!premium||owned);
-        relicArt(kind==='boxes'?6:8,x+16,y+h/2-3,37);
-        label(num(count),x+44,y+h/2-2,15,gold,26);
-        button((premium?'plus':'free')+n,x+61,y+(h-46)/2,91,39,done?tr('گرفتی','Claimed'):available?tr('دریافت','Claim'):tr('قفل','Locked'),()=>{
-          if(available&&!done)Inbox.single(()=>Seasons.claim(prefs,n,premium,market.owned),y+h/2);
-        },available&&!done?(premium?'purple':'green'):'dark',14);
-        Inbox.seal(x+62,y+h/2-14,done,available);
-      }
-    }
-    arrows(H-111,10);
-    const price=market.status==='ready'&&market.prices[sku],buy=price&&!owned&&window.DefendersMarket;
-    const txt=owned?tr('مسیر ویژهٔ این فصل فعال است','This season’s premium track is active'):buy?
-      tr('خرید دائمی این فصل   ','Unlock this season permanently   ')+price:
-      tr('پیش‌نمایش   •   خرید در دسترس نیست','Preview   •   Purchases unavailable');
-    button('premium',32,H-58,356,40,txt,()=>{
-      if(buy)requestPurchase(sku);
-    },buy?'orange':'dark',15);
-  }
   function festival(){
-    const c=realm(),a=ribbon(),h=(H-380)/4;
+    const c=realm(),a=c.seasons[c.active],h=(H-380)/4;
+    SeasonPass.banner(88,98);
+    Jewel.text(tr('هر موج ۱۰، غول ۱۰ و پیروزی ۴۰ تجربه','Wave +10, boss +10, victory +40 XP'),210,209,15,gold);
     label(tr('هر مأموریت یک صندوق و ۹۰ تجربهٔ فصل می‌دهد','Each mission awards one chest and 90 season XP'),210,236,15,aqua,362);
     Seasons.missions[c.active].forEach(([key,count,icon],i)=>{
       row(i,icon,name(C.fields[key]),a.goals[key]||0,count,tr('صندوق','Chest'),a.claims[i],()=>Seasons.eventGift(prefs,i),264+i*h,h);
     });
     const status=a.skin?(c.worn===c.active?tr('حذف ظاهر فصلی','Remove livery'):tr('استفاده از ظاهر فصلی','Equip livery')):tr('برای ظاهر فصلی، هر چهار مأموریت را بگیر','Claim all four missions for the seasonal livery');
     button('livery',16,H-101,223,44,a.skin?status:tr('ظاهر ویژه با ۴ مأموریت','Livery after 4 quests'),()=>{if(a.skin)keep(Seasons.wear(prefs))},a.skin?'green':'dark',14);
-    button('seasonStory',247,H-101,157,44,tr('داستان فصل','Season story'),()=>open('story'),'purple',15);
+    button('seasonStory',247,H-101,157,44,tr('داستان فصل','Season story'),()=>open('story',fromPass?'child':null),'purple',15);
     label(tr('این ظاهر روی دروازه‌ها و برج‌های نبرد دیده می‌شود','Applies to gates and towers in battle'),210,H-27,14,aqua,378);
   }
   function crest(i,x,y,w){
@@ -277,24 +264,9 @@ const Court=(()=>{
     for(const [x,y] of battle.realm.keeps)crest(i,X(x)-26,Y(y)-29,32);
     for(const t of state.towers)if(t)crest(i,X(t.x)+12,Y(t.y)-9,17);
   }
-  function archive(){
-    const c=realm(),h=(H-294)/4;
-    label(tr('فصل دلخواه را انتخاب کن و به پیشرفت ادامه بده','Pick a season and keep earning its rewards'),210,110,15,aqua,368);
-    Seasons.catalog.forEach(([namePair,,col],i)=>{
-      const a=c.seasons[i],v=139+i*h,mid=v+(h-12)/2,active=i===c.active;
-      rect(14,v,392,h-12,15,grad(v,v+h,active?['#344f6d','#102442']:['#17263d','#07162c']),active?col:'#435976',active?2.3:1);
-      glow(63,mid,43,col+'60');crest(i,63,mid,60);
-      label(name(namePair),183,mid-15,17,col,160);
-      label(tr('سطح ','Lv. ')+num(Seasons.tier(a))+' / '+num(50)+(market.owned.includes(Seasons.products[i])?tr('   •   ویژه','   •   Premium'):''),186,mid+14,14,white,164);
-      button('season'+i,278,mid-22,113,41,active?tr('فعال','Active'):tr('انتخاب','Select'),()=>keep(Seasons.select(prefs,i)),active?'green':'blue',15);
-    });
-    button('calendar',17,H-143,187,43,tr('فصل تقویم','Calendar'),()=>keep(Seasons.select(prefs,null)),c.pinned==null?'green':'dark',15);
-    button('openPass',216,H-143,187,43,tr('مسیر فصل','Season pass'),()=>open('pass'),'purple',16);
-    label(tr('با تغییر فصل، جوایز و پیشرفت قبلی حفظ می‌شوند','Switching keeps all earned rewards and progress'),210,H-70,14,aqua,366);
-    label(tr('تجربهٔ داستان برای فصل خودش ثبت می‌شود','Story XP stays with its original season'),210,H-37,14,white,356);
-  }
   function story(){
-    const index=origin??realm().active,a=ribbon(index),h=(H-310)/3;
+    const index=origin??realm().active,a=realm().seasons[index],h=(H-310)/3;
+    if(index===realm().active)SeasonPass.banner(92,105);else ribbon(index);
     Seasons.tales[index].forEach(([id,level,fa,en],i)=>{
       const y=220+i*h,open=i<=(a.story||0);
       rect(16,y,388,h-8,13,'#0a2137ef',open?'#7ab6cc':'#405372');
@@ -313,18 +285,19 @@ const Court=(()=>{
     label(tr('عادی ۶۰   •   افسانه‌ای ۱۲۰ تجربهٔ فصل','Normal +60   •   Legendary +120 season XP'),210,H-34,14,aqua,367);
   }
   function view(){
+    if(section==='pass')return SeasonPass.view(back,child);
+    if(section==='archive')return SeasonPass.archive(back,()=>open('pass',fromShop?'shop':null));
+    if(section==='landmarks')return SeasonPass.highlights(back);
     sceneBase(section==='main'?tr('فرمانده','COMMANDER'):section==='story'?tr('داستان فصل','Season story'):name(entries.find(r=>r[0]===section)[1]),back);
     if(['main','journal','pass','medals','festival'].includes(section))Inbox.ticket();
     if(section==='main')main();
     if(section==='story')story();
-    if(section==='archive')archive();
     if(section==='festival')festival();
-    if(section==='pass')pass();
     if(section==='album')album();
     if(section==='journal')journal();
     if(section==='medals')medals();
     if(section==='stats')stats();
     if(section==='portrait')portrait();
   }
-  return {livery,view,entry,back,open,animated:()=>['festival','pass','story'].includes(section)&&!prefs.calm&&detail()};
+  return {livery,view,entry,back,open,swipe:d=>{if(section==='pass')SeasonPass.move(d)},animated:()=>['festival','pass','story','archive','landmarks'].includes(section)&&!prefs.calm&&detail()};
 })();

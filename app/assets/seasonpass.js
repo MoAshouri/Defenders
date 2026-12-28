@@ -168,5 +168,46 @@ const SeasonPass=(()=>{
     },count?'sun':'sea',16);
     if(reveal)rewardWindow(back);
   }
-  return {view,banner,open,move,dismiss,grant,pending,viewItem,details};
+  function archive(back,enter){
+    const c=prefs.command,step=(H-216)/4;
+    J.base(tr('چهار فصل','Seasons'),back);
+    text(tr('با عوض کردن فصل، پیشرفت و جایزه‌ها می‌مانند','Switch freely. Progress and rewards stay with you.'),210,79,15,aqua,374);
+    S.catalog.forEach(([title,,col],i)=>{
+      const a=c.seasons[i],on=active()===i;
+      const y=101+i*step,h=step-11;
+      rect(12,y,396,h,16,'#121a38',on?gold:'#54618d',on?2:1);
+      const b=Math.min(h,129);
+      J.strip('panorama',i,12,y,396,b,col);
+      if(on)rect(12,y,396,h,16,'',gold,2.4);
+      text(name(title),307,y+b*.23,19,col,176,900);
+      text(tr('سطح ','Level ')+num(S.tier(a))+' / '+num(50),307,y+b*.48,14,white,158);
+      rect(251,y+b*.64,112,b*.28,10,on?'#ffdc89':'#2b335c',on?'#ffeaba':col);
+      text(on?tr('فعال','Active'):tr('انتخاب','Select'),307,y+b*.78,14,on?'#351529':white,99,800);
+      if(market.owned.includes(S.products[i]))icon(10,200,y+23,40);
+      if(h>b+28)text(tr('دریافت‌شده  ','Claimed  ')+num(a.free.filter(Boolean).length+a.special.filter(Boolean).length)+' / '+num(100),210,y+(b+h)/2,14,col);
+      hit('season'+i,12,y,396,h,()=>keep(S.select(prefs,i)));
+    });
+    cta('calendar',13,H-97,186,48,tr('تقویم خودکار','Auto season'),()=>keep(S.select(prefs,null)),c.pinned==null?'sea':'ink');
+    cta('openPass',208,H-97,199,48,tr('ورود به بتل‌پس','Open pass'),enter,'sun');
+    text(tr('تجربهٔ داستان همیشه به فصل خودش می‌رسد','Story XP stays with its original season.'),210,H-22,14,aqua,379);
+  }
+  function highlights(back){
+    J.base(tr('یادگارهای فصل','Season keepsakes'),back);
+    banner(66,101);
+    const step=(H-222)/3;
+    for(const [j,n] of [10,25,50].entries()){
+      const y=182+step*j;
+      for(const p of [false,true]){
+        const k=milestone(n,p),x=p?215:13,h=step-10;
+        rect(x,y,192,h,14,grad(y,y+h,[p?'#50326e':'#2b426a','#101733']),C.owned(k)?'#8dffcc':k.color+'8c');
+        text((p?tr('ویژه','Premium'):tr('رایگان','Free'))+'  ·  '+tr('سطح ','Level ')+num(n),x+96,y+17,14,p?'#efbfff':aqua);
+        Emporium.art(k,x+96,y+h*.48,Math.min(h-59,121));
+        text(name(k.title).split(' · ')[0],x+96,y+h-21,16,white,172,800);
+        if(C.owned(k))Inbox.seal(x+17,y+18,true,false);
+        hit('mark'+n+Number(p),x,y,192,h,()=>viewItem(k));
+      }
+    }
+    text(tr('برای دیدن یا پوشیدن، یکی را لمس کن','Tap to inspect or equip'),210,H-21,14,aqua);
+  }
+  return {view,banner,open,move,dismiss,archive,highlights,grant,pending,viewItem,details};
 })();
