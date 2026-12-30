@@ -30,17 +30,13 @@ function gainXP(outcome){
   if(outcome==='won')return {...tally,to:Heroes.rank(h.xp),goods:state.cityLoot};
 }
 function openHall(){
-  heroTab=prefs.active;returnPage=page;page='hall';overlay='';
+  heroTab=prefs.active;returnPage=page;page='hall';overlay='';Vanguard.focus(heroTab);
 }
-const heroCuts={
-  heroes:[[0,310,609,919,1254],[[0,306,618,938,1254],[0,301,616,904,1254],[0,292,609,932,1254],[0,291,619,900,1254]]],
-  champions:[[0,311,623,940,1254],[[0,314,627,941,1254],[0,314,627,941,1254],[0,314,627,935,1254],[0,314,623,942,1254]]],
-  celestials:[[0,310,615,916,1254],[[0,309,617,937,1254],[0,316,620,912,1254],[0,299,617,926,1254],[0,307,613,920,1254]]],
-  crimson:[[0,312,611,921,1254],[[0,305,618,921,1254],[0,304,621,906,1254],[0,305,614,925,1254],[0,300,610,923,1254]]],
-  heirlooms:[[0,314,627,943,1254],[[0,314,627,943,1254],[0,311,625,943,1254],[0,313,627,943,1254],[0,326,627,941,1254]]],
-};
+const heroCuts=new Set(['crimson','celestials']);
 function heroCrop(key,cell){
-  const [rows,cols]=heroCuts[key],r=cell>>2,c=cell%4,col=cols[r];
+  const r=cell>>2,c=cell%4;
+  if(key!=='heroes')return [c*320,r*320,320,320];
+  const rows=[0,310,609,919,1254],col=[[0,306,618,938,1254],[0,301,616,904,1254],[0,292,609,932,1254],[0,291,619,900,1254]][r];
   return [col[c],rows[r],col[c+1]-col[c],rows[r+1]-rows[r]];
 }
 const echoes=[['نیش جاودان','Evervenom'],['موج سکوت','Stillness'],['داغ ابدی','Brand of fire'],['مه سرما','Winter mist']];
@@ -66,7 +62,7 @@ function heroSkin(i){
   return '';
 }
 function heroArt(i,x,y,size,lv=1,pose=null,override=null){
-  const skin=override??(market.preview?'':heroSkin(i)),special=!!heroCuts[skin]&&!!images[skin];
+  const skin=override??(market.preview?'':heroSkin(i)),special=heroCuts.has(skin)&&!!images[skin];
   const key=special?skin:i>=8?'champions':'heroes',hue=Heroes.roster[i][1];
   const cell=special?i:i%8+(lv>=20?8:0),mid=({heroes:60,champions:140,crimson:160,celestials:180})[key]+cell;
   const costume=!special&&!override&&skinActive('aurora_heroes');
@@ -98,53 +94,6 @@ function heroArt(i,x,y,size,lv=1,pose=null,override=null){
   if(lv>=30)insignia(x-size*.39,y+size*.33,lv===60?3:2,size/96);
 }
 const heroLand=['jade','rose','lava','snow','night','lava','dune','coral','dune','jade','coral','rose','rose','lava','night','snow'];
-function hall(){
-  sceneBase(tr('تالار قهرمانان','HEROES'),()=>page=returnPage);
-  const i=heroTab,[n,hue,r,delay,p,skills,ultimate]=Heroes.roster[i],xp=prefs.xp[i],lv=Heroes.rank(xp);
-  const base=H-303,mid=(base+70)/2,sz=Math.min(210,base-251);
-  const top=Math.max(91+sz*.5,Math.min(mid-45,base-164-sz*.5));
-  ctx.save();rounded(16,87,388,base-97,23);ctx.clip();
-  const img=images[heroLand[i]],scale=Math.max(388/img.width,(base-97)/img.height);
-  ctx.drawImage(img,210-img.width*scale/2,87+(base-97-img.height*scale)*.5,img.width*scale,img.height*scale);
-  ctx.fillStyle=grad(87,base-10,['#0312276a','#13274b44','#031329ed','#031329']);ctx.fillRect(16,87,388,base-97);
-  glow(210,top,160,hue+'99');
-  for(let j=0;j<14;j++){
-    const t=j*TAU/14+(prefs.calm?0:time*.13);
-    path([[210,top],[210+219*Math.cos(t),top+219*Math.sin(t)],[210+219*Math.cos(t+.1),top+219*Math.sin(t+.1)]],hue+'19');
-  }
-  ctx.restore();rect(16,87,388,base-97,23,'',hue,1.5);
-  ellipse(210,top+sz*.45,sz*.49,sz*.09,'#04142994',hue,1.4);
-  heroArt(i,210,top,sz,lv,{phase:time*2,gait:0,t:time});
-  rect(29,102,84,31,13,'#0a1c32',gold);
-  label(tr('سطح ','Lv. ')+num(lv),71,118,15,gold,72);
-  if(i===prefs.active)rect(317,102,77,31,13,'#0e3525','#84e4a4');
-  if(i===prefs.active)label(tr('فعال','Active'),356,119,15,'#b3ff93',75);
-  const y=base-137;
-  rect(23,y-21,374,143,15,grad(y-21,y+110,['#0411238a','#06152af5']));
-  label(name(n),210,y,24,gold,295);
-  label(name(skills),210,y+30,14,white,354);
-  label(tr('قدرت ویژه  ','Ultimate  ')+name(ultimate),210,y+56,16,hue,332);
-  rect(59,y+80,302,9,4,'#102e46','#567493');
-  rect(59,y+80,Math.max(1,302*(lv===30?1:xp%100/100)),9,4,hue);
-  label(lv===30?tr('سطح نهایی','MAX'):tr('تجربه  ','XP  ')+num(xp%100)+' / '+num(100),210,y+106,13,aqua);
-  for(let k=0;k<8;k++){
-    const x=19+k%4*97,yy=base+Math.floor(k/4)*83,col=Heroes.roster[k][1];
-    rect(x,yy,90,77,13,grad(yy,yy+78,[col+(i===k?'ae':'4b'),'#071932']),i===k?gold:'#42708e',i===k?2.8:1);
-    heroArt(k,x+45,yy+32,58,Heroes.rank(prefs.xp[k]));
-    rect(x+3,yy+54,84,20,8,'#031229ce');
-    label(name(Heroes.roster[k][0]),x+45,yy+64,12,white,81);
-    if(k===prefs.active)star(x+11,yy+12,7);
-    hit('pick'+k,x,yy,90,77,()=>{heroTab=k;Sound.voice(k)});
-  }
-  label(tr('انتخاب برای نبرد تازه','Applies to new battles'),210,H-108,14,aqua);
-  if(Capital.away(prefs.kingdom,i)){
-    button('away',38,H-81,344,55,tr('در مأموریت','On a mission'),()=>{},'dark',18);
-    return;
-  }
-  button('choose',38,H-81,344,55,tr('انتخاب قهرمان','Select hero'),()=>{
-    prefs.active=i;write('options',prefs);page=returnPage;Sound.voice(i)
-  },'green',19);
-}
 function commandButton(sy){
   const h=state.hero,active=h.life>0;
   tile(153,sy,46,48,!active&&h.cool>0?'dark':'green',10,aim==='hero');

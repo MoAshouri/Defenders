@@ -1097,6 +1097,7 @@ canvas.addEventListener('pointerup',e=>{
   if(page==='court'&&!overlay&&Math.abs(d.x0-x)>74&&Math.abs(d.y0-y)<58){
     Court.swipe((d.x0>x?1:-1)*(prefs.fa?-1:1));return;
   }
+  if(page==='hall'&&Math.abs(d.x0-x)>74&&Math.abs(d.y0-y)<58){Vanguard.turn();return}
   if(page==='shop'&&Math.abs(d.x0-x)>74&&Math.abs(d.y0-y)<58){Emporium.turn(d.x0>x?1:-1);return}
   if(page==='select'&&chart.list&&!overlay&&Math.abs(d.x0-x)>74&&Math.abs(d.y0-y)<58){
     moveChapter(chapter+(d.x0>x?1:-1));return;
@@ -1125,7 +1126,7 @@ window.goBack=()=>{
   else if(page==='kingdom')City.back();
   else if(page==='shop')Emporium.back();
   else if(page==='vault')page='home';
-  else if(page==='hall')page=returnPage;
+  else if(page==='hall')Vanguard.back();
   else if(page==='guide')leaveGuide();
   else if(page==='select'&&chart.list){chart.list=false;focusChart(chapter)}
   else if(page==='select')page='home';
@@ -1195,7 +1196,7 @@ function render(){
   else if(page==='court')Court.view();
   else if(page==='arena')Arena.view();
   else if(page==='kingdom')City.draw();
-  else if(page==='hall')hall();
+  else if(page==='hall')Vanguard.view();
   else if(page==='guide')guideView();
   else{
     ctx.fillStyle=navy;ctx.fillRect(0,0,W,H);
