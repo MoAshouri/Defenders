@@ -115,6 +115,18 @@ final class Nearby {
         owner.runOnUiThread(()->{if(!closed)start().join(ip,port,pin);});
     }
     @JavascriptInterface public void send(String packet){LanPipe p=pipe;if(p!=null)p.send(packet);}
+    @JavascriptInterface public String qr(String code){return InviteCode.encode(code);}
+    @JavascriptInterface public void scan(boolean fa){
+        owner.runOnUiThread(()->{
+            if(closed)return;
+            try{owner.startActivityForResult(new Intent(owner,ScanRoom.class).putExtra("fa",fa),SCAN);}
+            catch(RuntimeException ignored){event("error","camera");}
+        });
+    }
+    void result(int result,Intent data){
+        if(result==Activity.RESULT_FIRST_USER)event("error","camera");
+        if(result==Activity.RESULT_OK&&data!=null)event("scan",data.getStringExtra("room"));
+    }
     @JavascriptInterface public void leave(){owner.runOnUiThread(this::stop);}
     void close(){closed=true;stop();}
 }

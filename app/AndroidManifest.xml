@@ -5,6 +5,9 @@
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
     <application android:label="Defenders" android:icon="@drawable/crest"
         android:allowBackup="false" android:usesCleartextTraffic="false"
         android:hardwareAccelerated="true" android:enableOnBackInvokedCallback="false"
@@ -28,6 +31,7 @@
                 <data android:scheme="content" android:mimeType="application/vnd.moashouri.defenders.map"/>
             </intent-filter>
         </activity>
+        <activity android:name=".ScanRoom" android:exported="false" android:screenOrientation="portrait"/>
         <provider android:name=".Maps" android:authorities="com.moashouri.defenders.maps"
             android:exported="false" android:grantUriPermissions="true"/>
     </application>

@@ -49,9 +49,15 @@ cp art/crest.png out/res/drawable-nodpi/crest.png
 "$bt/aapt2" link --manifest out/AndroidManifest.xml -I "$android" -A out/assets \
     --min-sdk-version 26 --target-sdk-version 35 --version-code "${VERSION_CODE:-709}" \
     -o out/package.apk out/res.zip
-javac -encoding UTF-8 --release 8 -classpath "$android" -d out/classes app/*.java out/IInAppBillingService.java
+zxing=out/zxing-core-3.5.3.jar
+if ! test -s "$zxing";then
+    curl --fail --location --retry 3 --max-time 90 https://repo.maven.apache.org/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar -o "$zxing.tmp"
+    mv "$zxing.tmp" "$zxing"
+fi
+echo "8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82  $zxing" | sha256sum --check
+javac -encoding UTF-8 --release 8 -classpath "$android:$zxing" -d out/classes app/*.java out/IInAppBillingService.java
 jar cf out/classes.jar -C out/classes .
-"$bt/d8" --min-api 26 --lib "$android" --output out/dex out/classes.jar
+"$bt/d8" --min-api 26 --lib "$android" --output out/dex out/classes.jar "$zxing"
 zip -qj out/package.apk out/dex/classes.dex
 "$bt/zipalign" -f 4 out/package.apk out/aligned.apk
 if [ "${UNSIGNED_ONLY:-0}" = "1" ]; then

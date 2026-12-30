@@ -135,6 +135,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int code,int result,android.content.Intent data) {
         super.onActivityResult(code,result,data);
+        if(code==Nearby.SCAN){nearby.result(result,data);return;}
         if(maps!=null)maps.result(code,result,data);
         if(market!=null)market.result(code);
     }
