@@ -232,15 +232,30 @@ const Arena=(()=>{
     const s=state,t=s.trial,y=(H-468)/2,won=s.phase==='won';
     buttons.length=0;rect(0,0,W,H,0,'#030b1fcf');panel(24,y,372,468);
     const title=Trials.modes[t.id];
-    glow(210,y+88,92,won?'#fdca5b8a':'#ff443c6c');emblem(t.id,210,y+79,106);
+    glow(210,y+88,92,won?'#fdca5b8a':'#ff443c6c');
+    if(t.lead==null)emblem(t.id,210,y+79,106);
+    else{
+      const p=Jewel.clock(),pose={phase:p*2,gait:0,t:p};
+      if(won)for(let j=0;j<12;j++){
+        const r=j*TAU/12+p*.3;
+        spark(210+105*Math.cos(r),y+80+47*Math.sin(r),3+Math.sin(j+3*p),gold);
+      }
+      if(t.partner!=null){
+        heroArt(t.lead,150,y+79,108,Heroes.rank(s.hero.xp),pose);
+        heroArt(t.partner,270,y+79,108,Heroes.rank(s.ally.xp),{...pose,flip:true});
+      }else if(t.grant&&t.quest<2){
+        const z=104+Math.sin(p*2)*3;
+        ctx.drawImage(images.heirlooms,...heroCrop('heirlooms',t.lead),210-z/2,y+79-z/2,z,z);
+      }else heroArt(t.lead,210,y+79,114,Heroes.rank(s.hero.xp),pose,t.grant&&t.quest===2?'crimson':null);
+    }
     label(won?tr('پیروزی','VICTORY'):t.wall>0&&s.wave===t.waves?tr('دژ پابرجاست','FORT STANDS'):t.cargo===0?tr('کاروان سقوط کرد','CARAVAN LOST'):tr('پایان چالش','RUN ENDED'),210,y+156,26,won?gold:'#ffb194');
-    label((t.season!=null?name(Seasons.catalog[t.season][0])+'   •   '+num(t.part+1):name(title[0]))+(t.bonus?tr('   •   یک صندوق ویژه','   •   Bonus chest'):''),210,y+196,18,aqua);
+    label((t.quest!=null?name(Sagas.tales[t.lead][2])+'   ·   '+num(t.quest+1):t.season!=null?name(Seasons.catalog[t.season][0])+'   •   '+num(t.part+1):name(title[0]))+(t.bonus?tr('   •   یک صندوق ویژه','   •   Bonus chest'):''),210,y+196,18,aqua);
     label(tr('موج کامل  ','Waves  ')+num(s.cleared)+'   •   '+tr('شکار  ','Kills  ')+num(s.kills),210,y+235,16);
     const remaining=won?'':reason(t,s);
     if(t.grant||t.shards){
       const extra=t.shards?'  +'+num(t.shards)+tr(' تکه',' shards'):'';
-      const msg=t.grant==='duo'?tr('جلوهٔ نهایی هر دو قهرمان فعال شد','Both ultimate seals unlocked'):[
-        name(Heroes.relics[t.lead]),tr('یادگار دوم و فریاد نبرد','Heirloom II and battle cry'),
+      const msg=t.grant==='duo'?tr('جلوهٔ نهایی هر دو قهرمان آزاد شد','Both ultimate seals unlocked'):[
+        name(Heroes.relics[t.lead]),tr('ارتقای یادگار و فریاد نبرد','Heirloom II and battle cry'),
         tr('یادگار کامل و لباس حماسی','Heirloom III and Epic outfit'),tr('داستان این قهرمان کامل شد','Chronicle complete')][t.quest];
       label((t.grant?msg:tr('ستارهٔ فصل','Chapter star'))+extra,210,y+271,17,gold,330);
     }

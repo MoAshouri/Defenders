@@ -70,7 +70,7 @@ const Collection=(()=>{
   }
   function worn(k){return parts(k).every(x=>x.slot==='frame'||!x.paid?active(x.slot)===x:!!skinActive(x.id))}
   function equip(k){
-    if(!owned(k)||k.pass!=null||k.id==='season_bundle')return false;
+    if(!owned(k)||k.heroPack||k.pass!=null||k.id==='season_bundle')return false;
     const on=!worn(k);
     const old=prefs.regalia,skins=prefs.skins;
     prefs.regalia={...old};prefs.skins={...skins};
@@ -278,11 +278,15 @@ const Emporium=(()=>{
     const i=C.items.indexOf(k);
     if(k.heroPack){
       const h=full?market.pick:[8,1,12,14,10][i-45];
-      if(k.id==='hero_saga')icon(15,x,y,w*.92);
+      if(k.id==='hero_saga'){
+        if(full)heroArt(h,x,y,w*.84,20,{phase:J.clock()*2,gait:0,t:J.clock()});
+        icon(15,full?x-w*.32:x,full?y+w*.19:y,w*(full?.49:.92));
+      }
       else{
         const skin=k.id==='hero_epic'?'crimson':k.id==='hero_legendary'?'celestials':'base';
-        if(k.id==='hero_fx')astralSeal(h,x,y,w*.61,J.clock()*.53%1);
-        heroArt(h,x,y,w*(k.id==='hero_fx'?.69:1),20,full?{phase:J.clock()*2,gait:0,t:J.clock()}:null,skin);
+        const original=full&&market.original;
+        if(!original&&k.id==='hero_fx')astralSeal(h,x,y,w*.61,J.clock()*.53%1);
+        heroArt(h,x,y,w*(k.id==='hero_fx'?.69:1),20,full?{phase:J.clock()*2,gait:0,t:J.clock()}:null,original?'base':skin);
         if(k.id==='hero_voices')icon(13,x-w*.3,y+w*.22,w*.48);
       }
       return;
@@ -484,8 +488,9 @@ const Emporium=(()=>{
     const cycle=d=>{market.pick=(i+d+16)%16};
     cta('prevLook',28,y+h-59,59,44,'‹',()=>cycle(-1));
     cta('nextLook',333,y+h-59,59,44,'›',()=>cycle(1));
-    const voice=k.id==='hero_voices';
-    cta('heroSample',98,y+h-59,224,44,voice?tr('پخش صدا','Play voice'):tr('تالار قهرمان','Visit hero'),()=>{
+    const voice=k.id==='hero_voices',story=k.id==='hero_saga';
+    cta('heroSample',98,y+h-59,224,44,voice?tr('پخش صدا','Play voice'):story?name(Sagas.tales[i][2]):market.original?tr('نمایش بسته','Show pack'):tr('ظاهر اصلی','Original'),()=>{
+      if(!voice&&!story){market.original=!market.original;return}
       if(voice){if(prefs.fx)Sound.voice(i+16);else inform(tr('صدا خاموش است','Sound is off'));return}
       launchHall=false;item=null;page='home';openHall();Vanguard.focus(i,k.id==='hero_saga'?'story':'style');
     },'plum');
@@ -500,7 +505,8 @@ const Emporium=(()=>{
     text(name(k.title),205,96,22,c,294,900);
     text(name(k.info),210,132,15,white,365);
     if(k.heroPack)heroPack(k,171,H-360);else if(market.index<4)compare(k,171,H-360);else contents(k,171,H-360);
-    const status=got?tr('در کلکسیون تو','In your collection'):local?
+    const earned=earnedHeroes(k.id);
+    const status=k.heroPack&&earned&&!got?tr('با بازی آزاد کرده‌ای   ','Already earned   ')+num(earned)+' / '+num(16)+(paid?tr('   ·   قیمت کامل بسته','   ·   Full pack price'):''):got?tr('در کلکسیون تو','In your collection'):local?
       (q.total>q.cost?tr('۲۵٪ تخفیف  ·  صرفه‌جویی ','25% off  ·  Save ')+num(q.total-q.cost)+tr(' تکه',' shards'):tr('خرید با تکه‌های به‌دست‌آمده در بازی','Purchase with earned shards')):
       savings(k.id)?num(savings(k.id))+tr('٪ ارزان‌تر از خرید جداگانه','% less than buying separately'):
       covered?tr('بخشی از این بسته را داری؛ خرید تکراری بسته است','Already own part of this pack. Duplicate sale blocked.'):

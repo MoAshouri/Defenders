@@ -10,17 +10,22 @@ const products=[
 ];
 // Stable IDs are appended to the existing catalogue so old favourites remain valid.
 const heroProducts=[
-  ['hero_epic',['گارد سرخ','Crimson guard'],['لباس حماسی هر ۱۶ قهرمان، آزاد از فصل سوم هر داستان هم هست','16 Epic looks. Also earned in each third chapter.'],'#ff9570'],
+  ['hero_epic',['گارد سرخ','Crimson guard'],['۱۶ لباس حماسی، قابل کسب با پایان فصل سوم هر داستان','16 Epic looks. Also earned in each third chapter.'],'#ff9570'],
   ['hero_legendary',['سپاه آسمان','Celestial guard'],['۱۶ لباس افسانه‌ای متحرک، قابل کسب در سطح ۶۰ هر قهرمان','16 animated Legendary looks. Also earned at hero level 60.'],'#ffe899'],
   ['hero_voices',['فریاد نبرد','Battle cries'],['۱۶ فریاد انگلیسی قدرت نهایی، قابل کسب در فصل دوم هر داستان','16 English ultimate calls. Also earned in chapter two.'],'#a8efed'],
-  ['hero_fx',['مهر ستارگان','Astral seals'],['جلوهٔ نهایی ۱۶ قهرمان، با یک پیروزی دونفره برای هر عضو هم آزاد می‌شود','16 ultimate effects. A duo victory also unlocks both heroes’ effects.'],'#d5a4ff'],
-  ['hero_saga',['پس‌گفتارها','After the oath'],['فصل چهارم ۱۶ داستان پس از سه پیروزی، قابل تهیه با تکه هم هست','16 epilogues after chapter three. Also available for shards.'],'#ffdc72']
+  ['hero_fx',['مهر ستارگان','Astral seals'],['۱۶ جلوهٔ نهایی، قابل کسب با پیروزی در نبرد دو قهرمان','16 ultimate effects. A duo victory also unlocks both heroes’ effects.'],'#d5a4ff'],
+  ['hero_saga',['پس‌گفتارها','After the oath'],['۱۶ پس‌گفتار پس از فصل سوم، قابل تهیه با تکه‌های بازی','16 epilogues after chapter three. Also available for shards.'],'#ffdc72']
 ];
 const bundles=()=>({royal_bundle:products.slice(0,4).map(p=>p[0]),season_bundle:Seasons.products});
+function earnedHeroes(sku){
+  if(!sku.startsWith('hero_'))return 0;
+  return prefs.legends.filter((a,i)=>sku==='hero_epic'?a.chapter>=3:sku==='hero_legendary'?Heroes.rank(prefs.xp[i])===60:
+    sku==='hero_voices'?a.chapter>=2:sku==='hero_fx'?a.duo:sku==='hero_saga'&&(a.extra||a.chapter===4)).length;
+}
 function canOrder(sku){
   const price=market.prices[sku];
   return !!window.DefendersMarket&&market.status==='ready'&&typeof price==='string'&&!!price.trim()&&
-    ([...products,...heroProducts].some(p=>p[0]===sku)||Seasons.products.includes(sku))&&!market.owned.includes(sku)&&
+    ([...products,...heroProducts].some(p=>p[0]===sku)||Seasons.products.includes(sku))&&!market.owned.includes(sku)&&earnedHeroes(sku)<16&&
     !bundles()[sku]?.some(k=>market.owned.includes(k));
 }
 const market={owned:[],prices:{},status:'direct',vendor:'',index:0,original:false,preview:'',pick:0,tier:0,actual:false};

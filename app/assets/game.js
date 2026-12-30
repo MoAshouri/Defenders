@@ -1289,7 +1289,7 @@ const FrameArt=(()=>{
   };
   const requireAll=keys=>Promise.all([...new Set(keys)].map(get));
   function needed(){
-    if(page==='battle')return [...combat,Realms[state.level].art,...(state.level<3?[['jade','night','caldera'][state.level]]:[])];
+    if(page==='battle')return [...combat,Realms[state.level].art,...(state.trial?.lead!=null?['heirlooms','crimson']:[]),...(state.level<3?[['jade','night','caldera'][state.level]]:[])];
     if(page==='hall')return [heroLand[heroTab],'heirlooms','crimson','celestials','treasures'];
     if(page==='kingdom')return ['gates','forts','jade','rose','night','sprites','garden','worldmap','courtyard','chamber','royals','civics','district'];
     if(page==='shop')return [...units,'heirlooms','crimson','celestials','gates','royals','civics','district','treasures','bazaar','panorama','heraldry'];

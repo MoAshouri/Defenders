@@ -14,7 +14,7 @@ const Vanguard=(()=>{
   const poses=()=>({phase:J.clock()*2,gait:0,t:J.clock()});
   const decor=(i,x,y,z)=>ctx.drawImage(images.heirlooms,...heroCrop('heirlooms',i),x-z/2,y-z/2,z,z);
   function focus(i,area='roster'){
-    heroTab=i;section=area;confirm='';sheet=Math.floor(i/8);
+    heroTab=i;section=area;confirm='';sealAt=-100;sheet=Math.floor(i/8);
     branch=0;node=Math.min(2,rec().tree[0]);part=Math.min(3,rec().chapter);skin=heroSkin(i);
     if(area==='duo'){
       mate=roster.findIndex((_,j)=>j!==i&&!away(j));

@@ -54,7 +54,7 @@ const Vfx=(()=>{
     }
   }
   function hero(e,t,x,y){
-    const k=e.id,c=e.color,dir=e.tx<x?-1:1;
+    const k=e.id,c=e.color,dir=X(e.tx)<x?-1:1;
     const ax=x+dir*[20,0,14,18,14,24,0,19,19,15,15,14,12,19,15,11][k],ay=y+[-24,-24,-41,-42,-40,-27,-24,-35,-27,-32,-30,-23,-28,-24,-42,-26][k];
     const dx=X(e.tx)-ax,dy=Y(e.ty)-13-ay,d=Math.hypot(dx,dy);
     ctx.translate(ax,ay);ctx.rotate(Math.atan2(dy,dx));
