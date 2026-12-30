@@ -1099,6 +1099,7 @@ canvas.addEventListener('pointerup',e=>{
   Sound.open();const {x,y}=coords(e),d=drag,b=buttonAt(x,y);
   if(d.panning&&page==='select'&&!overlay)rememberChart();
   cancelTouch();if(d.panning||d.scene!==page||d.modal!==overlay)return;
+  if(page==='workshop'&&d.button==='mapBoard')return Studio.touch(d,x,y);
   if(page==='court'&&!overlay&&Math.abs(d.x0-x)>74&&Math.abs(d.y0-y)<58){
     Court.swipe((d.x0>x?1:-1)*(prefs.fa?-1:1));return;
   }
