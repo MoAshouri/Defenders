@@ -5,9 +5,9 @@
   <img alt="Shattered Crown" src="docs/crown.jpg" width="182">
 </div>
 
-# Defenders 3.7.09 • Map Forge
+# Defenders 3.9.09 • Alliance
 
-Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,249 waves
+Android 8+ · فارسی / English · Offline solo and local two-player battles · 100 stages · 1,249 waves
 
 | Version | Changes |
 | --- | --- |
@@ -94,6 +94,31 @@ Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,2
 | 3.6.07 | Add optional chapter stars, shards and extra portrait choices |
 | 3.6.08 | Check every pair, all story battles, saved state and portrait controls |
 | 3.6.09 | Package the direct offline release |
+
+## Alliance • local matches
+
+Both phones need compatible Defenders 3.9 builds on one private IPv4 network. One player opens **Local play → Host a room**. The other chooses **Join a friend** and either scans the QR, picks the advertised room and enters its PIN, or enters the displayed IP, port and PIN. Use the IP of the shared interface if the host has several. Guest networks and hotspot client isolation can block peer traffic. No rented server, account, internet connection or purchase is needed.
+
+* **Shared keep** puts two independently controlled level-10 heroes on one battlefield. Both players can build or upgrade. The treasury and spells are shared. Only the builder can sell a tower. Activate Link when both heroes have 60 energy.
+* **Twin defence** runs a copy of the chosen single-keep battlefield on each front. Send 50 gold or pay 90 to repair up to three life on your teammate’s keep. Both must survive.
+* **Versus** offers a single match or a series of up to three. Send wolves, armoured orcs or golems during an incoming wave, up to three times with six seconds between dispatches. A fallen keep loses. Remaining life and finish time break ties. Simultaneous equal outcomes are draws.
+
+The host chooses from campaign stages, six templates and playable personal or imported maps. Co-op uses single-keep maps. Versus accepts dual keeps too. Guests can save a copy of the chosen custom map. Both players ready up after configuration changes and before each wave. The host starts the match. Either player can pause. Local play has no campaign payouts, uses separate result history and keeps the last 32 outcomes on the device.
+
+Keep both apps running. After a link interruption reconnect to the same network within 90 seconds. The host replays missing input frames from memory. Leaving a room, killing the app or changing the host IP ends the session. Local TCP is plaintext. Use a trusted network. Android NSD advertises only while hosting. The optional scanner uses ZXing Core 3.5.3 under the [Apache license](app/assets/ZXingLicense.txt). The build downloads a pinned JAR or uses the same pre-staged file under out.
+
+| Version | Changes |
+| --- | --- |
+| 3.9.00 | Two-seat LAN sockets and reconnect leases |
+| 3.9.01 | Discovery and manual connection |
+| 3.9.02 | Local QR generation and optional camera |
+| 3.9.03 | Fixed-step co-op and versus rules |
+| 3.9.04 | Readiness, acknowledgements and recovery |
+| 3.9.05 | Lobby, campaign and custom maps, hero selection |
+| 3.9.06 | Resource support, enemy dispatch, results and rematches |
+| 3.9.07 | Two browser clients over JVM TCP, QR and emulator tests |
+| 3.9.08 | Privacy, support and reviewer instructions |
+| 3.9.09 | Signed direct release |
 
 ## Map Forge
 
@@ -223,7 +248,7 @@ The direct APK offers shard checkout, free passes, stories and cosmetic previews
 
 ## Campaign
 
-A single-player, offline, portrait tower defense game with Persian and English UI. The APK contains every map, sprite, sound generator and script. It has no network permission, ads or account requirements.
+The portrait solo campaign works offline in Persian and English. The APK contains every campaign map, sprite, sound generator and script.
 
 | Realm | Stages | Campaign waves |
 | --- | ---: | ---: |
@@ -268,7 +293,7 @@ Keep full health at every keep for three stars or at least 60% for two. Sand Tom
 
 ## Android
 
-Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.7.09 has version code 709. Install over the signed 3.6.09 build to preserve progress. If Android reports a certificate conflict, keep your existing installation and check the certificate before proceeding. Store updates must use the same release certificate and a higher version code.
+Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.9.09 has version code 909. Install over the signed 3.7.09 build to preserve progress. If Android reports a certificate conflict, keep your existing installation and check the certificate before proceeding. Store updates must use the same release certificate and a higher version code.
 
 SHA-256 of the public certificate
 

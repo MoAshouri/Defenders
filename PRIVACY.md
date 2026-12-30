@@ -2,9 +2,9 @@
 
 <div dir="rtl">
 
-نسخهٔ ۳٫۷ اندروید • ۳۰ دسامبر ۲۰۲۶
+نسخهٔ ۳٫۹ اندروید • ۳۱ دسامبر ۲۰۲۶
 
-بازی مدافعان قلعه تک‌نفره و آفلاین است. برای بازی کردن نیازی به ایجاد حساب، نام، شماره تلفن یا ایمیل ندارید.
+بخش تک‌نفرهٔ مدافعان قلعه آفلاین است. برای بازی دونفره دو گوشی به یک شبکهٔ محلی مشترک نیاز دارند. برای بازی کردن نیازی به ایجاد حساب، نام، شماره تلفن یا ایمیل ندارید.
 
 **چه اطلاعاتی روی گوشی می‌ماند؟**
 
@@ -12,7 +12,11 @@
 
 **دسترسی‌ها**
 
-برنامه مجوز اینترنت، مخاطبان، موقعیت مکانی، میکروفون، دوربین یا گالری درخواست نمی‌کند. نقشه‌ها، موسیقی و تصاویر همراه فایل نصب ارائه می‌شوند.
+مجوز شبکهٔ اندروید (INTERNET) برای پیدا کردن و اتصال مستقیم دو گوشی در شبکهٔ محلی استفاده می‌شود. فقط با انتخاب اسکن QR دسترسی به دوربین درخواست می‌شود. تصویرها در حافظهٔ گوشی پردازش می‌شوند و ذخیره یا ارسال نمی‌شوند. برای ورود دستی می‌توانید دسترسی دوربین را ندهید.
+
+**بازی دونفره**
+
+اتاق میزبان روی شبکهٔ محلی قابل شناسایی است. نشانی محلی و درگاه ارتباط در این شبکه استفاده می‌شوند. نام مستعار، قهرمان، نقشهٔ انتخاب‌شده (شامل نام سازنده در نقشه‌های شخصی)، فرمان‌ها و وضعیت بازی میان دو گوشی ردوبدل می‌شوند. آخرین ۳۲ نتیجه و نام‌های مستعار روی دستگاه می‌مانند. اطلاعات این ارتباط محلی به صورت متن ساده منتقل می‌شود. در شبکهٔ مورد اعتماد بازی کنید و از نام یا جزئیات خصوصی استفاده نکنید. رمز اتاق را فقط با هم‌بازی خود به اشتراک بگذارید.
 
 **نقشه‌ساز**
 
@@ -30,9 +34,11 @@
 
 ## Privacy notice
 
-Defenders 3.7 for Android • 30 December 2026
+Defenders 3.9 for Android • 31 December 2026
 
-This single-player game works offline without an account. It stores language, audio settings, the last realm, best waves, stars and one active battle locally. No gameplay or personal data is sent to the developer. The APK requests no internet, location, contacts, camera, media library or microphone permission. It includes no analytics, advertising, tracking.
+The solo game works offline without an account. It stores language, audio settings, the last realm, best waves, stars and one active battle locally. No gameplay or personal data is sent to the developer. The direct APK includes no analytics, advertising or tracking.
+
+Local play uses Android’s INTERNET permission for LAN discovery and direct communication. Rooms advertise a local service on the chosen network. The local IP, port, nickname, chosen hero, selected map and optional author, commands and game status are exchanged between the devices. The most recent 32 results with nicknames stay on each device. Room messages use plaintext. Use a trusted network, avoid private names and share the room PIN only with your partner. Camera permission is requested only for scanning an invitation. Camera frames are decoded in memory and never saved or transmitted. Manual entry works without camera access.
 
 Map Forge stores maps, best results and active custom battles on the device. When you share a file or code, it contains the map title, optional creator name and the map design. Omit private information from both names. No game progress or account details are included. Only the file or message you choose is read for import. Exported copies outside the app can remain after uninstallation.
 
