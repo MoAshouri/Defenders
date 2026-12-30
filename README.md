@@ -5,7 +5,7 @@
   <img alt="Shattered Crown" src="docs/crown.jpg" width="182">
 </div>
 
-# Defenders 3.6.09 • Vanguard
+# Defenders 3.7.09 • Map Forge
 
 Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,249 waves
 
@@ -94,6 +94,29 @@ Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,2
 | 3.6.07 | Add optional chapter stars, shards and extra portrait choices |
 | 3.6.08 | Check every pair, all story battles, saved state and portrait controls |
 | 3.6.09 | Package the direct offline release |
+
+## Map Forge
+
+Open **Map Forge** on the home screen. Start from a blank field or remix a template. Every editor tool, decoration, environment, commander, unit, export option and community map is available immediately. No account, campaign completion, store entitlement, shard or subscription is required. Earlier store products stay separate.
+
+1. Tap open land to extend a route. The first point is the entry and the final point becomes the keep. Tap along a segment to insert a bend, drag handles to move them and use Erase to remove an item from the current layer. End lanes together to share a keep.
+2. Choose up to 24 tower sites or auto-place them. Add up to 64 scenery pieces. Use grid snapping, mirroring and 60 undo steps. Changes save locally. Editing an existing map clears that copy’s record and active run on first change, so duplicate it first to retain both versions.
+3. Set the environment, weather, keep, gold, health and level-10 commander. Configure up to 30 waves of six ordered squads, a boss, pace and lane. Each wave holds up to 80 units including the boss. All nine environments, eight weather modes, 21 props, 16 heroes, 80 enemy types and 15 bosses are included.
+4. Playtest then **Share** a .dfmap file or a text invitation using Android. The same validated map plays on the receiving phone. Choose **Open file** for a downloaded document or **Paste code** for a text invitation. Confirm the preview to save it under Friends. **Remix** creates a separate editable copy. The author name is optional and self-reported.
+5. Play is asynchronous. Local battles and best results are per map and independent of story progression. Validation checks structure, safety limits and geometry. It does not promise that an author’s challenge can be won. Export before clearing data or uninstalling.
+
+| Version | Changes |
+| --- | --- |
+| 3.7.00 | Define the DF37 map format, route checks and auto-placement |
+| 3.7.01 | Support authored battles and climates |
+| 3.7.02 | Add Android document import, export and sharing |
+| 3.7.03 | Isolate maps, saves and records from campaign data |
+| 3.7.04 | Add library, credits, invitations and immutable friend originals |
+| 3.7.05 | Add touch editing, scenery, grid, mirror and undo |
+| 3.7.06 | Add commanders, weather, enemy squads, pace and wave order |
+| 3.7.07 | Connect tests, resume, results and rematches |
+| 3.7.08 | Tune templates and test offline sharing, corrupt files and touch layouts |
+| 3.7.09 | Package free Map Forge for Android |
 
 ## Vanguard
 
@@ -245,7 +268,7 @@ Keep full health at every keep for three stars or at least 60% for two. Sand Tom
 
 ## Android
 
-Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.6.09 has version code 609. Install over the signed 3.4.09 build to preserve progress. If Android reports a certificate conflict, keep your existing installation and check the certificate before proceeding. Store updates must use the same release certificate and a higher version code.
+Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.7.09 has version code 709. Install over the signed 3.6.09 build to preserve progress. If Android reports a certificate conflict, keep your existing installation and check the certificate before proceeding. Store updates must use the same release certificate and a higher version code.
 
 SHA-256 of the public certificate
 
