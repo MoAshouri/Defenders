@@ -25,6 +25,7 @@ public final class MainActivity extends Activity {
     private WebView game;
     private Market market;
     private Maps.Bridge maps;
+    private Nearby nearby;
 
     private WebResourceResponse asset(String url) {
         if (url.startsWith(ORIGIN)) {
@@ -62,6 +63,7 @@ public final class MainActivity extends Activity {
         settings.setSupportZoom(false);
         settings.setMediaPlaybackRequiresUserGesture(true);
         maps=new Maps.Bridge(this,game);
+        nearby=new Nearby(this,game);
         game.setWebViewClient(new WebViewClient(){
             @Override public void onPageFinished(WebView view,String url){
                 if((ORIGIN+"index.html").equals(url))maps.ready();
@@ -137,6 +139,7 @@ public final class MainActivity extends Activity {
         if(market!=null)market.result(code);
     }
     @Override protected void onDestroy() {
+        if(nearby!=null)nearby.close();
         if(maps!=null)maps.close();
         if(market!=null)market.close();
         if(game!=null) {
