@@ -21,7 +21,7 @@ const Capital=(()=>{
   function init(k){
     siege.init(k);
     k.expeditions=(Array.isArray(k.expeditions)?k.expeditions:[]).filter(t=>t&&
-      Number.isInteger(t.id)&&routes[t.id]&&Number.isInteger(t.hero)&&t.hero>=0&&t.hero<8&&
+      Number.isInteger(t.id)&&routes[t.id]&&Number.isInteger(t.hero)&&t.hero>=0&&t.hero<16&&
       Number.isInteger(t.left)&&t.left>=0&&t.left<=routes[t.id][1]&&Array.isArray(t.loot)&&t.loot.length===3&&
       t.loot.every(n=>Number.isSafeInteger(n)&&n>=0)).slice(0,2);
     k.returns=Number.isSafeInteger(k.returns)&&k.returns>0?k.returns:0;
@@ -44,16 +44,16 @@ const Capital=(()=>{
   }
   // Destination, waves, required building, preferred heroes and base cargo.
   const routes=[
-    [['درهٔ زمرد','Emerald Vale'],3,0,[0,1],[40,22,3]],
-    [['کاروان نمک','Salt Caravan'],4,1,[1,2],[110,16,4]],
-    [['برج یخی','Frost Spire'],5,3,[3,7],[52,16,16]],
-    [['معدن متروک','Lost Quarry'],6,2,[4,6],[68,80,6]],
-    [['فانوس سرخ','Crimson Beacon'],8,9,[2,5],[145,52,18]],
-    [['گنج اژدها','Dragon Hoard'],10,8,[5,7],[230,80,22]]
+    [['درهٔ زمرد','Emerald Vale'],3,0,[0,1,8,12],[40,22,3]],
+    [['کاروان نمک','Salt Caravan'],4,1,[1,2,9],[110,16,4]],
+    [['برج یخی','Frost Spire'],5,3,[3,7,10],[52,16,16]],
+    [['معدن متروک','Lost Quarry'],6,2,[4,6,11,14],[68,80,6]],
+    [['فانوس سرخ','Crimson Beacon'],8,9,[2,5,13],[145,52,18]],
+    [['گنج اژدها','Dragon Hoard'],10,8,[5,7,15],[230,80,22]]
   ];
   const away=(k,i)=>k.trip?.hero===i||k.expeditions.some(t=>t.hero===i);
   const slots=k=>k.levels[0]>=3?2:1;
-  const available=(p,i,held)=>Number.isInteger(i)&&i>=0&&i<8&&i!==held&&i!==p.arena?.save?.hero?.id&&i!==p.active&&!away(p.kingdom,i);
+  const available=(p,i,held)=>Number.isInteger(i)&&i>=0&&i<16&&i!==held&&i!==p.arena?.save?.ally?.id&&i!==p.arena?.save?.hero?.id&&i!==p.active&&!away(p.kingdom,i);
   function plan(k,id,hero){
     const [,left,,experts,base]=routes[id];
     const bonus=1+(experts.includes(hero)?.2:0)+(k.tech[11]?.25:0);
@@ -74,7 +74,7 @@ const Capital=(()=>{
     if(index<0)return false;
     const [t]=k.expeditions.splice(index,1);
     k.stock=k.stock.map((n,i)=>Math.min(9999999,n+t.loot[i]));
-    p.xp[t.hero]=Math.min(2900,p.xp[t.hero]+routes[t.id][1]*12);
+    p.xp[t.hero]=Math.min(5900,p.xp[t.hero]+routes[t.id][1]*12);
     if(++k.returns%3===0)p.profile.boxes++;
     return true;
   }

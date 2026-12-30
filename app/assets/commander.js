@@ -20,7 +20,7 @@ const Command=(()=>{
     c.cards??={};c.cardPrizes??={};
     c.medals??={};
     c.avatar??=0;c.frame??=0;c.title??=0;
-    c.heroWins??=Array(8).fill(0);c.pay??=0;
+    c.heroWins=Array.from({length:16},(_,i)=>c.heroWins?.[i]||0);c.pay??=0;
     return c;
   }
   function add(p,key,n=1,source){

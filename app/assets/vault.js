@@ -104,7 +104,7 @@ function gearPage(p,v,y,h){
 }
 function talentPage(p,v,y,h){
   const id=v.id,lv=Heroes.rank(prefs.xp[id]),row=p.skills[id],mid=y+h*.49;
-  for(const d of [-1,1])button('cycle'+d,43+(d+1)*141,y+27,52,42,d<0?'‹':'›',()=>v.id=(id+d+8)%8,'blue',22);
+  for(const d of [-1,1])button('cycle'+d,43+(d+1)*141,y+27,52,42,d<0?'‹':'›',()=>v.id=(id+d+16)%16,'blue',22);
   heroArt(id,142,y+46,59,lv);
   label(name(Heroes.roster[id][0]),245,y+34,17,gold,126);
   label(tr('امتیاز  ','Points  ')+num(Treasury.points(p,id,lv)),244,y+61,15,aqua);

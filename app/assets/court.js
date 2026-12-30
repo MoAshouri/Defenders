@@ -102,7 +102,8 @@ const Court=(()=>{
     });
     label(tr('پیروزی با هر قهرمان','Wins by hero'),210,H-118,16,white);
     c.heroWins.forEach((v,i)=>{
-      heroArt(i,35+i*50,H-70,47);label(num(v),35+i*50,H-28,15,gold,47);
+      const x=23+i%8*49,y=H-78+Math.floor(i/8)*44;
+      heroArt(i,x,y,32);label(num(v),x+20,y,13,gold,18);
     });
   }
   function arrows(y,max,change=i=>sheet=i,at=sheet){

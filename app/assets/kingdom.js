@@ -27,7 +27,7 @@ const Kingdom=(()=>{
     k.blessing=int(k.blessing,2);
     const trip=k.trip;
     if(!trip||!k.levels[9]||!Number.isInteger(trip.route)||!routes[trip.route]||
-      !Number.isInteger(trip.hero)||trip.hero<0||trip.hero>=8||trip.hero===p.active)k.trip=null;
+      !Number.isInteger(trip.hero)||trip.hero<0||trip.hero>=16||trip.hero===p.active)k.trip=null;
     else{
       trip.rank=Math.max(1,int(trip.rank,k.levels[9]));
       trip.left=int(trip.left,routes[trip.route][1]);
@@ -135,7 +135,7 @@ const Kingdom=(()=>{
     s.realmBonus={tech:k.tech.slice(),winter:temple&&k.blessing===2?1+temple:0,research:k.research.slice(),magic:k.magic.slice(),shield:(k.squad?0:2*rank)+(k.tech[3]?2:0),archers:k.squad?15*rank:0};
   }
   const tuition=[70,15,3];
-  const lesson=(k,p,id)=>k.levels[5]&&!policy.away(k,id)&&Number.isInteger(id)&&id>=0&&id<8?Math.min(2900-p.xp[id],25+15*k.levels[5]+(k.tech[10]?20:0)):0;
+  const lesson=(k,p,id)=>k.levels[5]&&!policy.away(k,id)&&Number.isInteger(id)&&id>=0&&id<16?Math.min(5900-p.xp[id],25+15*k.levels[5]+(k.tech[10]?20:0)):0;
   function train(k,p,id){
     const xp=lesson(k,p,id);
     if(!(xp>0)||!pay(k,tuition))return false;
@@ -164,14 +164,14 @@ const Kingdom=(()=>{
     return {loot:[(12+rank*3)*w,(4+rank)*w,(1+Math.floor(rank/2))*w].map(v=>boost?Math.floor(v*1.25):v),xp:10*w};
   }
   function sail(k,p,hero,route,held){
-    if(!k.levels[9]||k.trip||policy.away(k,hero)||hero===held||hero===p.arena?.save?.hero?.id||hero===p.active||!Number.isInteger(hero)||hero<0||hero>=8||!Number.isInteger(route)||!routes[route])return false;
+    if(!k.levels[9]||k.trip||policy.away(k,hero)||hero===held||hero===p.arena?.save?.ally?.id||hero===p.arena?.save?.hero?.id||hero===p.active||!Number.isInteger(hero)||hero<0||hero>=16||!Number.isInteger(route)||!routes[route])return false;
     k.trip={hero,route,boost:k.tech[11],left:routes[route][1],rank:k.levels[9]};return true;
   }
   function claim(k,p){
     const t=k.trip;
     if(!t||t.left!==0)return false;
     const {loot,xp}=cargo(t.rank,t.route,t.boost);
-    credit(k,loot);p.xp[t.hero]=Math.min(2900,p.xp[t.hero]+xp);k.trip=null;
+    credit(k,loot);p.xp[t.hero]=Math.min(5900,p.xp[t.hero]+xp);k.trip=null;
     return true;
   }
   return {looks,depart,arrive,pending,routes,cargo,sail,claim,research,rate,trade,lesson,tuition,train,temperRank,temperCost,temper,studyCost,study,apply,init,names,goods,available,limit,price,gate,raise,tick,capacity,collect,yieldOf,reward};

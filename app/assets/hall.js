@@ -2,7 +2,7 @@
 let heroTab=0,returnPage='home';
 function initProfile(){
   Treasury.init(prefs);prefs.active??=0;
-  prefs.xp??=Array(8).fill(0);
+  prefs.xp=Heroes.roster.map((_,i)=>Math.max(0,Math.min(5900,Number(prefs.xp?.[i])||0)));
 }
 function equipHero(s){
   const h=s.hero;
@@ -18,7 +18,7 @@ function gainXP(outcome){
   state.cityLoot=goods.map((v,i)=>v+(state.cityLoot?.[i]||0));
   Treasury.award(prefs.profile,outcome==='won',n,state.rewardBonus||0);
   const value=13*(n-1)+(outcome==='won'?65:13);
-  prefs.xp[h.id]=Math.min(2900,prefs.xp[h.id]+value);h.xp=prefs.xp[h.id];
+  prefs.xp[h.id]=Math.min(5900,prefs.xp[h.id]+value);h.xp=prefs.xp[h.id];
   const tally=state.earnings??={boxes:0,dust:0,xp:0,hero:0,from:Heroes.rank(old)};
   tally.boxes+=p.boxes-before[0];tally.dust+=p.dust-before[1];
   tally.xp+=p.xp-before[2];tally.hero+=h.xp-old;

@@ -394,7 +394,7 @@ const City=(()=>{
     if(i===2)return tr('ساخت و تقویت تجهیزات در شش مجموعه','Craft and temper gear across six families');
     if(i===3)return tr('پژوهش در جادوی یخبندان و شهاب','Study Blizzard and Meteor');
     if(i===4)return tr('انتخاب و تقویت مدافعان دروازه','Choose and strengthen a gate squad');
-    if(i===5)return tr('آموزش هشت قهرمان با منابع شهر','Train eight heroes with city resources');
+    if(i===5)return tr('آموزش شانزده قهرمان با منابع شهر','Train sixteen heroes with city resources');
     if(i===6)return tr('تقویت ضربهٔ ۲۷ ترکیب عنصری','Boost 27 elemental reactions');
     if(i===7)return tr('مبادله با نرخ بهتر در هر سطح','Exchange resources at better rates each level');
     if(i===8)return tr('یک موهبت برای شروع نبرد انتخاب کن','Choose one blessing for new battles');
@@ -470,7 +470,7 @@ const City=(()=>{
     if(i===5){
       pickHero(y);
       const points=K.lesson(k,prefs,choice);
-      line(y+89,tr('تجربهٔ فعلی  ','Current XP  ')+num(prefs.xp[choice])+tr(' از ۲۹۰۰',' of 2900'),aqua);
+      line(y+89,tr('تجربهٔ فعلی  ','Current XP  ')+num(prefs.xp[choice])+tr(' از ۵۹۰۰',' of 5900'),aqua);
       if(points)amounts(K.tuition,210,y+124,238,true);
       button('lesson',64,y+149,292,44,points?tr('آموزش برای ','Train for ')+num(points)+tr(' تجربه',' XP'):Capital.away(k,choice)?tr('قهرمان در مأموریت است','Hero on mission'):tr('حداکثر سطح قهرمان','Max hero level'),()=>{
         if(points)act(K.train(k,prefs,choice),tr('آموزش کامل شد','Training complete'));

@@ -27,8 +27,9 @@ const Treasury=(()=>{
   function init(prefs){
     const p=prefs.profile??={
       xp:0,boxes:1,dust:16,quests:[],gear:Array.from({length:6},()=>[0,0,0,0,0]),
-      worn:Array(6).fill(-1),skills:Array.from({length:8},()=>[0,0,0])
+      worn:Array(6).fill(-1),skills:Array.from({length:16},()=>[0,0,0])
     };
+    p.skills=Array.from({length:16},(_,i)=>Array.from({length:3},(_,j)=>Math.min(10,Math.max(0,p.skills?.[i]?.[j]|0))));
     p.family??=Array(6).fill(0);
     p.collections??=sets.slice(1).map(()=>Array.from({length:6},()=>Array(5).fill(0)));
     refresh(p);return p;

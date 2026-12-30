@@ -7,8 +7,8 @@ const Council=(()=>{
   const keys=['tree','missions','defense','design'],styles=['purple','blue','red','green'];
   let envoy=0;
   function chooseHero(step){
-    for(let j=0;j<8;j++){
-      envoy=(envoy+8+step)%8;
+    for(let j=0;j<16;j++){
+      envoy=(envoy+16+step)%16;
       if(C.available(prefs,envoy,saved?.hero?.id))break;
     }
   }

@@ -9,9 +9,17 @@ const Champions=(()=>{
     [['احضارگر','Necromancer'],'#c29bff',271,.96,1.4,['نفرین، مکیدن جان، احضار اسکلت','Hex, drain, raise a skeleton'],['لشکر مردگان','Army of bones']],
     [['اژدهاسوار','Dragon Rider'],'#ffa568',303,1.13,1.62,['نفس آتشین، حمله هوایی، پس‌زنی','Fire breath, flyby, knockback'],['هجوم اژدها','Dragon flight']],
     [['سایه‌رو','Assassin'],'#ff709a',207,.68,1.3,['شکار قوی‌ترین، زهر، ضربهٔ نهایی','Hunt strongest, poison, execute'],['خنجر شب','Night blade']],
-    [['فرمانروای رعد','Storm Lord'],'#74befa',250,.92,1.5,['زنجیره، شوک، شکستن سپر','Chain, shock, break shields'],['صاعقهٔ آسمانی','Thunderclap']]
+    [['فرمانروای رعد','Storm Lord'],'#74befa',250,.92,1.5,['زنجیره، شوک، شکستن سپر','Chain, shock, break shields'],['صاعقهٔ آسمانی','Thunderclap']],
+    [['سپهبد خورشید','Sun Marshal'],'#ffc557',232,.76,1.32,['نیزهٔ نفوذی، شکستن زره و سوختگی','Piercing spear, guard break and searing strikes'],['سپیده‌دم','Solar flare']],
+    [['کیمیاگر','Alchemist'],'#a1ed71',256,.94,1.18,['ابر زهر، تضعیف زره و فرسایش','Toxic cloud, vulnerability and decay'],['باران اسید','Acid rain']],
+    [['ناخدای موج','Tide Captain'],'#57e7eb',207,.74,1.27,['پس‌زنی، کندی و شمشیر دوتایی','Pushback, slow and twin slashes'],['خیزاب','Tidal bore']],
+    [['سنگ‌بان','Stonewarden'],'#f1bb7c',158,1.09,2.05,['ضربهٔ زمین، گیجی و پوست سنگی','Quake, stagger and stone hide'],['گسل بزرگ','Fault line']],
+    [['چنگ‌نواز','Minstrel'],'#ffa1cf',287,.71,.95,['آوای سه‌گانه، درمان و شارژ هم‌پیمان','Three notes, healing and ally energy'],['سرود زندگی','Hymn of life']],
+    [['استاد باروت','Bombardier'],'#ff996d',315,1.29,1.92,['ترکش، گلولهٔ آتشین و انفجار بزرگ','Shrapnel, fire shot and heavy shell'],['بمباران','Broadside']],
+    [['ماه‌افسون','Eclipse Seer'],'#c994ff',277,.85,1.34,['نفرین، شکار غول و مکش نیرو','Hex, boss hunt and energy drain'],['ماه‌گرفتگی','Eclipse']],
+    [['راهب سیمرغ','Phoenix Monk'],'#ff745e',186,.57,1.07,['مشت شعله‌ور، رگبار و یک بار تولد دوباره','Fire fist, flurry and one rebirth per deployment'],['رستاخیز آتش','Rekindle']]
   ];
-  const rank=xp=>Math.min(30,1+Math.floor(Math.max(0,xp)/100));
+  const rank=xp=>Math.min(60,1+Math.floor(Math.max(0,xp)/100));
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   function init(s){
     const h=s.hero||{};
@@ -22,7 +30,7 @@ const Champions=(()=>{
     const h=s.hero,def=roster[h.id],lv=rank(h.xp);
     const m=h.bonus||{range:1,power:1,hp:1,speed:1,recharge:1,ult:1};
     return {range:def[2]*m.range,delay:def[3],power:m.power*(23+s.wave*3.4)*def[4]*(1+.023*(lv-1)),
-      hp:Math.round((100+lv*3+(h.id===1?80:0))*m.hp),speed:410*m.speed,recharge:m.recharge,ult:m.ult};
+      hp:Math.round((100+lv*3+(h.id===1?80:h.id===11?105:0))*m.hp),speed:410*m.speed,recharge:m.recharge,ult:m.ult};
   }
   function command(b,x,y){
     const s=b.data,h=s.hero;
@@ -33,7 +41,7 @@ const Champions=(()=>{
     }
     if(h.cool>0)return false;
     const st=stats(s);
-    Object.assign(h,{x,y,tx:x,ty:y,life:18,cool:24,health:st.hp,max:st.hp,cd:0,move:.55,shots:0,fallen:0,stride:0,facing:1,hurt:0,ultimatePose:0,preparing:false,flash:0});
+    Object.assign(h,{x,y,tx:x,ty:y,life:18,cool:24,health:st.hp,max:st.hp,cd:0,move:.55,shots:0,fallen:0,stride:0,facing:1,hurt:0,ultimatePose:0,preparing:false,reborn:false,flash:0});
     b.emit('deploy',x,y,h.id);return true;
   }
   function burn(m,p){m.fire=Math.max(m.fire,p*.56);m.burn=2.4}
@@ -63,8 +71,36 @@ const Champions=(()=>{
         if(h.shots%3===0&&n.type!==5)n.dist=Math.max(0,n.dist-62)}
     }else if(k===6){
       m.venom=3;m.toxin=p*.27;hit(m,m.hp<m.max*.28?3.4:1.13);
-    }else{
+    }else if(k===7){
       targets.slice(0,4).forEach((n,j)=>{n.guard=0;hit(n,.83**j);if(h.shots%3===0)stun(n,.36)});
+    }else if(k===8){
+      const dx=m.x-h.x,dy=m.y-h.y,len=Math.max(1,dist(m,h));
+      for(const n of targets.filter(n=>(n.x-h.x)*dx+(n.y-h.y)*dy>=0&&
+          Math.abs((n.x-h.x)*dy-(n.y-h.y)*dx)/len<47).slice(0,4)){
+        n.guard=0;if(h.shots%3===0)burn(n,p);hit(n,n===m?1:.65);
+      }
+    }else if(k===9){
+      for(const n of [m,...near]){n.venom=3;n.toxin=Math.max(n.toxin||0,p*.49);n.curse=2;n.fragile=.2;hit(n,n===m?1:.31)}
+    }else if(k===10){
+      for(const n of targets.slice(0,2)){
+        n.slow=1.1;n.chill=.54;if(h.shots%3===0&&n.type!==5)n.dist=Math.max(0,n.dist-80);hit(n,n===m?1:.68);
+      }
+    }else if(k===11){
+      for(const n of targets){if(h.shots%2===0)stun(n,.55);hit(n,n===m?1:.55)}
+    }else if(k===12){
+      targets.slice(0,3).forEach((n,i)=>hit(n,1-i*.24));
+      h.health=Math.min(h.max,h.health+4);
+      const ally=b.data.hero===h?b.data.ally:b.data.hero;
+      if(ally?.life>0){ally.health=Math.min(ally.max,ally.health+6);ally.energy=Math.min(100,ally.energy+1.4)}
+    }else if(k===13){
+      const heavy=h.shots%3===0;
+      for(const n of [m,...near]){if(heavy)burn(n,p);hit(n,(n===m?1:.53)*(heavy?1.43:1))}
+    }else if(k===14){
+      m.fragile=.31;m.curse=2.6;hit(m,m.type===5?1.6:1);
+      if(h.shots%3===0)h.energy=Math.min(100,h.energy+4);
+    }else if(k===15){
+      burn(m,p*.66);hit(m,h.shots%4?1:2.7);
+      if(h.shots%4===0)for(const n of near)hit(n,.78);
     }
   }
   function ultimate(b){
@@ -74,13 +110,25 @@ const Champions=(()=>{
     h.energy=0;h.ultimatePose=.42;h.facing=foes[0].x<h.x?-1:1;
     if(k===1){s.castles=s.castles.map(v=>Math.min(b.keepLimit(),v+3));s.hp=Math.min(...s.castles);h.health=h.max}
     if(k===4)h.bones=5;
+    if(k===12){
+      for(const u of [s.hero,s.ally])if(u?.life>0){u.health=u.max;u.life+=4}
+      s.castles=s.castles.map(v=>Math.min(b.keepLimit(),v+1));s.hp=Math.min(...s.castles);
+    }
+    if(k===15){h.health=h.max;h.life+=5}
     for(const [i,n] of foes.entries()){
       if(k===2)burn(n,p*3);
       if(k===3)stun(n,4.5);
       if(k===5&&n.type!==5)n.dist=Math.max(0,n.dist-185);
       if(k===7){stun(n,1.3);n.guard=0}
       if(k===6&&i>0)continue;
-      b.damage(n,p*[4.9,1.4,2.7,1.7,2.8,3,11,3.8][k],18);
+      if(k===8){n.guard=0;burn(n,p*1.8)}
+      if(k===9){n.venom=5;n.toxin=p*1.16;n.fragile=.42;n.curse=5}
+      if(k===10){n.slow=4;n.chill=.42;if(n.type!==5)n.dist=Math.max(0,n.dist-215)}
+      if(k===11)stun(n,2.8);
+      if(k===13&&i>=6)continue;
+      if(k===14){n.fragile=.56;n.curse=6;if(i===0)stun(n,3.6)}
+      if(k===15)burn(n,p*2.5);
+      b.damage(n,p*[4.9,1.4,2.7,1.7,2.8,3,11,3.8,3.1,1.65,2.2,2.5,1.8,5.6,i===0?8:1.6,2.75][k],18);
       b.emit('heroHit',h.x,h.y,n.x,n.y,k);
     }
     b.emit('ultimate',h.x,h.y,k);return true;
@@ -104,14 +152,17 @@ const Champions=(()=>{
       const d=dist(h,m);if(d>st.range)continue;
       if(d<80&&h.hurt<=0)h.hurt=.48;
       if(h.cd<.16)h.preparing=true;
-      if(d<80)h.health-=dt*(m.type===5?30:8)*(h.id===1?.44:h.id===5?.5:1);
+      if(d<80)h.health-=dt*(m.type===5?30:8)*(h.id===1?.44:h.id===11?.35:h.id===5?.5:1);
       if(h.cd<=0)units.push(m);
+    }
+    if(h.id===15&&h.health<=0&&h.life>0&&!h.reborn){
+      h.reborn=true;h.health=.5*h.max;h.energy=Math.min(100,h.energy+18);b.emit('heal',h.x,h.y,0);
     }
     if(h.health<=0||h.life<=0){
       h.life=0;h.fallen=.78;h.bones=0;h.cool=h.health<=0?9:6;b.emit('retreat',h.x,h.y,h.id);return;
     }
     if(units.length){
-      units.sort((u,v)=>h.id===6?v.hp-u.hp:b.lanes[u.lane].length-u.dist-b.lanes[v.lane].length+v.dist);
+      units.sort((u,v)=>h.id===6||h.id===14?v.hp-u.hp:b.lanes[u.lane].length-u.dist-b.lanes[v.lane].length+v.dist);
       attack(b,h,units,st);
     }
   }
