@@ -21,6 +21,81 @@ const Champions=(()=>{
   ];
   const rank=xp=>Math.min(60,1+Math.floor(Math.max(0,xp)/100));
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  // A separate talent budget leaves old treasury allocations intact.
+  // Each signature relic improves a different pair of combat attributes.
+  const relics=[
+    ['کمان سبزباد','Greenwind','power','range'],['سپر عهد','Oathwall','hp','recharge'],
+    ['عصای اخگر','Cinderbrand','power','ult'],['شاخهٔ بلور','Rimebloom','range','recharge'],
+    ['داس شب','Nightreap','hp','power'],['تخم آذرخش','Storm egg','speed','ult'],
+    ['دندان دوقلو','Twin fangs','power','speed'],['پتک تندر','Thunderhead','recharge','ult'],
+    ['نیزهٔ مهر','Mithra','power','hp'],['جام زنگار','Verdigris','range','power'],
+    ['موج‌شکن','Breakwater','speed','range'],['مشت کوه','Mountain fist','hp','ult'],
+    ['چنگ سپیده','Dawnsong','hp','range'],['دهان اژدها','Firemouth','ult','power'],
+    ['هلال نیلی','Indigo moon','ult','range'],['پر سیمرغ','Phoenix plume','recharge','speed']
+  ];
+  const signatures=[
+    ['تیر سوم','Third arrow','یک تیر اضافه با ۷۰٪ قدرت','Extra arrow at 70% power'],
+    ['سپر بازتاب','Shield echo','هر ضربه ۸ جان برمی‌گرداند','Recover 8 health per strike'],
+    ['کوره','Furnace','سوختگی هدف اصلی دو برابر می‌شود','Double burn on the primary target'],
+    ['تگرگ','Hail','با هر حمله هدف را نیم ثانیه منجمد کن','Freeze the target for half a second'],
+    ['عهد استخوان','Bone oath','هر ضربه یک اسکلت تا سقف پنج','Raise a skeleton each hit, up to five'],
+    ['باد بال','Wing gust','هر حمله تا سه دشمن را عقب می‌راند','Every attack shoves up to three enemies'],
+    ['شکار بی‌صدا','Silent hunt','ضربهٔ اضافه به دشمن زیر نصف جان','Bonus strike below half health'],
+    ['مدار پنجم','Fifth circuit','صاعقه دو بار دیگر می‌جهد','Two additional lightning bounces'],
+    ['پرتو سوزان','Solar lance','نیزه به نزدیک‌ترین همسایه هم می‌خورد','Spear also hits the nearest neighbour'],
+    ['سم غلیظ','Distillate','دوز زهر هدف دو برابر می‌شود','Double the main poison dose'],
+    ['گرداب','Undertow','هر ضربه، هدف عادی را عقب می‌برد','Knock back non-bosses with each strike'],
+    ['رانش زمین','Landslide','هر سه حمله، ضربهٔ دوم به همهٔ اهداف','Second area hit every third attack'],
+    ['هم‌نوا','Harmony','هر نت ۳ انرژی به نوازنده می‌دهد','Each note returns 3 energy'],
+    ['فتیلهٔ کوتاه','Short fuse','شلیک بعدی ۳۰٪ زودتر آماده است','Reload 30% faster'],
+    ['سایهٔ دوم','Second shadow','نفرین به دو دشمن دیگر سرایت می‌کند','Spread the curse to two more enemies'],
+    ['بال سرخ','Red wing','هر سه حمله، درمان و آتش پیرامونی','Heal and spread fire every third strike']
+  ];
+  const budget=xp=>1+Math.floor(rank(xp)/10);
+  function prepare(p){
+    p.legends=roster.map((_,i)=>{
+      const a=p.legends?.[i],tree=[0,1,2].map(j=>Math.min(3,Math.max(0,a?.tree?.[j]|0)));
+      if(tree.reduce((a,b)=>a+b)>budget(p.xp[i]))tree.fill(0);
+      return {tree,chapter:Math.min(4,Math.max(0,a?.chapter|0)),armed:a?.armed!==false,
+        skin:['crimson','celestials'].includes(a?.skin)?a.skin:'',echo:!!a?.echo};
+    });
+  }
+  function learn(p,id,branch,node){
+    const rec=p.legends[id];if(!rec||![0,1,2].includes(branch))return false;
+    if(rec.tree[branch]!==node||node>=3||rec.tree.reduce((a,b)=>a+b)>=budget(p.xp[id]))return false;
+    rec.tree[branch]++;return true;
+  }
+  function trainHero(h,p,id,base){
+    const a=p.legends[id], [attack,ward,spirit]=a.tree,m={...base};
+    if(attack)m.power*=1.09;
+    if(ward)m.hp*=1.18;
+    if(spirit)m.recharge*=1.16;
+    if(spirit>=2)m.ult*=1.22;
+    const relic=a.armed?Math.min(a.chapter,3):0;
+    for(const stat of relics[id].slice(2))m[stat]*=1+relic*(stat==='range'?.035:.05);
+    Object.assign(h,{id,xp:p.xp[id],bonus:m,talents:a.tree.slice(),relic,echo:a.echo&&spirit===3});
+  }
+  function signature(b,h,targets,p,hit){
+    const [m,n=m]=targets;
+    switch(h.id){
+      case 0:hit(targets[2]||n,.7);break;
+      case 1:h.health=Math.min(h.max,h.health+8);break;
+      case 2:burn(m,p*2);break;
+      case 3:stun(m,.5);break;
+      case 4:h.bones=Math.min(5,h.bones+1);break;
+      case 5:for(const u of targets.slice(0,3))if(u.type!==5)u.dist=Math.max(0,u.dist-45);break;
+      case 6:if(m.hp<=m.max/2)hit(m,1.15);break;
+      case 7:for(const u of targets.slice(4,6))hit(u,.67);break;
+      case 8:if(targets.length>1)hit(targets.slice(1).reduce((a,v)=>dist(m,a)<dist(m,v)?a:v),.75);break;
+      case 9:m.toxin=p*.98;break;
+      case 10:if(m.type!==5)m.dist=Math.max(0,m.dist-44);break;
+      case 11:if(h.shots%3===0)for(const u of targets)hit(u,.63);break;
+      case 12:h.energy=Math.min(100,h.energy+3);break;
+      case 13:h.cd*=.7;break;
+      case 14:for(const u of targets.slice(1,3)){u.curse=3;u.fragile=.32}break;
+      case 15:if(h.shots%3===0){h.health=Math.min(h.max,h.health+10);for(const u of targets)burn(u,p)}break;
+    }
+  }
   function init(s){
     const h=s.hero||{};
     s.hero={id:0,xp:0,life:0,cool:0,cd:0,energy:0,shots:0,flash:0,bones:0,fallen:0,
@@ -29,7 +104,7 @@ const Champions=(()=>{
   function stats(s){
     const h=s.hero,def=roster[h.id],lv=rank(h.xp);
     const m=h.bonus||{range:1,power:1,hp:1,speed:1,recharge:1,ult:1};
-    return {range:def[2]*m.range,delay:def[3],power:m.power*(23+s.wave*3.4)*def[4]*(1+.023*(lv-1)),
+    return {range:def[2]*m.range,delay:def[3]*(h.talents?.[0]>=2?.88:1),power:m.power*(23+s.wave*3.4)*def[4]*(1+.023*(lv-1)),
       hp:Math.round((100+lv*3+(h.id===1?80:h.id===11?105:0))*m.hp),speed:410*m.speed,recharge:m.recharge,ult:m.ult};
   }
   function command(b,x,y){
@@ -41,7 +116,8 @@ const Champions=(()=>{
     }
     if(h.cool>0)return false;
     const st=stats(s);
-    Object.assign(h,{x,y,tx:x,ty:y,life:18,cool:24,health:st.hp,max:st.hp,cd:0,move:.55,shots:0,fallen:0,stride:0,facing:1,hurt:0,ultimatePose:0,preparing:false,reborn:false,flash:0});
+    Object.assign(h,{x,y,tx:x,ty:y,life:h.talents?.[1]>=2?21:18,cool:24,health:st.hp,max:st.hp,cd:0,move:.55,shots:0,fallen:0,stride:0,facing:1,hurt:0,ultimatePose:0,preparing:false,reborn:false,flash:0});
+    if(h.talents?.[1]===3)h.ward=st.hp*.45;
     b.emit('deploy',x,y,h.id);return true;
   }
   function burn(m,p){m.fire=Math.max(m.fire,p*.56);m.burn=2.4}
@@ -64,7 +140,7 @@ const Champions=(()=>{
       if(h.shots%3===0)for(const n of [m,...near])stun(n,.78);
     }else if(k===4){
       m.curse=2.5;m.fragile=.27;hit(m);h.health=Math.min(h.max,h.health+5);
-      if(h.shots%3===0)h.bones=Math.min(3,h.bones+1);
+      if(h.shots%3===0)h.bones=Math.min(h.talents?.[0]===3?5:3,h.bones+1);
       for(let j=0;j<h.bones;j++)hit(targets[(j+1)%targets.length],.37);
     }else if(k===5){
       for(const n of [m,...near]){burn(n,p);hit(n,n===m?1:.64);
@@ -102,12 +178,24 @@ const Champions=(()=>{
       burn(m,p*.66);hit(m,h.shots%4?1:2.7);
       if(h.shots%4===0)for(const n of near)hit(n,.78);
     }
+    if(h.talents?.[0]===3)signature(b,h,targets,p,hit);
   }
   function ultimate(b){
     const s=b.data,h=s.hero,k=h.id,st=stats(s),p=st.power*st.ult;
     const foes=s.monsters.filter(n=>n.hp>0).sort((a,b)=>b.hp-a.hp);
     if(s.phase!=='fight'||h.energy<100||h.life<=0||!foes.length)return false;
     h.energy=0;h.ultimatePose=.42;h.facing=foes[0].x<h.x?-1:1;
+    if(h.echo){
+      // A distinct alternative to the normal ultimate, never stacked with it.
+      for(const n of foes){
+        if(k%4===0){n.venom=4;n.toxin=p*.82}
+        if(k%4===1){n.guard=0;stun(n,2.9)}
+        if(k%4===2){burn(n,p*2.4);n.curse=3;n.fragile=.26}
+        if(k%4===3){n.slow=4;n.chill=.35}
+        b.damage(n,p*(k%4===3?3.4:2.8),18);b.emit('heroHit',h.x,h.y,n.x,n.y,k);
+      }
+      h.health=h.max;b.emit('ultimate',h.x,h.y,k);return true;
+    }
     if(k===1){s.castles=s.castles.map(v=>Math.min(b.keepLimit(),v+3));s.hp=Math.min(...s.castles);h.health=h.max}
     if(k===4)h.bones=5;
     if(k===12){
@@ -152,7 +240,11 @@ const Champions=(()=>{
       const d=dist(h,m);if(d>st.range)continue;
       if(d<80&&h.hurt<=0)h.hurt=.48;
       if(h.cd<.16)h.preparing=true;
-      if(d<80)h.health-=dt*(m.type===5?30:8)*(h.id===1?.44:h.id===11?.35:h.id===5?.5:1);
+      if(d<80){
+        const hurt=dt*(m.type===5?30:8)*(h.id===1?.44:h.id===11?.35:h.id===5?.5:1);
+        const absorbed=Math.min(hurt,h.ward||0);if(absorbed)h.ward-=absorbed;
+        h.health-=hurt-absorbed;
+      }
       if(h.cd<=0)units.push(m);
     }
     if(h.id===15&&h.health<=0&&h.life>0&&!h.reborn){
@@ -166,6 +258,6 @@ const Champions=(()=>{
       attack(b,h,units,st);
     }
   }
-  return {roster,init,rank,stats,command,tick,ultimate};
+  return {relics,signatures,budget,prepare,learn,trainHero,roster,init,rank,stats,command,tick,ultimate};
 })();
 if(typeof module!=='undefined')module.exports=Champions;

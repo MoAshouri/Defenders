@@ -116,7 +116,7 @@ function talentPage(p,v,y,h){
     for(let i=0;i<10;i++)rect(x-59+12*i,z+23,10,3,1,i<row[k]?gold:'#01132a66');
     label(str,x,z-11,15,white,140);label(num(row[k])+' / '+num(10),x,z+12,14);
   });
-  label(tr('هر سطح یک امتیاز می‌دهد','Earn a point at each level'),210,y+h-69,15,gold,330);
+  label(tr('تا سطح ۳۰ هر سطح یک امتیاز دارد','One point per level through level 30'),210,y+h-69,15,gold,330);
   label(tr('هر رتبهٔ حمله دو رتبه در هر شاخه باز می‌کند','Each attack rank unlocks two ranks per branch'),210,y+h-36,13,aqua,356);
 }
 function questPage(p,v,y,h){

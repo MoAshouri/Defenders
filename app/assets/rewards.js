@@ -70,7 +70,7 @@ const Treasury=(()=>{
     if(!stock(p,set)?.[k]?.[r])return false;
     p.family[k]=set;p.worn[k]=r;return true;
   }
-  const points=(p,id,lv)=>lv-p.skills[id].reduce((a,b)=>a+b,0);
+  const points=(p,id,lv)=>Math.min(30,lv)-p.skills[id].reduce((a,b)=>a+b,0);
   function canTrain(p,id,k,lv){
     const row=p.skills[id];
     return row[k]<10&&points(p,id,lv)>0&&(!k||row[0]>=Math.ceil((row[k]+1)/2));

@@ -3,10 +3,11 @@ let heroTab=0,returnPage='home';
 function initProfile(){
   Treasury.init(prefs);prefs.active??=0;
   prefs.xp=Heroes.roster.map((_,i)=>Math.max(0,Math.min(5900,Number(prefs.xp?.[i])||0)));
+  Heroes.prepare(prefs);
 }
 function equipHero(s){
   const h=s.hero;
-  h.id=prefs.active;h.bonus=Treasury.bonus(prefs.profile,h.id);h.xp=prefs.xp[h.id];
+  Heroes.trainHero(h,prefs,prefs.active,Treasury.bonus(prefs.profile,prefs.active));
 }
 function gainXP(outcome){
   if(outcome==='lost')return;
@@ -151,6 +152,7 @@ function ranger(){
   ctx.restore();
   if(h.life<=0)return;
   for(let i=0;i<h.bones;i++)sprite(40,x+32*Math.cos(t+i*TAU/h.bones),y-6+12*Math.sin(t+i*TAU/h.bones),25,25);
+  if(h.ward>0)rect(x-18,y+3,Math.min(36,80*h.ward/h.max),2,1,aqua);
   rect(x-18,y+6,36,7,3,'#0e293e');rect(x-18,y+6,36*h.health/h.max,3,1,'#6bfbc3');
-  rect(x-18,y+10,36*Math.min(1,h.life/18),3,1,gold);
+  rect(x-18,y+10,36*Math.min(1,h.life/(h.talents?.[1]>=2?21:18)),3,1,gold);
 }
