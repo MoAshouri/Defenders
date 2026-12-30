@@ -24,6 +24,7 @@ public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://defenders.invalid/";
     private WebView game;
     private Market market;
+    private Maps.Bridge maps;
 
     private WebResourceResponse asset(String url) {
         if (url.startsWith(ORIGIN)) {
@@ -60,7 +61,11 @@ public final class MainActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setSupportZoom(false);
         settings.setMediaPlaybackRequiresUserGesture(true);
+        maps=new Maps.Bridge(this,game);
         game.setWebViewClient(new WebViewClient(){
+            @Override public void onPageFinished(WebView view,String url){
+                if((ORIGIN+"index.html").equals(url))maps.ready();
+            }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 return asset(request.getUrl().toString());
             }
@@ -82,7 +87,12 @@ public final class MainActivity extends Activity {
         try { market=new Market(this,game); }
         catch(java.io.FileNotFoundException direct) { /* Offline distribution */ }
         catch(Exception invalid) { android.util.Log.w("Defenders","Store configuration unavailable"); }
+        if(saved==null)maps.incoming(getIntent());
         game.loadUrl(ORIGIN+"index.html");
+    }
+    @Override protected void onNewIntent(android.content.Intent intent){
+        super.onNewIntent(intent);
+        maps.incoming(intent);
     }
 
     private void fullscreen() {
@@ -123,9 +133,11 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int code,int result,android.content.Intent data) {
         super.onActivityResult(code,result,data);
+        if(maps!=null)maps.result(code,result,data);
         if(market!=null)market.result(code);
     }
     @Override protected void onDestroy() {
+        if(maps!=null)maps.close();
         if(market!=null)market.close();
         if(game!=null) {
             ((FrameLayout)game.getParent()).removeView(game);
