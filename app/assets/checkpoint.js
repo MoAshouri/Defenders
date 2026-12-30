@@ -14,7 +14,9 @@ const Checkpoint=(()=>{
      Array.isArray(s.monsters)&&s.monsters.every(m=>object(m)&&Enemies[m.type]&&r.roads[m.lane??0]&&Number.isFinite(m.dist))&&
      Array.isArray(s.bolts)&&s.bolts.every(b=>object(b)&&Towers[b.type])&&Array.isArray(s.queue)&&
      vector(s.spells,2)&&vector(s.perks,3)&&(!s.castles||vector(s.castles,r.keeps.length))&&
-     (!s.hero||object(s.hero)&&Heroes.roster[s.hero.id])&&(!trial||object(s.trial)&&Trials.modes[s.trial.id]&&
+     (!s.hero||object(s.hero)&&Heroes.roster[s.hero.id])&&
+       (s.trial?.partner==null?!s.ally:object(s.ally)&&s.ally.id===s.trial.partner&&Heroes.roster[s.ally.id]&&
+         s.ally.id!==s.hero?.id&&['xp','health','energy','life','cool'].every(k=>Number.isFinite(s.ally[k])))&&(!trial||object(s.trial)&&Trials.modes[s.trial.id]&&
        (s.trial.season==null||Seasons.catalog[s.trial.season]))&&true;
  }
  const profile=p=>object(p)&&Number.isFinite(p.xp)&&matrix(p.gear,6,5)&&vector(p.worn,6)&&matrix(p.skills,8,3)&&

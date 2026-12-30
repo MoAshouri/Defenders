@@ -554,6 +554,7 @@ class Battle {
     }
     if(m.hp<=0){
       const e=Enemies[m.type];s.kills++;if(s.trial?.id===5)s.trial.ammo++;s.gold+=e.gold+(s.trial?.bounty||0);s.hero.energy=Math.min(100,s.hero.energy+2);
+      if(s.ally)s.ally.energy=Math.min(100,s.ally.energy+2);
       this.emit('kill',m.x,m.y,e.gold,m.type,m.dir);
     }
   }
@@ -777,7 +778,7 @@ class Battle {
   }
   command(x,y){return Heroes.command(this,x,y)}
   ultimate(){return Heroes.ultimate(this)}
-  support(dt){Heroes.tick(this,dt)}
+  support(dt){Heroes.tick(this,dt);if(this.data.ally)Heroes.tick(this,dt,this.data.ally)}
   skill(m){
     const s=this.data,c=this.bossID(),rank=m.rank;
     m.cast=0;m.timer=9-rank;m.action=.32;

@@ -83,7 +83,7 @@ const pacing={
 };
 function detail(){return Math.max(0,prefs.quality-pacing.pressure)}
 function adjustField(){
-  fieldTop=65+(state?.trial?(state.trial.id===5?62:36):0);
+  fieldTop=65+(state?.trial?(state.trial.id===5?62:36):0)+(state?.ally?51:0);
   dock=H-181;ground=dock-fieldTop;
 }
 function resize(){
@@ -349,8 +349,12 @@ let victoryAt=0,payout=null;
 function start(level,data=null,difficulty=prefs.difficulty,secret=false,trial=null){
   giftView=null;advice=null;defeatUntil=0;savingUntil=0;returnUntil=0;resetRoute();cancelTouch();zoom(1);acc=0;bank=0;introUntil=0;
   Volley.reset();battle=new Battle(level,data,eventFx);battle.timing=Volley;state=battle.data;if(!data){
-    equipHero(state);Chronicle.apply(battle,difficulty,secret);Kingdom.apply(prefs.kingdom,state);
+    equipHero(state,trial?.lead??prefs.active);Chronicle.apply(battle,difficulty,secret);Kingdom.apply(prefs.kingdom,state);
     if(trial)Trials.apply(state,trial);
+    if(trial?.partner!=null){
+      const ally={};Heroes.init(ally);equipHero(ally,trial.partner);
+      state.ally=ally.hero;state.ally.energy=state.hero.energy;
+    }
   }
   if(state.trial)state.trial.prior??=prefs.arena.best[state.trial.id]||0;
   adjustField();
@@ -457,7 +461,14 @@ function eventFx(kind,x,y,a,b,c){
     case 'skill':
       effect('ring',x,y,.6,{r:265,boss:a,color:Bosses[a].color});shake=4;
       inform(name(Bosses[a].skill),1.2);break;
-    case 'deploy':Sound.voice(a);effect('ring',x,y,.42,{r:Heroes.stats(state).range,color:Heroes.roster[a][1]});break;
+    case 'link':{
+      const [u,v]=[state.hero,state.ally].map(h=>name(Heroes.creeds[Heroes.affinity[h.id]]));
+      inform(u+'  +  '+v);Sound.play('evolve');shake=4;
+      effect('arc',x,y,.52,{tx:a,ty:b,first:true,jitter:Array.from({length:8},()=>Math.random()*28-14)});
+      for(const h of [state.hero,state.ally])effect('ring',h.x,h.y,.72,{r:493,color:Heroes.roster[h.id][1]});
+      break;
+    }
+    case 'deploy':Sound.voice(a);effect('ring',x,y,.42,{r:Heroes.stats(state,state.ally?.id===a?state.ally:state.hero).range,color:Heroes.roster[a][1]});break;
     case 'ultimate':inform(name(Heroes.roster[a][6]));shake=5;Sound.play('evolve');
       effect('ring',x,y,.67,{r:530,color:Heroes.roster[a][1]});break;
     case 'heroHit':effect('ray',x,y,.21,{tx:a,ty:b,id:c,color:Heroes.roster[c][1]});burst(a,b,Heroes.roster[c][1],4);break;
@@ -724,9 +735,10 @@ function field(){
   }
   for(const m of s.monsters)if(m.hp>0)depthItem(m.y,m,-1);
   if(s.hero.life>0||s.hero.fallen>0)depthItem(s.hero.y,s.hero,-2);
+  if(s.ally&&(s.ally.life>0||s.ally.fallen>0))depthItem(s.ally.y,s.ally,-2);
   depthItems.sort((a,b)=>a.y-b.y);
   for(const item of depthItems){
-    if(item.slot===-2)ranger();
+    if(item.slot===-2)ranger(item.unit);
     else if(item.slot===-1)monster(item.unit);
     else tower(item.unit,item.slot);
     item.unit=null;
@@ -743,14 +755,14 @@ function field(){
   fieldVitals();keepMeters();
   for(const m of s.monsters)if(m.type===5&&m.hp>0)threat(m);
   if(aim){
-    ctx.fillStyle=aim==='hero'?'#004f3542':'#4c1b0f42';ctx.fillRect(0,fieldTop,W,ground);
+    ctx.fillStyle=(aim==='hero'||aim==='ally')?'#004f3542':'#4c1b0f42';ctx.fillRect(0,fieldTop,W,ground);
     if(drag&&drag.y<dock&&drag.y>=fieldTop){
       const [x,y]=unproject(drag.x,drag.y),u=worldX(x),v=worldY(y);
       if(aim==='spike'||aim==='snare'){
         const kind=+(aim==='snare'),site=Tactics.site(battle,u,v,kind);
         if(site)drawRange(site.x,site.y,Tactics.radius(kind),kind?aqua:gold);
         else label('×',x,y,29,'#ff8368');
-      }else drawRange(u,v,aim==='hero'?Heroes.stats(state).range:224,aim==='hero'?'#68ffce':'#ffdd6a');
+      }else drawRange(u,v,aim==='ally'?Heroes.stats(state,state.ally).range:aim==='hero'?Heroes.stats(state).range:224,(aim==='hero'||aim==='ally')?'#68ffce':'#ffdd6a');
     }
   }
   ctx.restore();
@@ -907,6 +919,7 @@ function hint(){
   let message='';
   if(toast&&time<until&&toast===tr('سکه کافی نیست','Not enough gold'))message=toast;
   else if(lesson()&&!(toast&&time<until))message=lesson()[0];
+  else if(aim==='ally')message=tr('محل استقرار همراه را لمس کن','Tap the field to direct your ally');
   else if(aim==='hero')message=tr('محل استقرار یا حرکت قهرمان را لمس کن','Tap the field to deploy or move your hero');
   else if(aim==='spike'||aim==='snare')message=tr('برای تله جاده را لمس کن','Tap a road to place a trap');
   else if(aim)message=tr('برای شهاب، روی دشمن‌ها بزن','Tap the enemy pack to strike');
@@ -1009,8 +1022,8 @@ function onMap(x,y){
     if(aim==='spike'||aim==='snare'){
       if(Tactics.place(battle,u,v,aim==='snare'?1:0)){Sound.play('build');save()}
       else inform(tr('جای خالی روی مسیر را انتخاب کن','Pick an empty space on the road'));
-    }else if(aim==='hero'?battle.command(u,v):battle.spell(1,u,v))save();
-    else inform(aim==='hero'?tr('برای حرکت کمی صبر کن','Wait a moment to move'):tr('منتظر ورود دشمن باش','Wait for enemies'));
+    }else if(aim==='ally'?Heroes.command(battle,u,v,state.ally):aim==='hero'?battle.command(u,v):battle.spell(1,u,v))save();
+    else inform((aim==='hero'||aim==='ally')?tr('برای حرکت کمی صبر کن','Wait a moment to move'):tr('منتظر ورود دشمن باش','Wait for enemies'));
     clearChoice();return;
   }
   const i=closest(x,y);

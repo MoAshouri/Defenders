@@ -196,7 +196,8 @@ const Arena=(()=>{
   }
   function strip(){
     const t=state.trial;if(!t)return;
-    const y=64,h=fieldTop-y-2,mid=y+h/2;
+    if(state.ally)partnerBar();
+    const y=64,h=fieldTop-y-2-(state.ally?51:0),mid=y+h/2;
     rect(0,y,W,h,0,'#071832');emblem(t.id,22,mid,Math.min(34,h));
     if(t.id===5){
       const ready=t.wall>0&&t.ammo>=9;

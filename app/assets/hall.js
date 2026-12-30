@@ -5,9 +5,9 @@ function initProfile(){
   prefs.xp=Heroes.roster.map((_,i)=>Math.max(0,Math.min(5900,Number(prefs.xp?.[i])||0)));
   Heroes.prepare(prefs);
 }
-function equipHero(s){
+function equipHero(s,id=prefs.active){
   const h=s.hero;
-  Heroes.trainHero(h,prefs,prefs.active,Treasury.bonus(prefs.profile,prefs.active));
+  Heroes.trainHero(h,prefs,id,Treasury.bonus(prefs.profile,id));
 }
 function gainXP(outcome){
   if(outcome==='lost')return;
@@ -20,6 +20,10 @@ function gainXP(outcome){
   Treasury.award(prefs.profile,outcome==='won',n,state.rewardBonus||0);
   const value=13*(n-1)+(outcome==='won'?65:13);
   prefs.xp[h.id]=Math.min(5900,prefs.xp[h.id]+value);h.xp=prefs.xp[h.id];
+  if(state.ally){
+    const z=state.ally;
+    prefs.xp[z.id]=Math.min(5900,prefs.xp[z.id]+value);z.xp=prefs.xp[z.id];
+  }
   const tally=state.earnings??={boxes:0,dust:0,xp:0,hero:0,from:Heroes.rank(old)};
   tally.boxes+=p.boxes-before[0];tally.dust+=p.dust-before[1];
   tally.xp+=p.xp-before[2];tally.hero+=h.xp-old;
@@ -121,8 +125,27 @@ function commandButton(sy){
     });
   }
 }
-function ranger(){
-  const h=state.hero;
+function partnerBar(){
+  const h=state.ally,live=h.life>0,y=fieldTop-51;
+  rect(0,y-1,W,52,0,'#0c1435');
+  rect(9,y+2,150,44,12,aim==='ally'?'#356968':'#202952',aim==='ally'?gold:Heroes.roster[h.id][1]);
+  heroArt(h.id,34,y+24,42,Heroes.rank(h.xp));
+  label(h.cool>0&&!live?num(Math.ceil(h.cool))+tr(' ثانیه','s'):live?tr('حرکت همراه','Move ally'):tr('ورود همراه','Deploy ally'),105,y+24,14,white,97);
+  hit('partner',8,y,152,48,()=>{
+    if(!interactive()||h.cool>0&&!live)return;
+    const old=aim;clearChoice();aim=old==='ally'?false:'ally';
+  });
+  const both=live&&state.hero.life>0&&h.energy>=60&&state.hero.energy>=60;
+  Jewel.cta('allyUlt',167,y+2,102,43,tr('ویژه ','Ult ')+num(Math.floor(h.energy))+'%',()=>{
+    if(interactive()&&Heroes.ultimate(battle,h)){clearChoice();save()}
+    else inform(tr('همراه فعال و ۱۰۰ انرژی لازم است','Deploy ally and charge 100 energy'));
+  },live&&h.energy>=100?'sun':'ink',14);
+  Jewel.cta('combo',277,y+2,134,43,tr('پیوند  ','Link  ')+num(Math.floor(Math.min(60,h.energy,state.hero.energy)))+' / '+num(60),()=>{
+    if(interactive()&&Heroes.join(battle)){clearChoice();save()}
+    else inform(tr('هر دو قهرمان را با ۶۰ انرژی وارد میدان کن','Deploy both heroes with 60 energy each'));
+  },both?'sea':'plum',14);
+}
+function ranger(h=state.hero){
   if(h.life<=0&&!h.fallen)return;
   const x=X(h.x),y=Y(h.y),col=Heroes.roster[h.id][1];
   const t=prefs.calm?0:state.clock,walking=Math.hypot((h.tx??h.x)-h.x,(h.ty??h.y)-h.y)>3;
@@ -140,12 +163,12 @@ function ranger(){
   heroArt(h.id,0,h.id===5?-30:-24,55,Heroes.rank(h.xp),pose);
   if(!prefs.calm&&strike&&prefs.quality){
     ctx.scale(h.facing||1,1);ctx.globalAlpha=strike;
-    if([1,6,7].includes(h.id)){
+    if([1,6,7,8,10,11,15].includes(h.id)){
       ctx.beginPath();ctx.arc(4,-25,24,-1.23,1.36-strike*.53);
       ctx.strokeStyle=col;ctx.lineWidth=4;ctx.stroke();
       ctx.strokeStyle='#fff9dd';ctx.lineWidth=1.5;ctx.stroke();
     }else{
-      const px=[20,0,14,18,14,24,0,19][h.id],py=[-24,0,-41,-42,-40,-27,0,-35][h.id];
+      const px=[20,0,14,18,14,24,0,19,0,16,0,0,19,22,17,0][h.id],py=[-24,0,-41,-42,-40,-27,0,-35,0,-32,0,0,-30,-25,-42,0][h.id];
       glow(px,py,14,col+'ca');spark(px,py,6,'#fff5cd');
     }
   }

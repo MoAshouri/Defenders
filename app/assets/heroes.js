@@ -101,21 +101,21 @@ const Champions=(()=>{
     s.hero={id:0,xp:0,life:0,cool:0,cd:0,energy:0,shots:0,flash:0,bones:0,fallen:0,
       health:100,max:100,move:0,...h};
   }
-  function stats(s){
-    const h=s.hero,def=roster[h.id],lv=rank(h.xp);
+  function stats(s,h=s.hero){
+    const def=roster[h.id],lv=rank(h.xp);
     const m=h.bonus||{range:1,power:1,hp:1,speed:1,recharge:1,ult:1};
     return {range:def[2]*m.range,delay:def[3]*(h.talents?.[0]>=2?.88:1),power:m.power*(23+s.wave*3.4)*def[4]*(1+.023*(lv-1)),
       hp:Math.round((100+lv*3+(h.id===1?80:h.id===11?105:0))*m.hp),speed:410*m.speed,recharge:m.recharge,ult:m.ult};
   }
-  function command(b,x,y){
-    const s=b.data,h=s.hero;
+  function command(b,x,y,h=b.data.hero){
+    const s=b.data;
     if(s.phase!=='fight'||!Number.isFinite(x+y)||x<0||x>1024||y<0||y>1536)return false;
     if(h.life>0){
       if(h.move>0)return false;
       h.tx=x;h.ty=y;h.move=.6;return true;
     }
     if(h.cool>0)return false;
-    const st=stats(s);
+    const st=stats(s,h);
     Object.assign(h,{x,y,tx:x,ty:y,life:h.talents?.[1]>=2?21:18,cool:24,health:st.hp,max:st.hp,cd:0,move:.55,shots:0,fallen:0,stride:0,facing:1,hurt:0,ultimatePose:0,preparing:false,reborn:false,flash:0});
     if(h.talents?.[1]===3)h.ward=st.hp*.45;
     b.emit('deploy',x,y,h.id);return true;
@@ -180,8 +180,8 @@ const Champions=(()=>{
     }
     if(h.talents?.[0]===3)signature(b,h,targets,p,hit);
   }
-  function ultimate(b){
-    const s=b.data,h=s.hero,k=h.id,st=stats(s),p=st.power*st.ult;
+  function ultimate(b,h=b.data.hero){
+    const s=b.data,k=h.id,st=stats(s,h),p=st.power*st.ult;
     const foes=s.monsters.filter(n=>n.hp>0).sort((a,b)=>b.hp-a.hp);
     if(s.phase!=='fight'||h.energy<100||h.life<=0||!foes.length)return false;
     h.energy=0;h.ultimatePose=.42;h.facing=foes[0].x<h.x?-1:1;
@@ -221,11 +221,11 @@ const Champions=(()=>{
     }
     b.emit('ultimate',h.x,h.y,k);return true;
   }
-  function tick(b,dt){
-    const s=b.data,h=s.hero;
+  function tick(b,dt,h=b.data.hero){
+    const s=b.data;
     h.cool=Math.max(0,h.cool-dt);h.fallen=Math.max(0,h.fallen-dt);
     if(h.life<=0)return;
-    const st=stats(s);
+    const st=stats(s,h);
     h.ultimatePose=Math.max(0,(h.ultimatePose||0)-dt);h.hurt=Math.max(0,(h.hurt||0)-dt);
     h.move-=dt;h.life-=dt;h.flash-=dt;h.cd-=dt;
     h.energy=Math.min(100,h.energy+dt*7.5*st.recharge);
@@ -258,6 +258,27 @@ const Champions=(()=>{
       attack(b,h,units,st);
     }
   }
-  return {relics,signatures,budget,prepare,learn,trainHero,roster,init,rank,stats,command,tick,ultimate};
+  const affinity=[0,1,2,3,0,2,0,3,2,0,3,1,1,2,3,1];
+  const creeds=[['زهر','Venom'],['درمان','Renewal'],['آتش','Flame'],['یخبندان','Frost']];
+  function join(b){
+    const s=b.data,a=s.hero,z=s.ally;
+    if(!z||s.phase!=='fight'||!s.monsters.some(n=>n.hp>0)||
+        [a,z].some(h=>h.life<=0||h.energy<60))return false;
+    const power=[a,z].reduce((v,h)=>v+stats(s,h).power*stats(s,h).ult,0)/2;
+    for(const h of [a,z]){
+      h.energy-=60;h.ultimatePose=.42;
+      const e=affinity[h.id];
+      if(e===1)for(const friend of [a,z])friend.health=Math.min(friend.max,friend.health+friend.max*.37);
+      for(const n of s.monsters)if(n.hp>0){
+        if(e===0){n.venom=4;n.toxin=Math.max(n.toxin||0,power*.5);n.curse=4;n.fragile=.28}
+        if(e===2)burn(n,power*1.7);
+        if(e===3)stun(n,2.2);
+        b.damage(n,power*(affinity[a.id]===affinity[z.id]?2.35:1.8),18);
+        b.emit('heroHit',h.x,h.y,n.x,n.y,h.id);
+      }
+    }
+    s.links=(s.links||0)+1;b.emit('link',a.x,a.y,z.x,z.y);return true;
+  }
+  return {join,affinity,creeds,relics,signatures,budget,prepare,learn,trainHero,roster,init,rank,stats,command,tick,ultimate};
 })();
 if(typeof module!=='undefined')module.exports=Champions;

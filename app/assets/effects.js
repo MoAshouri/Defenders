@@ -55,10 +55,24 @@ const Vfx=(()=>{
   }
   function hero(e,t,x,y){
     const k=e.id,c=e.color,dir=e.tx<x?-1:1;
-    const ax=x+dir*[20,0,14,18,14,24,0,19][k],ay=y+[-24,-24,-41,-42,-40,-27,-24,-35][k];
+    const ax=x+dir*[20,0,14,18,14,24,0,19,19,15,15,14,12,19,15,11][k],ay=y+[-24,-24,-41,-42,-40,-27,-24,-35,-27,-32,-30,-23,-28,-24,-42,-26][k];
     const dx=X(e.tx)-ax,dy=Y(e.ty)-13-ay,d=Math.hypot(dx,dy);
     ctx.translate(ax,ay);ctx.rotate(Math.atan2(dy,dx));
-    if(k===1||k===6){
+    if(k===8){
+      path([[0,0],[d-6,-3],[d+8,0],[d-6,3]],c);path([[0,0],[d,0]],white,1.3);
+    }else if(k===9||k===13){
+      const z=d*Math.min(1,t*2);
+      ellipse(z,-18*Math.sin(Math.PI*z/Math.max(1,d)),5,5,c,white,1.2);
+      if(t>.4)ellipse(d,0,18*t,13*t,c+'55',c,1.6);
+    }else if(k===11){
+      for(let i=-1;i<2;i++)path([[d,0],[d+7*i,-6],[d+16*i,-12]],c,3);
+    }else if(k===12||k===14){
+      for(const j of [-1,1]){
+        const curve=Array.from({length:12},(_,i)=>[d*i/11,j*Math.sin(i*1.14+t*5)*4]);
+        path(curve,c,2);
+      }
+      spark(d,0,8,white);
+    }else if(k===1||k===6||k===10||k===15){
       ctx.translate(d,0);ctx.rotate(k===1?-.7:.5);
       ctx.beginPath();ctx.moveTo(-20,-8);ctx.quadraticCurveTo(3,19,21,-9);
       ctx.quadraticCurveTo(0,8,-20,-8);ctx.fillStyle=c;ctx.fill();

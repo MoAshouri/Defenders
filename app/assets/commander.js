@@ -54,6 +54,7 @@ const Command=(()=>{
     if(kind==='won'){
       cycle.complete(p,s.trial);
       credit('wins');p.command.heroWins[s.hero.id]++;
+      if(s.ally)p.command.heroWins[s.ally.id]++;
       if(s.trial)credit('trials');
       if(s.castles?.length&&s.castles.every(hp=>hp===limit))credit('clean');
     }
