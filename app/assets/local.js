@@ -4,7 +4,7 @@ const Local=(()=>{
   const K=MapKit,B=MapBook,J=Jewel,{text:t,cta:c}=J;
   const blue='#87deff',red='#ffac93',mint='#8cfbd1';
   let view='home',room=null,rooms=[],address=[],which=0,pin='',port=0,qr='',query='',pageNo=0,tab=0;
-  let message='',until=0,ask=false,history=[],gamer='',last=0,idle=0,tip='',tipTime=0;
+  let message='',until=0,ask=false,history=[],gamer='',last=0,tip='',tipTime=0;
   let presets=[],savedMaps=[],seenKey=null,scene=null,loadError=false;
   const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('defenders.lan.'+k))??d}catch(_){return d}};
   function saveLocal(k,v){
@@ -32,7 +32,7 @@ const Local=(()=>{
   }
   function reset(){
     workshopClose();
-    if(room?.online)room.send(['bye']);
+
     window.Nearby?.leave();room=null;pin='';qr='';address=[];rooms=[];which=0;seenKey=null;
     overlay='';giftView=null;state=battle=null;boardCache=null;fx.length=0;clearChoice();
     page='local';go('home');
@@ -56,7 +56,7 @@ const Local=(()=>{
     room=new Party(me,gamer,Duo.int(h,0,15)?h:0,
       a=>{if(room?.online)window.Nearby?.send(JSON.stringify(a))},notice,eventFx);
     if(!me)room.spec.key=K.pack(presets[0],makePath);
-    last=time;idle=0;
+    last=time;
   }
   function host(){
     if(!window.Nearby)return fail('listen');
@@ -108,8 +108,9 @@ const Local=(()=>{
           if(!address.length)return fail('wifi');
           showCode();go('invite');break;
         }
-        case 'up':room.up();last=time;idle=0;break;
-        case 'down':room.down();last=time;idle=0;break;
+        case 'up':room.up();last=time;break;
+        case 'left':if(!room.finished)fail('bye');else room.down();break;
+        case 'down':room.down();last=time;break;
         case 'data':if(value.length<=32768)room.receive(JSON.parse(value));break;
       }
       pacing.dirty=true;
@@ -145,7 +146,7 @@ const Local=(()=>{
   function tick(dt){
     if(!room)return;
     try{
-      if(!room.connected&&view!=='invite'&&(time-last>95||view==='connecting'&&time-last>12))return fail('expired');
+      if(!room.finished&&!room.connected&&view!=='invite'&&(time-last>90||view==='connecting'&&time-last>12))return fail('expired');
       room.tick(dt);
     }catch(_){fail('sync')}
   }
@@ -524,7 +525,7 @@ const Local=(()=>{
     }
     if(room.rematch[1-me]&&!room.rematch[me])line=tr('هم‌بازی خواهان ادامه است','Your friend wants another round');
     t(line,210,y+348,17,gold,342);
-    c('rematch',45,y+379,330,53,room.rematch[me]?tr('در انتظار هم‌بازی','Waiting for partner'):r.finished?tr('بازی دوباره','Rematch'):tr('دور بعد','Next round'),()=>room.again(),'sea',18);
+    c('rematch',45,y+379,330,53,!room.online?tr('هم‌بازی از اتاق خارج شد','Partner disconnected'):room.rematch[me]?tr('در انتظار هم‌بازی','Waiting for partner'):r.finished?tr('بازی دوباره','Rematch'):tr('دور بعد','Next round'),()=>room.again(),'sea',18);
     c('quitPair',45,y+450,330,47,tr('خروج از اتاق','Leave room'),reset);
   }
   function modal(){

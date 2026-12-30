@@ -101,7 +101,7 @@ final class Nearby {
     }
     private void stop(){
         epoch++;
-        if(pipe!=null){pipe.close();pipe=null;}
+        if(pipe!=null){pipe.finish();pipe=null;}
         if(registered!=null)try{nsd.unregisterService(registered);}catch(RuntimeException ignored){}
         if(browsing!=null)try{nsd.stopServiceDiscovery(browsing);}catch(RuntimeException ignored){}
         browsing=null;registered=null;pending.clear();resolving=false;

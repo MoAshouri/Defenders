@@ -21,6 +21,7 @@ node tests/commander.cjs
 node tests/phase.cjs
 node tests/interface.cjs
 node tests/maps.cjs
+node tests/duo.cjs
 node tests/vanguard.cjs
 node tests/saga-balance.cjs
 node tests/projection.cjs
@@ -56,6 +57,8 @@ if ! test -s "$zxing";then
 fi
 echo "8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82  $zxing" | sha256sum --check
 javac -encoding UTF-8 --release 8 -classpath "$android:$zxing" -d out/classes app/*.java out/IInAppBillingService.java
+mkdir -p out/room-tests
+javac -encoding UTF-8 --release 8 -classpath "out/classes:$zxing" -d out/room-tests tests/RoomHarness.java tests/DialTest.java
 jar cf out/classes.jar -C out/classes .
 "$bt/d8" --min-api 26 --lib "$android" --output out/dex out/classes.jar "$zxing"
 zip -qj out/package.apk out/dex/classes.dex

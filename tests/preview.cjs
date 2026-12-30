@@ -130,6 +130,7 @@ const {chromium} = require('playwright-core');
     await require('./royale.cjs')(page,tap,wait);
     await require('./vanguard-touch.cjs')(page,tap,wait);
     await require('./maps-touch.cjs')(page,tap,wait);
+    await require('./lan-touch.cjs')(browser,page.url());
     assert.deepEqual(errors,[]);
     console.log('Verified local score, renderer and ten chapters.');
   }finally{

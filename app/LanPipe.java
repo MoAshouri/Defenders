@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 // One LAN room, one peer. The WebView never gets a socket or arbitrary URL access.
 // Game traffic is local plaintext. No account data, files, receipts or device IDs.
-public final class LanPipe implements Closeable {
+public class LanPipe implements Closeable {
     public interface Events { void on(String key,String value); }
     private static final String VER="D39/";
     private static final SecureRandom RANDOM=new SecureRandom();
@@ -40,6 +40,8 @@ public final class LanPipe implements Closeable {
         InetAddress a=InetAddress.getByAddress(ip);if(!local(a))throw new IOException();
         return a;
     }
+    boolean accepts(InetAddress a){return local(a);}
+    InetAddress target(String ip)throws IOException{return address(ip);}
     static List<String> addresses(){
         List<String> result=new ArrayList<>();
         try{
@@ -69,7 +71,7 @@ public final class LanPipe implements Closeable {
                     Socket s=ss.accept();handshake=s;
                     boolean taken=false;
                     try{
-                        if(closed||!local(s.getInetAddress()))continue;
+                        if(closed||!accepts(s.getInetAddress()))continue;
                         s.setSoTimeout(3000);s.setTcpNoDelay(true);
                         DataInputStream in=new DataInputStream(s.getInputStream());
                         DataOutputStream out=new DataOutputStream(s.getOutputStream());
@@ -98,7 +100,7 @@ public final class LanPipe implements Closeable {
     public void join(String ip,int port,String pin){
         thread(()->{
             InetAddress target;
-            try{target=address(ip);if(port<1024||port>65535||!pin.matches("[0-9]{6}"))throw new IOException();}
+            try{target=target(ip);if(port<1024||port>65535||!pin.matches("[0-9]{6}"))throw new IOException();}
             catch(Exception e){fire("error","address");return;}
             while(!closed){
                 try(Socket s=new Socket()){
@@ -146,6 +148,7 @@ public final class LanPipe implements Closeable {
                     while(!closed&&link.get()==s){
                         String msg=q.poll(1350,TimeUnit.MILLISECONDS);
                         if(link.get()!=s)break;
+                        if("!".equals(msg)){write(out,"!");close();break;}
                         write(out,msg==null?"~":msg);
                     }
                 }catch(Exception ignored){}finally{drop(s);}
@@ -155,6 +158,7 @@ public final class LanPipe implements Closeable {
                 String msg=read(in,LIMIT);
                 if(System.nanoTime()-reset>=1000000000L){reset=System.nanoTime();messages=0;}
                 if(++messages>120)throw new IOException();
+                if("!".equals(msg)){fire("left","");close();return;}
                 if(!"~".equals(msg))fire("data",msg);
             }
         }catch(IOException ignored){}finally{
@@ -164,6 +168,13 @@ public final class LanPipe implements Closeable {
     public void send(String msg){
         BlockingQueue<String> q=queue;
         if(!closed&&q!=null&&msg!=null&&msg.length()<=LIMIT&&!q.offer(msg))drop(link.get());
+    }
+    public void finish(){
+        // Let the writer drain the departure message before closing the socket.
+        BlockingQueue<String> q=queue;
+        drop(server);drop(handshake);
+        if(q==null||!q.offer("!")){close();return;}
+        thread(()->{sleep(220);close();});
     }
     public void disconnect(){drop(link.get());}
     @Override public void close(){closed=true;drop(server);drop(handshake);disconnect();}

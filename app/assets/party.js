@@ -6,11 +6,11 @@ class Party {
     this.me=side;this.send=send;this.notice=notice;this.fx=fx;this.name=name;this.hero=hero;
     this.spec={mode:0,key:0,heroes:[hero,0],names:[name,'…'],total:1,round:1,score:[0,0],rev:1};
     this.online=false;this.ready=[false,false];this.paused=[false,false];
-    this.clock=0;this.rtt=null;this.poll=0;this.lag=0;this.loaded=false;
+    this.clock=0;this.rtt=null;this.poll=0;this.loaded=false;
   }
   offer(){this.send(['room',this.spec,this.ready])}
   up(){
-    this.online=true;this.connected=false;this.loaded=false;this.lag=0;
+    this.online=true;this.connected=false;this.loaded=false;
     if(this.me)this.send(['hello',this.name,this.hero,this.sync?.seq||0,this.sync?this.spec.rev:0]);
   }
   down(){this.connected=this.online=this.loaded=false;this.paused=[false,false];this.rtt=null;this.ready=[false,false]}
@@ -43,7 +43,7 @@ class Party {
   init(){
     this.sync=new Duo.Sync(new Duo.Match(this.spec,this.me,this.fx));
     this.loaded=false;this.paused=[false,false];this.rematch=[false,false];
-    this.finished=null;this.clock=0;this.interval=0;this.lag=0;this.notice('begin');
+    this.finished=null;this.clock=0;this.interval=0;this.notice('begin');
   }
   hold(v){
     if(!this.sync||!this.connected||this.finished)return;
@@ -109,7 +109,7 @@ class Party {
         if(v!==this.spec.rev&&v!==0)throw Error('stale');
         if(n<s.ack)throw Error('history');
         s.confirm(n);
-        if(v===0){this.offer();this.send(['begin',this.spec.rev])}
+        if(v===0){this.ready=[true,true];this.offer();this.send(['begin',this.spec.rev])}
         else this.send(['restore',this.spec.rev,this.paused,this.rematch]);
         for(const packet of s.history)this.send(['frame',this.spec.rev,packet]);
       }
