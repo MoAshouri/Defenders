@@ -83,3 +83,23 @@ for(const vendor of ['myket','bazaar']){
 const f=boot({},'snapshot');
 assert(f('prefs.legends[0].chapter=3;prefs.profile.dust=24;!Sagas.unlock(0)&&prefs.profile.dust===24&&!prefs.legends[0].extra'));
 console.log('Hero pack prices, restore, ownership removal and failed-write rollback passed');
+const u=boot();
+for(let i=0;i<16;i++){
+  u('prefs.xp['+i+']=5900');
+  for(const [branch,count] of [[0,3],[1,1],[2,3]]){
+    for(let n=0;n<count;n++){
+      assert(u('Heroes.learn(prefs,'+i+','+branch+','+n+')'));
+      assert(!u('Heroes.learn(prefs,'+i+','+branch+','+n+')'));
+    }
+  }
+  assert(!u('Heroes.learn(prefs,'+i+',1,1)'));
+  assert(u(`(()=>{
+    const h={},a=prefs.legends[${i}];a.chapter=3;a.armed=false;
+    const train=()=>Heroes.trainHero(h,prefs,${i},Treasury.bonus(prefs.profile,${i}));
+    train();const old=h.bonus;a.armed=true;train();
+    const changed=Object.keys(old).filter(k=>h.bonus[k]>old[k]);
+    return changed.length===2&&Heroes.relics[${i}].slice(2).every(k=>changed.includes(k))&&h.relic===3;
+  })()`));
+}
+assert(u("earnedHeroes('hero_epic')===16&&earnedHeroes('hero_legendary')===16"));
+console.log('Talent order, budget caps and all 16 bound equipment modifiers passed');

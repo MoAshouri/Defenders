@@ -19,7 +19,7 @@ for i in "${!calls[@]}"; do
   wet=0.18
   if ((i >= 16));then wet=0.32;fi
   ffmpeg -loglevel error -f lavfi -i "flite=text='${calls[i]}':voice=${voices[j]}" \
-   -af "aresample=24000,asetrate=24000*${pitch[j]},aresample=24000,highpass=f=90,aecho=0.8:0.73:86:$wet,apad,atrim=duration=2.5,afade=t=out:st=2.3:d=0.2" \
+   -af "aresample=24000,asetrate=24000*${pitch[j]},aresample=24000,highpass=f=90,aecho=0.8:0.73:86:$wet,loudnorm=I=-20:TP=-4:LRA=6,aresample=24000,apad,atrim=duration=2.5,afade=t=out:st=2.3:d=0.2" \
    -ar 24000 -ac 1 -f s16le "$temp/$slot.raw"
 done
 cat "$temp"/*.raw | ffmpeg -loglevel error -y -f s16le -ar 24000 -ac 1 -i pipe:0 -c:a libvorbis -q:a 4 app/assets/voices.ogg
