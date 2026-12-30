@@ -15,6 +15,14 @@ canvas{display:block}
 #loading::before{content:"";width:96px;height:96px;background:url('art/crest.png') center/cover;border-radius:22px;margin:0 auto 20px}
 i{height:4px;border-radius:4px;background:linear-gradient(90deg,#fc942a,#fff1a2);margin-top:16px;animation:wait 1s ease-in-out infinite alternate}
 @keyframes wait{from{transform:scaleX(.12)}to{transform:scaleX(1)}}
+#mapform{position:fixed;inset:0;background:#040b1edb;display:flex;justify-content:center;align-items:center;overflow:auto;color:#fff7e0;font:700 17px Royal,sans-serif}
+#mapform form{width:min(92%,390px);padding:20px;box-sizing:border-box;text-align:center;background:#19274a;border:1px solid #dfc683;border-radius:22px;margin:auto}
+#mapform input,#mapform textarea,#mapform button{font:inherit;box-sizing:border-box;padding:11px;border-radius:12px;outline:none;background:#091531;color:white;border:1px solid #617ebc;margin-top:12px;width:100%;touch-action:auto}
+#mapform input,#mapform textarea{user-select:text;-webkit-user-select:text}
+#mapform textarea{font:15px monospace;height:min(27vh,185px)}
+#mapform small{display:block;color:#ffb484}
+#mapform button{width:46%;margin-inline:1%;background:#344976}
+#mapform button[type=submit]{background:#69ddbb;color:#092435}
 </style>
 </head>
 <body>
@@ -55,5 +63,7 @@ i{height:4px;border-radius:4px;background:linear-gradient(90deg,#fc942a,#fff1a2)
 <script src="sagas.js"></script>
 <script src="vanguard.js"></script>
 <script src="mapbook.js"></script>
+<script src="mapdraw.js"></script>
+<script src="workshop.js"></script>
 <script src="game.js"></script>
 </body></html>

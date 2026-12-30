@@ -6,9 +6,9 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
     <application android:label="Defenders" android:icon="@drawable/crest"
         android:allowBackup="false" android:usesCleartextTraffic="false"
-        android:hardwareAccelerated="true" android:launchMode="singleTop" android:enableOnBackInvokedCallback="false"
+        android:hardwareAccelerated="true" android:enableOnBackInvokedCallback="false"
         android:theme="@android:style/Theme.Material.NoActionBar">
-        <activity android:name=".MainActivity" android:exported="true"
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop"
             android:screenOrientation="portrait" android:resizeableActivity="false"
             android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|density|uiMode">
             <intent-filter>

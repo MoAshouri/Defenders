@@ -1126,6 +1126,7 @@ window.goBack=()=>{
   else if(overlay==='benefits')overlay='brief';
   else if(overlay==='restart')overlay='pause';
   else if(overlay)overlay='';
+  else if(page==='workshop')Workshop.back();
   else if(page==='court')Court.back();
   else if(page==='arena')Arena.back();
   else if(page==='kingdom')City.back();
@@ -1195,6 +1196,7 @@ function update(dt){
 function render(){
   buttons.length=0;
   if(page==='home')home();
+  else if(page==='workshop')Workshop.draw();
   else if(page==='select')stageSelect();
   else if(page==='vault')vaultView();
   else if(page==='shop')Emporium.view();
@@ -1289,7 +1291,8 @@ const FrameArt=(()=>{
   };
   const requireAll=keys=>Promise.all([...new Set(keys)].map(get));
   function needed(){
-    if(page==='battle')return [...combat,Realms[state.level].art,...(state.trial?.lead!=null?['heirlooms','crimson']:[]),...(state.level<3?[['jade','night','caldera'][state.level]]:[])];
+    if(page==='workshop')return [...combat,'garden','district','civics','treasures','cartographer',...(Workshop.zone()?[MapKit.terrainKeys[Workshop.zone()]]:[])];
+    if(page==='battle')return [...combat,Realms[state.level].art,...(state.custom?['garden','district','civics']:[]),...(state.trial?.lead!=null?['heirlooms','crimson']:[]),...(state.level<3?[['jade','night','caldera'][state.level]]:[])];
     if(page==='hall')return [heroLand[heroTab],'heirlooms','crimson','celestials','treasures'];
     if(page==='kingdom')return ['gates','forts','jade','rose','night','sprites','garden','worldmap','courtyard','chamber','royals','civics','district'];
     if(page==='shop')return [...units,'heirlooms','crimson','celestials','gates','royals','civics','district','treasures','bazaar','panorama','heraldry'];
@@ -1302,7 +1305,8 @@ const FrameArt=(()=>{
     return keys;
   }
   function screen(){
-    if(page==='battle')return 'battle'+state.level;
+    if(page==='workshop')return 'workshop'+Workshop.zone();
+    if(page==='battle')return 'battle'+state.level+!!state.custom;
     if(page==='hall')return 'hall'+heroTab;
     if(page==='select')return 'select'+chapter+chart.list+overlay+chart.stage;
     return page;
