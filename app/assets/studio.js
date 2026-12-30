@@ -162,9 +162,147 @@ const Studio=(()=>{
       hit('prop'+i,x,y,94,h-6,()=>{decor=i;erase=false;section=''});
     }
   }
-  // Encounter and world panels
+  // All combat numbers are included in the portable file. The same free
+  // commander and level are used even on a device with an empty campaign.
+  function world(){
+    const m=map(),h=Math.min(235,(H-370)*.52),y=69+h;
+    J.base(tr('قوانین میدان','Battle rules'),back);
+    c('doneWorld',318,12,89,40,tr('ثبت','Done'),back,'sea');
+    P.preview(m,17,64,h/1.5);
+    const x=31+h/1.5,w=407-x;
+    const selectors=[
+      ['zone',tr('سرزمین','Realm'),name(Chapters[m.zone]),1,9],
+      ['castle',tr('طرح دژ','Keep style'),name(Chapters[m.castle]),1,9],
+      ['sky',tr('آب‌وهوا','Weather'),name(K.weather[m.sky]),0,8]
+    ];
+    selectors.forEach(([key,title,value,min,n],i)=>{
+      const v=64+h/3*i,b=v+h/6;
+      rect(x,v,w,h/3-4,14,'#23325a','#506290');
+      t(title,x+w/2,b-13,13,aqua,w-93);
+      t(value,x+w/2,b+9,16,gold,w-93);
+      for(const d of [-1,1])button(key+d,d<0?x+3:x+w-45,b-22,42,40,d<0?'‹':'›',()=>change(m=>m[key]=min+(m[key]+d-min+n)%n),'dark');
+    });
+    const dy=Math.min(99,(H-y-193)/2);
+    [['coins',tr('سکهٔ شروع','Starting gold'),100,4000,50,500],['life',tr('جان هر دژ','Life per keep'),1,50,1,5]].forEach(([key,s,min,max,step,big],i)=>{
+      const b=y+dy*i;
+      t(s,210,b+17,16,white);
+      rect(12,b+35,396,47,14,'#101b36','#63719a');
+      if(i===0)coin(178,b+59,12);else heart(178,b+59,12);
+      t(num(m[key]),226,b+59,20,gold,84);
+      [-big,-step,step,big].forEach((d,j)=>c(key+d,[15,84,275,344][j],b+37,61,41,(d>0?'+':'−')+num(Math.abs(d)),()=>change(m=>m[key]=K.cap(m[key]+d,min,max)),'ink',15));
+    });
+    const v=y+dy*2+17;
+    rect(12,v,396,111,18,grad(v,v+111,['#343b6a','#202447']),'#af98db');
+    heroArt(m.hero,69,v+55,87,10);
+    t(name(Heroes.roster[m.hero][0]),204,v+38,20,gold,164);
+    t(tr('سطح ثابت ۱۰','Fixed level 10'),204,v+75,15,aqua,154);
+    c('chooseHero',291,v+30,104,49,tr('انتخاب','Select'),()=>section='heroes','plum');
+    t(tr('قهرمان و منابع برای همهٔ بازیکنان یکسان است','Everyone gets the same hero and starting resources'),210,v+143,14,aqua,379);
+  }
+  function selectList(){
+    const boss=section==='boss',hero=section==='heroes',m=map(),w=m.waves[wave];
+    const all=hero?Heroes.roster:boss?Bosses:Enemies,offset=hero?0:boss?-1:sheet*16;
+    J.base(hero?tr('قهرمان میدان','Commander'):boss?tr('فرماندهٔ دشمن','Boss'):tr('انتخاب دشمن','Enemies'),back);
+    const h=Math.min(154,(H-181)/4);
+    for(let j=0;j<16;j++){
+      let k=offset+j;
+      if(!hero&&!boss&&k>=5)k++;
+      const v=all[k],x=12+j%4*100,y=85+Math.floor(j/4)*h,z=Math.min(h-35,82);
+      const active=hero?k===m.hero:boss?w[0]===k:w[3][squad]?.[0]===k;
+      rect(x,y,94,h-8,14,active?'#285564':grad(y,y+h,['#333867','#172242']),active?gold:'#556291',active?2:1);
+      if(hero)heroArt(k,x+47,y+h*.39,z,10);
+      else if(v)sprite(v.icon??k+6,x+47,y+h*.39,z);
+      else path([[x+30,y+h*.39],[x+64,y+h*.39]],gold,4);
+      t(v?name(hero?v[0]:v.name):tr('بدون باس','None'),x+47,y+h-27,14,active?gold:white,87);
+      hit('pick'+k,x,y,94,h-8,()=>{
+        if(boss&&k>=0&&w[0]<0&&K.count(w)>=80)return A.flash(tr('موج پر است','Wave is full'));
+        change(m=>{
+          if(hero)m.hero=k;
+          else if(boss)m.waves[wave][0]=k;
+          else m.waves[wave][3][squad][0]=k;
+        });
+        back();
+      });
+    }
+    const y=85+h*4;
+    if(!hero&&!boss){
+      button('prevUnits',12,y+15,68,45,'‹',()=>sheet=(sheet+4)%5,'dark');
+      button('nextUnits',340,y+15,68,45,'›',()=>sheet=(sheet+1)%5,'dark');
+      t(num(sheet+1)+' / '+num(5),210,y+25,17,gold);
+      t(tr('۸۰ دشمن در پنج صفحه','80 enemies across five pages'),210,y+55,14,aqua,243);
+    }else t(hero?tr('هر ۱۶ قهرمان آزادند','All 16 commanders unlocked'):tr('باس پس از آخرین گروه وارد می‌شود','The boss arrives after the last squad'),210,y+38,15,aqua);
+  }
+  function setWave(n){
+    wave=(n+map().waves.length)%map().waves.length;
+  }
+  function addWave(duplicate){
+    if(map().waves.length===30)return A.flash(tr('حداکثر ۳۰ موج','Maximum 30 waves'));
+    if(change(m=>m.waves.splice(wave+1,0,duplicate?K.copy(m.waves[wave]):K.wave(wave+1))))wave++;
+  }
+  function reorder(d){
+    if(wave+d<0||wave+d>=map().waves.length)return;
+    if(change(m=>m.waves.splice(wave+d,0,...m.waves.splice(wave,1))))wave+=d;
+  }
+  function waves(){
+    const m=map(),n=m.waves.length,row=m.waves[wave],a=row[3],total=K.count(row);
+    J.base(tr('طراحی موج‌ها','Wave editor'),back);
+    c('doneWaves',318,12,89,40,tr('ثبت','Done'),back,'sea');
+    const gap=Math.min(18,(H-676)/12);
+    button('prevWave',12,65,55,42,'‹',()=>setWave(wave-1),'blue');
+    button('nextWave',353,65,55,42,'›',()=>setWave(wave+1),'blue');
+    t(tr('موج ','Wave ')+num(wave+1)+' / '+num(n)+'    •    '+num(total)+tr(' دشمن',' units'),210,86,18,gold,268);
+    const y=116+gap;
+    c('addWave',12,y,126,41,tr('موج تازه','Add wave'),()=>addWave(false),'sea',15);
+    c('dupWave',145,y,126,41,tr('تکرار موج','Duplicate'),()=>addWave(true),'plum',15);
+    c('delWave',278,y,130,41,tr('حذف موج','Delete wave'),()=>{
+      if(n===1)return A.flash(tr('یک موج لازم است','Keep one wave'));
+      A.confirm(tr('حذف موج؟','Delete wave?'),tr('موج ','Wave ')+num(wave+1),()=>{
+        change(m=>m.waves.splice(wave,1));setWave(Math.min(wave,map().waves.length-1));
+      });
+    },'ink',15);
+    const r=y+52+gap;
+    c('prior',12,r,84,41,tr('جلوتر','Earlier'),()=>reorder(-1),'ink',14);
+    c('later',101,r,84,41,tr('عقب‌تر','Later'),()=>reorder(1),'ink',14);
+    c('route',193,r,215,41,row[2]?tr('مسیر ','Lane ')+num(row[2]):tr('همهٔ مسیرها به نوبت','All lanes in turn'),()=>change(m=>m.waves[wave][2]=(row[2]+1)%(m.roads.length+1)),'plum',15);
+    const p=r+53+gap;
+    c('slower',12,p,48,42,'−',()=>change(m=>m.waves[wave][1]=Math.max(50,row[1]-10)));
+    t(tr('سرعت ورود  ','Spawn rate  ')+num(row[1])+'%',210,p+21,16,white,274);
+    c('faster',360,p,48,42,'+',()=>change(m=>m.waves[wave][1]=Math.min(200,row[1]+10)));
+    const b=p+54+gap;
+    rect(12,b,396,61,15,'#36284b','#b996e6');
+    if(row[0]>=0)sprite(Bosses[row[0]].icon,53,b+30,60);else J.icon(8,53,b+30,48);
+    t(row[0]<0?tr('بدون باس','No boss'):name(Bosses[row[0]].name),190,b+31,17,gold,196);
+    c('boss',299,b+8,100,43,tr('باس','Boss'),()=>section='boss','plum');
+    const g=b+72+gap,h=Math.min(76,(H-g-69)/6);
+    for(const [i,[k,q]] of a.entries()){
+      const top=g+i*h,center=top+(h-4)/2;
+      rect(12,top,396,h-4,12,'#222e52','#485987');
+      sprite(Enemies[k].icon??k+6,39,center,Math.min(h-3,56));
+      t(name(Enemies[k].name),116,center,14,white,95);
+      hit('unit'+i,12,top,153,h-4,()=>{squad=i;sheet=Math.floor((k>5?k-1:k)/16);section='enemies'});
+      t(num(q),232,center,17,gold,35);
+      const act=(id,x,txt,fn)=>c(id+i,x,center-19,40,37,txt,fn,'ink',17);
+      act('minus',169,'−',()=>change(m=>m.waves[wave][3][i][1]=Math.max(1,q-1)));
+      act('plus',254,'+',()=>{
+        if(q===20||total===80)return A.flash(tr('سقف گروه ۲۰ و سقف موج ۸۰ است','Limit of 20 per squad and 80 per wave'));
+        change(m=>m.waves[wave][3][i][1]++);
+      });
+      if(a.length>1){
+        act('up',305,'↑',()=>change(m=>{
+          const v=m.waves[wave][3];v.splice(i?i-1:v.length-1,0,...v.splice(i,1));
+        }));
+        act('drop',359,'×',()=>change(m=>m.waves[wave][3].splice(i,1)));
+      }
+    }
+    if(a.length<6&&total<80)c('addSquad',12,g+a.length*h,396,43,tr('افزودن گروه دشمن','Add enemy squad'),()=>change(m=>m.waves[wave][3].push([1,Math.min(4,80-total)])),'sea',16);
+    t(tr('برای تغییر نوع دشمن، تصویرش را لمس کن','Tap a portrait to change the unit type'),210,Math.min(H-29,g+(a.length+(a.length<6?1:0))*h+28),14,aqua,380);
+  }
+
   function draw(){
     if(section==='decor')return palette();
+    if(section==='world')return world();
+    if(section==='waves')return waves();
+    if(section)return selectList();
     board();
   }
   return {reset,draw,back,change,touch,explain};

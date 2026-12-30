@@ -152,7 +152,7 @@ const Workshop=(()=>{
       if(best?.win)star(83,b+16,9);
       if(tab===2)c('new'+a,336,b+d/2-21,62,42,tr('ساخت','Use'),()=>newMap(a),'sea',14);
       else{
-        star(369,b+d/2,14,fav?gold:'#64789f');
+        star(369,b+d/2,14,fav);
         hit('fav'+a,338,b,69,d,()=>{if(!B.star(k))full();else index=0});
       }
       hit('row'+a,12,b,320,d,()=>tab===2?newMap(a):enter(k));
