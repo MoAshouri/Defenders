@@ -1,11 +1,11 @@
 # Royal Store
 
-نسخهٔ مستقیم ۳.۴.۰۹ را روی ۳.۳.۳۵ نصب کنید تا پیشرفت قبلی حفظ شود. برای فروش واقعی، کلید عمومی پرداخت همان برنامه را از هر فروشگاه جداگانه بگیرید. این کلید ارتباطی با فایل خصوصی امضای اندروید ندارد. یازده محصول دائمی و غیرمصرفی زیر را با همین شناسه‌ها ثبت کنید. قیمت از فروشگاه خوانده می‌شود.
+نسخهٔ مستقیم ۳.۶.۰۹ را روی ۳.۴.۰۹ نصب کنید تا پیشرفت قبلی حفظ شود. برای فروش واقعی، کلید عمومی پرداخت همان برنامه را از هر فروشگاه جداگانه بگیرید. این کلید ارتباطی با فایل خصوصی امضای اندروید ندارد. شانزده محصول دائمی و غیرمصرفی زیر را با همین شناسه‌ها ثبت کنید. قیمت از فروشگاه خوانده می‌شود.
 
 | Product ID | عنوان | Effect |
 | --- | --- | --- |
 | `founders_banner` | نشان بنیان‌گذار | Gold banner on home and keeps |
-| `aurora_heroes` | شفق قطبی | Aurora skin for eight heroes |
+| `aurora_heroes` | شفق قطبی | Aurora skin for sixteen heroes |
 | `ember_towers` | آتش سلطنتی | Copper finish on all towers |
 | `royal_court` | دربار زرین | Gilded wings and seals on constructed town buildings |
 | `pass_yule` | شب کریسمس | Permanent Christmas pass |
@@ -15,6 +15,13 @@
 | `royal_bundle` | گنجینهٔ سلطنتی | Four original skins together |
 | `supporter_pack` | حامی قلمرو | Winged commander frame with a crown |
 | `season_bundle` | سال افسانه‌ها | All four passes and their legendary chapters |
+| `hero_epic` | گارد سرخ | All 16 Epic outfits, also earned per hero in chapter three |
+| `hero_legendary` | سپاه آسمان | All 16 Legendary outfits, also earned individually at level 60 |
+| `hero_voices` | فریاد نبرد | 16 synthesized English ultimate calls, also earned in chapter two |
+| `hero_fx` | مهر ستارگان | 16 ultimate effects, also earned per hero by winning a duo battle |
+| `hero_saga` | پس‌گفتارها | All epilogues after their core stories, also available individually for 24 shards |
+
+The hero packs provide account-wide access on receipt restoration. Free progress is stored separately for each hero on this device. A fully earned pack is blocked from checkout. A partially earned pack displays the amount earned and the full price. Confirm product IDs, prices, test purchases and restoration in each vendor’s test channel before publication.
 
 The UI suppresses a bundle purchase when even one component is owned. The store must supply all comparable prices, in micros and the same currency, before a percentage saving appears. Shard cosmetics, pets and earned tier keepsakes have no marketplace identifiers. The direct build can spend shards and has no payment bridge.
 

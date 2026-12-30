@@ -5,7 +5,7 @@
   <img alt="Shattered Crown" src="docs/crown.jpg" width="182">
 </div>
 
-# Defenders 3.4.09 • Royale
+# Defenders 3.6.09 • Vanguard
 
 Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,249 waves
 
@@ -84,6 +84,28 @@ Android 8+ · فارسی / English · Solo offline campaign · 100 stages · 1,2
 | 3.4.07 | Check currency and ownership before displaying bundle savings |
 | 3.4.08 | Add four animal portraits, illustrated regalia and multilingual touch coverage |
 | 3.4.09 | Package the offline Royale update for in-place installation |
+| 3.6.00 | Expand the roster to 16 heroes and raise the level cap to 60 |
+| 3.6.01 | Add three specializations, signature strikes, bound weapons and alternate ultimates |
+| 3.6.02 | Add partner control, combo effects and shared battle saves |
+| 3.6.03 | Add 16 heirlooms, eight new recruits and 32 animated outfits |
+| 3.6.04 | Add English calls, ultimate seals and five optional store packs |
+| 3.6.05 | Rebuild the hall, equipment views, mastery and fitting room |
+| 3.6.06 | Add 48 story missions, 16 epilogues and three duo modes |
+| 3.6.07 | Add optional chapter stars, shards and extra portrait choices |
+| 3.6.08 | Check every pair, all story battles, saved state and portrait controls |
+| 3.6.09 | Package the direct offline release |
+
+## Vanguard
+
+Open Heroes and tap a portrait. Switch between the two guards by swiping or tapping the two roster tabs. Select a hero for future battles. Existing battles retain their saved combat bonuses.
+
+* **Mastery** gives one free point and one more every ten levels. Learn from the top of each path. Offence ends with a signature attack, Defence with a deployment shield, and Arcane with a switchable alternate ultimate. Resets return all mastery points. Treasury training remains separate.
+* **Chronicle** has three core missions per hero. Each victory raises that hero’s heirloom rank once. The second chapter opens the English battle cry, the third unlocks the Epic look. Complete the optional goals during victories for 4, 8 and 12 shards. Each pays once, even on retries. The optional fourth chapter costs 24 shards per hero or a permanent story pack. The epilogue awards a crown on the roster.
+* **Duo battle** gives one player control of both heroes in Roguelike, Caravan or Boss Rush. Deploy the lead using the lower portrait and the ally from the top bar. Spend 60 energy per deployed hero to link two affinities. Matching affinities boost damage. At 100 energy a hero can cast their own ultimate. The first duo victory unlocks both heroes’ ultimate effects.
+* **Wardrobe** previews both collections. Earn the Legendary costume at level 60. Enable or mute an unlocked ultimate call or effect individually. The English clips are synthesized with FFmpeg and Flite via `bash tools/voices.sh`.
+* Story and duo fights use the existing challenge save slot. Confirm replacement only if ready to abandon its progress. The normal campaign and town siege saves remain independent.
+
+Run `node tests/vanguard.cjs` for settlement, pairing and synthetic receipt checks. Run `node tests/saga-balance.cjs` for playable wave simulations. To check migration, extract the 3.4.09 APK assets under `out/legacy349/assets` and run `node tests/upgrade.cjs 349`.
 
 ## Playing the first update
 
@@ -118,7 +140,7 @@ Design saves the terrain, castle finish, flag, decorations, lighting and weather
 
 ## Royal market and battle pass
 
-Open **Store → Shards** to spend shards earned through play. The first page has five individual cosmetics and a five-item set. Each owned piece is removed before the 25% set discount. Turn the page for four companion portraits. Heart an item to save it. Use **Closet** to equip items. Selecting a standard portrait or frame in Profile clears the matching override. The fitting room supports all eight heroes, eighteen towers and ten town buildings. The practice scene is a visual preview and leaves active battles untouched.
+Open **Store → Shards** to spend shards earned through play. The first page has five individual cosmetics and a five-item set. Each owned piece is removed before the 25% set discount. Turn the page for four companion portraits. Heart an item to save it. Use **Closet** to equip items. Selecting a standard portrait or frame in Profile clears the matching override. The fitting room supports all sixteen heroes, eighteen towers and ten town buildings. The practice scene is a visual preview and leaves active battles untouched.
 
 Open **Store → Open battle pass** or **Profile → Battle pass**. Each of the four seasons retains 50 free and 50 premium rewards. Tap a tile to inspect a locked reward or collect an available one. Tap **Find me** to jump to your current tier. **Claim all** only claims this season's eligible pass rewards. The free track awards a frame, a portrait and a victory effect at levels 10, 25 and 50. The premium track awards an aura, home theme and crest at the same levels. Previous claims at these milestones unlock the corresponding looks. Premium looks require the matching entitlement. New gear is added to inventory without changing equipped gear.
 
@@ -223,7 +245,7 @@ Keep full health at every keep for three stars or at least 60% for two. Sand Tom
 
 ## Android
 
-Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.4.09 has version code 409. Install over the signed 3.3.35 build to preserve progress. If Android reports a certificate conflict, keep your existing installation and check the certificate before proceeding. Store updates must use the same release certificate and a higher version code.
+Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.6.09 has version code 609. Install over the signed 3.4.09 build to preserve progress. If Android reports a certificate conflict, keep your existing installation and check the certificate before proceeding. Store updates must use the same release certificate and a higher version code.
 
 SHA-256 of the public certificate
 
