@@ -107,7 +107,23 @@ const MapKit=(()=>{
     const zone=[1,3,2,5,4,6][index];
     const m={v:1,title:titles[index][fa?0:1],author:'',zone,sky:[0,3,4,1,2,6][index],castle:zone,coins:520+100*roads.length,life:20,hero:[0,10,7,12,14,15][index],roads,pads:[],props:[],waves:Array.from({length:4+index},(_,i)=>wave(i))};
     m.waves[m.waves.length-1][0]=index;
-    m.pads=auto(m,make);return m;
+    m.pads=auto(m,make);
+    // Curated scenery only occupies unused corners of each template.
+    m.props=[
+      [[3,376,154],[1,513,154],[3,650,154],[0,239,562],[4,102,698],[5,924,970],[0,376,1242]],
+      [[9,513,290],[2,376,290],[2,650,290],[8,102,970],[11,924,1106],[4,239,1378],[5,787,1378]],
+      [[6,376,426],[7,924,562],[12,239,698],[11,787,698],[3,102,1242],[3,924,1242]],
+      [[14,513,290],[4,376,562],[5,787,698],[1,513,970],[4,376,1106],[5,650,1242]],
+      [[15,650,154],[10,513,154],[10,787,154],[2,102,834],[2,924,834],[20,787,1106],[9,787,1242]],
+      [[13,239,290],[6,102,426],[12,924,290],[7,787,698],[18,924,970],[11,239,1242],[6,787,1378]]
+    ][index].map(p=>[...p,1]);
+    m.waves.forEach((w,i)=>{
+      w[1]=Math.min(155,90+i*10);
+      if(i>=2)w[3][1]=[[2,1,3,2,4,1][index],3+Math.floor(i/2)];
+      if(i>=3&&i%2)w[3].push([[1,7,11,18,22,29][index],2+i]);
+      if(i>=1&&i<m.waves.length-1&&roads.length>1&&i%3!==0)w[2]=1+(i-1)%roads.length;
+    });
+    return m;
   }
   // Compact fixed-order fields and unpadded URL-safe encoding work in plain messages.
   const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';

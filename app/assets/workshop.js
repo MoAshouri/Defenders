@@ -2,7 +2,7 @@
 const Workshop=(()=>{
   const K=MapKit,B=MapBook,P=MapPaint,J=Jewel,t=J.text,c=J.cta;
   let view='library',id=null,tab=0,index=0,inbound=null,pending=null,alert=null,form=null;
-  let msg='',expires=0,issue=null,run=null,templates=[],language;
+  let sharedFrom='detail',msg='',expires=0,issue=null,run=null,templates=[],language;
   const item=()=>B.get(id),map=()=>item()?.map;
   const zone=()=>view==='inbox'?inbound?.zone:view==='library'?0:map()?.zone;
   const flash=s=>{msg=s;expires=time+3;pacing.dirty=true};
@@ -31,6 +31,7 @@ const Workshop=(()=>{
     if(alert){alert=null;return}
     if(view==='library'){page='home';return}
     if(view==='studio')return Studio.back();
+    if(view==='share')return go(sharedFrom);
     if(view==='detail'||view==='inbox')go('library');
     else go('detail');
   }
@@ -88,7 +89,7 @@ const Workshop=(()=>{
   }
   function invite(kind){
     const m=map(),code=K.pack(m,makePath),native=window.MapFiles;
-    const caption='Defenders 3.7  •  '+m.title+(m.author?'  —  '+m.author:'')+'\n'+tr('نقشه‌ساز ← کد نقشه  |  می‌تونی هر '+num(m.waves.length)+' موج رو دوام بیاری؟','Map Forge → Paste code  |  Can you survive '+m.waves.length+' waves?');
+    const caption='Defenders 3.7  •  '+m.title+(m.author?'  ·  '+m.author:'')+'\n'+tr('نقشه‌ساز ← کد نقشه  |  می‌تونی هر '+num(m.waves.length)+' موج رو دوام بیاری؟','Map Forge → Paste code  |  Can you survive '+m.waves.length+(m.waves.length===1?' wave?':' waves?'));
     if(native&&kind==='save')return native.save(code);
     if(native&&kind!=='copy')return native.share(code,caption,kind==='text');
     fields(tr('کد نقشه','Map code'),[['DF37',code,24576]],tr('کپی کد','Copy code'),()=>{
@@ -112,10 +113,10 @@ const Workshop=(()=>{
   }
   function newMap(i){
     const m=K.template(Math.max(0,i),makePath,prefs.fa);
-    if(i<0)Object.assign(m,{title:tr('نقشهٔ تازه','New frontier'),roads:[[]],pads:[],waves:[K.wave()]});
+    if(i<0)Object.assign(m,{title:tr('نقشهٔ تازه','New frontier'),roads:[[]],pads:[],props:[],waves:[K.wave()]});
     enter(B.create(m),'studio');
   }
-  const stats=m=>num(m.roads.length)+tr(' مسیر',' lanes')+'   •   '+num(m.waves.length)+tr(' موج',' waves');
+  const stats=m=>num(m.roads.length)+tr(' مسیر',m.roads.length===1?' lane':' lanes')+'   •   '+num(m.waves.length)+tr(' موج',m.waves.length===1?' wave':' waves');
   function library(){
     J.base(tr('نقشه‌ساز','Map Forge'),back);
     t(tr('رایگان','FREE'),362,34,15,'#78f2d1',84);
@@ -202,7 +203,7 @@ const Workshop=(()=>{
   }
   function share(){
     if(issue)return flash(Studio.explain(issue));
-    go('share');
+    sharedFrom=view;go('share');
   }
   function sharing(){
     const m=map();
@@ -267,7 +268,7 @@ const Workshop=(()=>{
     c('reviseMap',214,y+310,163,49,tr('کپی و ویرایش','Remix'),()=>{mainMenu();clone()},'plum');
     c('exitMap',43,y+375,334,49,tr('بازگشت به نقشه','Map details'),mainMenu);
   }
-  return {play,retry,record,saveBattle,returnTo,result,entry,open,back,draw,zone,receive,map,writeMap,rename,flash,confirm,
+  return {share,play,retry,record,saveBattle,returnTo,result,entry,open,back,draw,zone,receive,map,writeMap,rename,flash,confirm,
     details:()=>go('detail'),issue:()=>issue};
 })();
 window.mapTransfer=Workshop.receive;

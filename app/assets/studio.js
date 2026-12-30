@@ -110,7 +110,9 @@ const Studio=(()=>{
   }
   function board(){
     let m=map();
-    J.base(m.title,A.back);
+    J.base('',A.back);
+    t(m.title,223,33,20,gold,163,900);
+    c('sendMap',65,12,68,40,tr('ارسال','Share'),A.share,'plum',14);
     c('rename',316,12,91,40,tr('تغییر نام','Rename'),A.rename,'ink',14);
     const labels=[tr('مسیر','Path')+'  '+num(lane+1),tr('برج‌ها','Towers')+'  '+num(m.pads.length),tr('تزئینات','Decor')+'  '+num(m.props.length)];
     labels.forEach((s,i)=>c('tool'+i,12+(prefs.fa?2-i:i)*134,63,128,40,s,()=>select(i),i===tool?'sea':'ink',15));

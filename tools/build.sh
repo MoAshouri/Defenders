@@ -20,6 +20,7 @@ node tests/trials.cjs
 node tests/commander.cjs
 node tests/phase.cjs
 node tests/interface.cjs
+node tests/maps.cjs
 node tests/vanguard.cjs
 node tests/saga-balance.cjs
 node tests/projection.cjs

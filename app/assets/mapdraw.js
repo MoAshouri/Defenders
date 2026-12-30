@@ -20,7 +20,7 @@ const MapPaint=(()=>{
   }
   const swatch=['','#246451','#a65c32','#146489','#553489','#b35479','#9a392d','#715444','#526ba3','#522766'];
   function preview(m,x,y,w,opts={}){
-    const h=w*1.5,mini=w<110,bg=images[K.terrainKeys[m.zone]],ink=Chapters[m.zone][3];
+    const h=w*1.5,mini=w<89,bg=images[K.terrainKeys[m.zone]],ink=Chapters[m.zone][3];
     rect(x-1,y-1,w+2,h+2,mini?9:15,swatch[m.zone],ink+'b0',1.5);
     ctx.save();rounded(x,y,w,h,mini?9:15);ctx.clip();
     ctx.translate(x,y);ctx.scale(w/1024,w/1024);
