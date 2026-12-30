@@ -268,7 +268,7 @@ const Workshop=(()=>{
     c('reviseMap',214,y+310,163,49,tr('کپی و ویرایش','Remix'),()=>{mainMenu();clone()},'plum');
     c('exitMap',43,y+375,334,49,tr('بازگشت به نقشه','Map details'),mainMenu);
   }
-  return {share,play,retry,record,saveBattle,returnTo,result,entry,open,back,draw,zone,receive,map,writeMap,rename,flash,confirm,
+  return {fields,closeForm,inForm:()=>!!form,share,play,retry,record,saveBattle,returnTo,result,entry,open,back,draw,zone,receive,map,writeMap,rename,flash,confirm,
     details:()=>go('detail'),issue:()=>issue};
 })();
 window.mapTransfer=Workshop.receive;

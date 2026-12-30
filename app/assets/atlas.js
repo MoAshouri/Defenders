@@ -88,7 +88,7 @@ function home(){
   ambient(false,38);
   const y=base;
   const tag=y-35;
-  Workshop.entry(y-188);City.entry(y-133);Court.entry(y-133);
+  Local.entry(y-188);Workshop.entry(y-188);City.entry(y-133);Court.entry(y-133);
   button('arena',7,y-133,86,46,tr('چالش‌ها','Trials'),()=>Arena.enter(),'dark',15);
   if(prefs.arena.save)readyBadge(82,y-130,1);
   // Anchor the dock, so a held pointer never loses its target during idle motion.

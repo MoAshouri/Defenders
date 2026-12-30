@@ -1142,6 +1142,7 @@ window.goBack=()=>{
   else if(overlay==='benefits')overlay='brief';
   else if(overlay==='restart')overlay='pause';
   else if(overlay)overlay='';
+  else if(page==='local')Local.back();
   else if(page==='workshop')Workshop.back();
   else if(page==='court')Court.back();
   else if(page==='arena')Arena.back();
@@ -1197,6 +1198,7 @@ function update(dt){
       pacing.dirty=true;
     }
   }
+  if(page==='local'||state?.net)Local.tick(dt);
   if(page==='kingdom')City.tick(dt);
   if(page==='battle'&&state.trial?.id===9)state.gold=9999;
   if(interactive()){
@@ -1212,6 +1214,7 @@ function update(dt){
 function render(){
   buttons.length=0;
   if(page==='home')home();
+  else if(page==='local')Local.draw();
   else if(page==='workshop')Workshop.draw();
   else if(page==='select')stageSelect();
   else if(page==='vault')vaultView();
@@ -1307,6 +1310,7 @@ const FrameArt=(()=>{
   };
   const requireAll=keys=>Promise.all([...new Set(keys)].map(get));
   function needed(){
+    if(page==='local')return ['alliance','garden','district','civics','treasures','gates','arches',Local.terrainKey()].filter(Boolean);
     if(page==='workshop')return [...combat,'garden','district','civics','treasures','cartographer',...(Workshop.zone()?[MapKit.terrainKeys[Workshop.zone()]]:[])];
     if(page==='battle')return [...combat,Realms[state.level].art,...(state.custom?['garden','district','civics']:[]),...(state.trial?.lead!=null?['heirlooms','crimson']:[]),...(state.level<3?[['jade','night','caldera'][state.level]]:[])];
     if(page==='hall')return [heroLand[heroTab],'heirlooms','crimson','celestials','treasures'];
@@ -1321,6 +1325,7 @@ const FrameArt=(()=>{
     return keys;
   }
   function screen(){
+    if(page==='local')return 'local'+Local.terrainKey();
     if(page==='workshop')return 'workshop'+Workshop.zone();
     if(page==='battle')return 'battle'+state.level+!!state.custom;
     if(page==='hall')return 'hall'+heroTab;
