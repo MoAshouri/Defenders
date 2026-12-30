@@ -57,7 +57,7 @@ const Champions=(()=>{
       const a=p.legends?.[i],tree=[0,1,2].map(j=>Math.min(3,Math.max(0,a?.tree?.[j]|0)));
       if(tree.reduce((a,b)=>a+b)>budget(p.xp[i]))tree.fill(0);
       return {tree,chapter:Math.min(4,Math.max(0,a?.chapter|0)),armed:a?.armed!==false,
-        skin:['crimson','celestials'].includes(a?.skin)?a.skin:'',echo:!!a?.echo,duo:!!a?.duo,extra:!!a?.extra,
+        skin:['crimson','celestials'].includes(a?.skin)?a.skin:'',echo:!!a?.echo,duo:!!a?.duo,extra:!!a?.extra,stars:(a?.stars|0)&15,
         calls:a?.calls!==false,seals:a?.seals!==false};
     });
   }

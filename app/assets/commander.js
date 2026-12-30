@@ -73,7 +73,7 @@ const Command=(()=>{
   const frames=['#ffc35a','#63ffd9','#dc96ff','#ff776a','#94caff','#faffbc'];
   const ranks=[1,3,7,12,20,35,60,100];
   function equip(p,key,i){
-    const count=key==='title'?titles.length:key==='frame'?frames.length:key==='avatar'?9:0;
+    const count=key==='title'?titles.length:key==='frame'?frames.length:key==='avatar'?17:0;
     if(!Number.isInteger(i)||i<0||i>=count||key!=='avatar'&&level(p)<ranks[i])return false;
     p.command[key]=i;return true;
   }

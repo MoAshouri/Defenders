@@ -11,7 +11,7 @@ module.exports=async function third(tab,tap,wait){
   await tap('design');await tab.evaluate(()=>window.goBack());
   await wait(()=>buttons.some(b=>b.id==='panorama'));
   await tap('closeCity');await tap('cityBack');await tap('shop');
-  for(const [sku,count] of [[1,8],[2,18],[3,10]]){
+  for(const [sku,count] of [[1,16],[2,18],[3,10]]){
     await tap('sku'+sku);await tap('model1');await tap('fieldSize');
     await tab.evaluate(n=>{
       for(let i=0;i<n;i++){
@@ -24,7 +24,7 @@ module.exports=async function third(tab,tap,wait){
   await tap('back');
   const pairs=await tab.evaluate(()=>{
     const prev=prefs.calm;let n=0;
-    for(const calm of [false,true])for(const tier of [1,20])for(let i=0;i<8;i++){
+    for(const calm of [false,true])for(const tier of [1,20])for(let i=0;i<16;i++){
       prefs.calm=calm;
       const frames=[false,true].map(flip=>{
         ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,200,200);
@@ -36,6 +36,6 @@ module.exports=async function third(tab,tap,wait){
     }
     prefs.calm=prev;mainMenu();pacing.dirty=true;return n;
   });
-  assert.equal(pairs,32);
-  console.log('Throne, council return, full hall, 36 models and 32 hero direction pairs passed');
+  assert.equal(pairs,64);
+  console.log('Throne, council return, full hall, 44 models and 64 hero direction pairs passed');
 };

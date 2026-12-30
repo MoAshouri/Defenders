@@ -112,7 +112,7 @@ function commandButton(sy){
     star(239,y+14,11,h.energy>=100);label(num(Math.floor(h.energy))+tr('٪','%'),239,y+36,12,gold,41);
     hit('ultimate',210,sy,58,58,()=>{
       if(battle.ultimate())save();
-      else inform(name(Heroes.roster[h.id][6])+'  '+num(Math.floor(h.energy))+tr('٪','%'));
+      else inform(ultimateName(h.id,h.echo)+'  '+num(Math.floor(h.energy))+tr('٪','%'));
     });
   }
 }

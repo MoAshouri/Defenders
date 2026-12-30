@@ -50,7 +50,7 @@ const Trials=(()=>{
     const t=s.trial={...spec};
     if(t.lead!=null){
       s.gold+=t.partner!=null?230:260+100*t.quest;
-      s.hero.energy=35;
+      s.hero.energy=Math.min(100,s.hero.energy+35);
     }
     if(t.season!=null){
       s.gold+=125;

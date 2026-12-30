@@ -85,9 +85,28 @@ const Sagas=(()=>{
       ['پنج فرمانروا از آتش تازه بیدار شده‌اند. آشیانه را حفظ کن.','Five rulers awake in the new flame. Defend the nest.']]
   ];
   const cost=24;
+  // One optional contract per fight. Counters stay in the trial snapshot.
+  const goals=[
+    ['تیر به هدف','Arrows landed',8],['ضربهٔ سپر','Shield hits',4],['ضربهٔ آتش','Flame hits',6],['ضربهٔ یخ','Ice hits',6],
+    ['برخورد نفرین','Hexes landed',5],['ضربهٔ اژدها','Dragon hits',5],['ضربهٔ خنجر','Blade hits',5],['برخورد رعد','Lightning hits',8],
+    ['برخورد نیزه','Spear hits',6],['برخورد سم','Venom hits',7],['ضربهٔ شمشیر','Sabre hits',6],['ضربهٔ سنگ','Stone hits',4],
+    ['نت مؤثر','Notes landed',9],['برخورد ترکش','Shell hits',5],['ضربهٔ ماه','Moon hits',5],['مشت آتشین','Fire strikes',7]
+  ];
+  const reward=q=>[4,8,12,0][q];
+  function contract(t,progress=false){
+    const n=t.quest,hero=t.lead;
+    if(n===3)return tr('نشان پایان داستان','Story seal');
+    if(prefs.legends[hero].stars&(1<<n))return tr('ستارهٔ فصل دریافت شد','Chapter star earned');
+    const target=n===0?name(goals[hero]):n===1?tr('ورود قهرمان','Deployments'):tr('اجرای نهایی','Ultimates');
+    return target+'  '+(progress?num(t.hits||0)+' / ':'')+num(t.target);
+  }
+  function track(t,kind,i){
+    if(t.quest>=3||t.lead!==i||kind!==['heroHit','deploy','ultimate'][t.quest])return;
+    t.hits=Math.min(t.target,(t.hits||0)+1);
+  }
   function node(lead,quest){
     const [maps,rules]=tales[lead],id=rules[quest];
-    return {id,level:maps[quest],waves:id===1?5:[3,4,5,6][quest],lead,quest};
+    return {id,hits:0,target:[goals[lead][2],2,2,0][quest],level:maps[quest],waves:id===1?5:[3,4,5,6][quest],lead,quest};
   }
   function team(lead,partner,n){
     const id=[0,4,1][n];
@@ -111,11 +130,16 @@ const Sagas=(()=>{
       for(const h of [s.hero,s.ally])prefs.legends[h.id].duo=true;
       t.grant='duo';return;
     }
-    if(!Number.isInteger(t.quest)||t.quest!==a.chapter||!allowed(i,t.quest))return;
+    if(!Number.isInteger(t.quest)||!allowed(i,t.quest))return;
     const ref=node(i,t.quest);
     if(ref.id!==t.id||ref.level!==s.level||ref.waves!==t.waves)return;
+    const bit=1<<t.quest;
+    if(t.quest<3&&t.hits>=ref.target&&!(a.stars&bit)){
+      a.stars|=bit;t.shards=reward(t.quest);prefs.profile.dust+=t.shards;
+    }
+    if(t.quest<a.chapter)return;
     a.chapter++;t.grant='story';
     if(a.chapter===1)a.armed=true;
   }
-  return {tales,node,team,allowed,finish,cost,unlock};
+  return {tales,node,team,allowed,finish,cost,unlock,track,reward,contract};
 })();

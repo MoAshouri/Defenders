@@ -203,6 +203,7 @@ const Arena=(()=>{
     if(state.ally)partnerBar();
     const y=64,h=fieldTop-y-2-(state.ally?51:0),mid=y+h/2;
     rect(0,y,W,h,0,'#071832');emblem(t.id,22,mid,Math.min(34,h));
+    if(t.quest!=null&&t.id===4)label(Sagas.contract(t,true),320,mid,13,gold,163);
     if(t.id===5){
       const ready=t.wall>0&&t.ammo>=9;
       label(tr('دیوارها ','Walls ')+num(t.wall)+'   •   '+tr('مهمات ','Ammo ')+num(t.ammo),149,mid-11,15,white,206);
@@ -217,10 +218,14 @@ const Arena=(()=>{
       const text=t.id===4?objective(t):t.id===9?tr('تمرین آزاد  •  بدون پاداش','Sandbox  •  No rewards'):
         t.id===2?tr('بقا • موج کامل ','Cleared ')+num(state.cleared):name(Trials.modes[t.id][0])+'  •  '+num(state.cleared)+' / '+num(t.waves);
       label(text,145,mid,14,t.id===9?gold:white,203);
-      if(t.id===4){
+      if(t.id===4&&t.quest!=null){
+        rect(262,mid+11,135,3,1,'#582d3c');
+        if(t.cargo)rect(262,mid+11,135*t.cargo/14,3,1,'#74e5a5');
+      }else if(t.id===4){
         rect(266,mid-5,140,10,5,'#582d3c');
         if(t.cargo)rect(266,mid-5,140*t.cargo/14,10,5,'#74e5a5');
-      }else label(t.id===9?tr('طلای آزاد','Free gold'):tr('رکورد ','Best ')+num(Math.max(t.prior||0,state.cleared)),330,mid,14,aqua,145);
+      }else if(t.quest!=null)label(Sagas.contract(t,true),325,mid,13,gold,159);
+      else label(t.id===9?tr('طلای آزاد','Free gold'):tr('رکورد ','Best ')+num(Math.max(t.prior||0,state.cleared)),330,mid,14,aqua,145);
     }
   }
   function finish(){
@@ -232,11 +237,12 @@ const Arena=(()=>{
     label((t.season!=null?name(Seasons.catalog[t.season][0])+'   •   '+num(t.part+1):name(title[0]))+(t.bonus?tr('   •   یک صندوق ویژه','   •   Bonus chest'):''),210,y+196,18,aqua);
     label(tr('موج کامل  ','Waves  ')+num(s.cleared)+'   •   '+tr('شکار  ','Kills  ')+num(s.kills),210,y+235,16);
     const remaining=won?'':reason(t,s);
-    if(t.grant){
+    if(t.grant||t.shards){
+      const extra=t.shards?'  +'+num(t.shards)+tr(' تکه',' shards'):'';
       const msg=t.grant==='duo'?tr('جلوهٔ نهایی هر دو قهرمان فعال شد','Both ultimate seals unlocked'):[
         name(Heroes.relics[t.lead]),tr('یادگار دوم و فریاد نبرد','Heirloom II and battle cry'),
         tr('یادگار کامل و لباس حماسی','Heirloom III and Epic outfit'),tr('داستان این قهرمان کامل شد','Chronicle complete')][t.quest];
-      label(msg,210,y+271,17,gold,330);
+      label((t.grant?msg:tr('ستارهٔ فصل','Chapter star'))+extra,210,y+271,17,gold,330);
     }
     else if(remaining)twoLines(remaining,210,y+271,333,15,gold);
     else if(s.cityLoot)City.amounts(s.cityLoot,210,y+275,307);
@@ -252,7 +258,8 @@ const Arena=(()=>{
     pick=state.trial.id;
     if(state.trial.lead!=null){
       const {level,waves,lead,quest,partner}=state.trial;
-      begin({...spec(),level,waves,lead,quest,partner});return;
+      const params=quest==null?{level,waves,lead,partner}:Sagas.node(lead,quest);
+      begin({...spec(),...params});return;
     }
     if(state.trial.season!=null){
       const {season,part,legendary,level}=state.trial;

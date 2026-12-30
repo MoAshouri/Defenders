@@ -25,7 +25,7 @@ const Court=(()=>{
       if(key==='pass')SeasonPass.open();
     }
     if(key==='album')cardChoice=0;
-    section=key;sheet=0;page='court';overlay='';cancelTouch();
+    section=key;sheet=key==='portrait'&&realm().avatar>8?1:0;page='court';overlay='';cancelTouch();
   }
   function back(){
     if(section==='pass'&&SeasonPass.dismiss())return;
@@ -77,11 +77,12 @@ const Court=(()=>{
       if(locked)label(tr('سطح ','Lv. ')+num(C.ranks[i]),x+w/2,v+b-12,12,aqua,w-4);
       return locked;
     }
-    for(let i=0;i<9;i++){
-      const x=20+i%5*77,z=y+125+(i>=5?65:0);
+    for(let j=0;j<9;j++){
+      const i=j?j+sheet*8:0,x=20+j%5*77,z=y+125+(j>=5?65:0);
       option('avatar',i,x,z,70,58);
       if(i)heroArt(i-1,x+35,z+29,56);else ctx.drawImage(images.crest,x+11,z+5,48,48);
     }
+    Jewel.cta('avatars',328,y+192,70,52,sheet?tr('گروه ۱','Set 1'):tr('گروه ۲','Set 2'),()=>sheet=1-sheet,'plum',13);
     C.frames.forEach((col,i)=>{
       const x=19+64*i,z=y+258;
       option('frame',i,x,z,60,71);ellipse(x+30,z+25,16,16,navy,col,3);spark(x+30,z+25,9,col);

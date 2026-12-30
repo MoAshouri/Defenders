@@ -404,6 +404,7 @@ function eventFx(kind,x,y,a,b,c){
     if(kind==='meteor')state.learnedMeteor=true;
     if(state.learnedUpgrade&&state.learnedMeteor)prefs.trained=true;
   }
+  if(state.trial?.quest!=null)Sagas.track(state.trial,kind,kind==='heroHit'?c:a);
   if(kind==='kill'&&state.trial?.id===5&&state.trial.wall&&state.trial.ammo===9){
     inform(tr('۹ مهمات • منجنیق آماده است','9 ammo • Catapult ready'),2);Sound.play('build');
   }

@@ -64,6 +64,7 @@ const Vanguard=(()=>{
       text(caption(k),x+46,t+z-11,12,white,82);
       rect(x+3,t+3,23,18,7,'#060d2edb');text(num(Heroes.rank(prefs.xp[k])),x+15,t+12,12,gold);
       if(!duo&&prefs.active===k)star(x+81,t+12,8);
+      if(prefs.legends[k].chapter===4)icon(8,x+12,t+z-30,23);
       if(locked){rect(x,t,93,z,12,'#080e23ab');text(away(k)?tr('در سفر','Away'):tr('فرمانده','Lead'),x+46,t+z/2,14,gold,82);continue}
       hit((duo?'mate':'pick')+k,x,t,93,z,()=>{
         if(duo)mate=k;else focus(k);
@@ -246,7 +247,7 @@ const Vanguard=(()=>{
     twoLines(name(Trials.modes[t.id][1]),210,b+190,358,14,aqua);
     rect(26,b+222,368,55,13,'#070e25aa','#74649a89');
     if(part<3)decor(i,365,b+248,46);else icon(15,365,b+248,43);
-    const reward=[name(Heroes.relics[i])+tr('  ·  رتبهٔ اول','  ·  Rank I'),tr('ارتقای یادگار و فریاد نبرد','Heirloom II and battle cry'),tr('یادگار کامل و لباس حماسی','Heirloom III and Epic outfit'),tr('پایان ویژهٔ داستان','Alternate story ending')][part];
+    const reward=[name(Heroes.relics[i])+tr('  ·  رتبهٔ اول','  ·  Rank I'),tr('ارتقای یادگار و فریاد نبرد','Heirloom II and battle cry'),tr('یادگار کامل و لباس حماسی','Heirloom III and Epic outfit'),tr('پایان ویژهٔ داستان','Story seal')][part];
     text((done?'✓  ':'')+reward,187,b+249,15,done?'#90ffcb':gold,298);
     if(eligible&&!can){
       const has=prefs.profile.dust>=Sagas.cost;
@@ -256,7 +257,9 @@ const Vanguard=(()=>{
         if(has)confirm='extra';else inform(tr('برای تکهٔ بیشتر صندوق باز کن','Open chests to earn shards'));
       },has?'sun':'ink');
     }else{
-      text(can?(done?tr('جایزهٔ داستان فقط بار اول داده می‌شود','Story unlocks only once'):tr('برای دریافت جایزه در این نبرد پیروز شو','Win this mission to earn the reward')):tr('فصل قبلی قفل است یا کامل نشده','Previous chapter unfinished'),210,H-86,13,aqua,378);
+      const earned=a.stars&(1<<part);
+      const objective=part<3&&!earned?tr('هدف اضافه در پیروزی   ','Win bonus   ')+Sagas.contract(t)+'   ·   '+num(Sagas.reward(part))+tr(' تکه',' shards'):Sagas.contract(t);
+      text(can?objective:tr('فصل قبلی را کامل کن','Finish the previous chapter'),210,H-86,14,aqua,378);
       cta('mission',15,H-69,390,50,!can?tr('قفل','Locked'):resume(t)?tr('ادامهٔ مأموریت','Resume mission'):done?tr('تکرار مأموریت','Replay mission'):tr('شروع مأموریت','Begin mission'),()=>{if(can)launch(t)},can?'sea':'ink',17);
     }
     if(confirm){
