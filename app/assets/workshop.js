@@ -237,8 +237,37 @@ const Workshop=(()=>{
       t(msg,210,87,15,white,377);
     }
   }
-  // Battle lifecycle
-  return {entry,open,back,draw,zone,receive,map,writeMap,rename,flash,confirm,
+  function play(resume=false){
+    if(issue)return flash(Studio.explain(issue));
+    const m=map(),data=resume?B.resume(id):null;
+    if(!resume&&run&&page==='workshop'&&view==='studio'){
+      confirm(tr('آزمایش دوباره؟','Test again?'),tr('نبرد ذخیره‌شدهٔ این نقشه جایگزین می‌شود','This replaces the saved run'),retry);
+      return;
+    }
+    start(K.levels[m.zone],data,0,false,null,m);
+  }
+  function retry(){start(K.levels[map().zone],null,0,false,null,map())}
+  function saveBattle(s){return B.save(id,s)}
+  function record(s){if(!B.record(id,s))inform(tr('رکورد ذخیره نشد','Record not saved'))}
+  function returnTo(){
+    page='workshop';go('detail');refresh();
+  }
+  function result(){
+    const m=map(),won=state.phase==='won',y=(H-453)/2,n=won?starsWon():0;
+    buttons.length=0;
+    rect(0,0,W,H,0,'#02091ecd');
+    rect(23,y,374,453,23,grad(y,y+453,['#343663','#111b39']),won?gold:'#f29698',2);
+    glow(210,y+74,150,won?'#ffbb4e33':'#ff4b4b22');
+    t(won?tr('دژ پابرجاست','Keep defended'):tr('دژ سقوط کرد','Keep fallen'),210,y+41,26,won?gold:'#ffaea1',320,900);
+    for(let i=0;i<3;i++)star(210+(i-1)*59,y+103-(i===1?8:0),i===1?32:23,i<n);
+    t(m.title,210,y+163,22,white,326);
+    t(tr('موج ','Wave ')+num(state.wave)+' / '+num(m.waves.length)+'    •    '+num(state.kills)+tr(' شکار',' kills')+'    •    '+num(state.hp)+tr(' جان',' HP'),210,y+206,16,aqua,328);
+    c('sendAfter',43,y+243,334,53,tr('دعوت دوستان به این نقشه','Challenge friends'),()=>{mainMenu();share()},'sea',18);
+    c('replayMap',43,y+310,163,49,tr('دوباره','Retry'),retry,'sun');
+    c('reviseMap',214,y+310,163,49,tr('کپی و ویرایش','Remix'),()=>{mainMenu();clone()},'plum');
+    c('exitMap',43,y+375,334,49,tr('بازگشت به نقشه','Map details'),mainMenu);
+  }
+  return {play,retry,record,saveBattle,returnTo,result,entry,open,back,draw,zone,receive,map,writeMap,rename,flash,confirm,
     details:()=>go('detail'),issue:()=>issue};
 })();
 window.mapTransfer=Workshop.receive;

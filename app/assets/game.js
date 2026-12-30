@@ -340,15 +340,20 @@ function leaveGuide(){page=guideReturn;if(page==='battle')overlay='pause'}
 // The simulation owns all gameplay. Particles and sound never change the outcome.
 function save(){
   if(!state||state.practice)return;
+  if(state.custom){
+    if(Workshop.saveBattle(state))savingUntil=time+.88;
+    else inform(tr('ذخیرهٔ نبرد ناموفق بود','Run could not be saved'),4);
+    checkpoint=time;return;
+  }
   const snap=['lost','won'].includes(state.phase)?null:JSON.parse(JSON.stringify(state));
   if(state.trial)prefs.arena.save=snap;else saved=snap;
   if(write('options',prefs))savingUntil=time+.88;
   checkpoint=time;
 }
 let victoryAt=0,payout=null;
-function start(level,data=null,difficulty=prefs.difficulty,secret=false,trial=null){
+function start(level,data=null,difficulty=prefs.difficulty,secret=false,trial=null,design=null){
   giftView=null;advice=null;defeatUntil=0;savingUntil=0;returnUntil=0;resetRoute();cancelTouch();zoom(1);acc=0;bank=0;introUntil=0;
-  Volley.reset();battle=new Battle(level,data,eventFx);battle.timing=Volley;state=battle.data;if(!data){
+  boardCache=null;Volley.reset();battle=new Battle(level,data,eventFx,design);battle.timing=Volley;state=battle.data;if(!data&&!state.custom){
     equipHero(state,trial?.lead??prefs.active);Chronicle.apply(battle,difficulty,secret);Kingdom.apply(prefs.kingdom,state);
     if(trial)Trials.apply(state,trial);
     if(trial?.partner!=null){
@@ -361,11 +366,11 @@ function start(level,data=null,difficulty=prefs.difficulty,secret=false,trial=nu
     t.prior??=t.lead!=null?prefs.arena.heroBest?.[Trials.key(t)]||0:prefs.arena.best[t.id]||0;
   }
   adjustField();
-  if(!state.trial&&!state.practice){
+  if(!state.custom&&!state.trial&&!state.practice){
     battle.beforeWave=captureWave;prefs.discovered[level]=true;if(!state.secret)remember(level);
   }
   page='battle';overlay='';speed=1;fx.length=0;shake=flash=frost=0;toast='';clearChoice();
-  if(!state.trial&&!state.practice)moveChapter(battle.realm.chapter);if(!data)save();
+  if(!state.custom&&!state.trial&&!state.practice)moveChapter(battle.realm.chapter);if(!data)save();
   if(data?.phase==='fight'&&!prefs.calm)returnUntil=time+3;
 }
 function resumeGame(){if(saved)start(saved.level,JSON.parse(JSON.stringify(saved)))}
@@ -399,7 +404,7 @@ function eventFx(kind,x,y,a,b,c){
     if(state.lastSettlement===token)return;
     state.lastSettlement=token;
   }
-  if(!state.trial&&!state.practice&&state.level===0){
+  if(!state.custom&&!state.trial&&!state.practice&&state.level===0){
     if(kind==='upgrade')state.learnedUpgrade=true;
     if(kind==='meteor')state.learnedMeteor=true;
     if(state.learnedUpgrade&&state.learnedMeteor)prefs.trained=true;
@@ -408,7 +413,7 @@ function eventFx(kind,x,y,a,b,c){
   if(kind==='kill'&&state.trial?.id===5&&state.trial.wall&&state.trial.ammo===9){
     inform(tr('۹ مهمات • منجنیق آماده است','9 ammo • Catapult ready'),2);Sound.play('build');
   }
-  if(!state.practice&&kind!=='shot'&&kind!=='impact')Command.log(prefs,state,kind,b,kind==='kill'&&b===5?battle.bossID():0,battle.keepLimit());
+  if(!state.custom&&!state.practice&&kind!=='shot'&&kind!=='impact')Command.log(prefs,state,kind,b,kind==='kill'&&b===5?battle.bossID():0,battle.keepLimit());
   if(kind!=='warn'&&(kind!=='arc'||!c))Sound.play(kind,a,(x-512)/1024);
   if(!prefs.calm&&detail()){
     if((kind==='impact'&&(a===1||a===2))||kind==='meteor'){
@@ -487,11 +492,15 @@ function eventFx(kind,x,y,a,b,c){
     case 'lost':case 'won':case 'gift':case 'prep':
       resetRoute();clearChoice();toast='';
       cancelTouch();
-      if(kind==='lost'&&!state.trial){
+      if(kind==='lost'&&!state.trial&&!state.custom){
         shake=0;zoom(1);advice=breachAdvice();
         if(advice&&!prefs.calm&&!state.practice){
           defeatUntil=time+.84;route={keep:-1,lane:advice.lane,begin:time,until:defeatUntil};
         }
+      }
+      if(state.custom){
+        if(kind==='won'||kind==='lost')Workshop.record(state);
+        save();break;
       }
       if(state.practice){state.rehearsed=true;break}
       if(state.trial){
@@ -758,7 +767,7 @@ function field(){
   if(s.trial)Arena.field();
   for(const b of s.bolts)projectile(b);
   drawEffects();
-  if(detail()&&!prefs.calm){ambient(s.level===1,s.level===0?13:25);weather(r.chapter);storm()}
+  if(detail()&&!prefs.calm){ambient(s.level===1,s.level===0?13:25);if(!s.custom?.sky)weather(r.chapter);storm()}
   if(flash>0||frost>0){
     ctx.globalAlpha=Math.max(flash,frost)*(prefs.calm?.13:.39);ctx.fillStyle=flash>0?'#fc391e':'#81edff';
     ctx.fillRect(0,fieldTop,W,ground);ctx.globalAlpha=1;
@@ -957,7 +966,12 @@ function pause(){
   if(page!=='battle'||overlay||!['prep','fight'].includes(state.phase))return;
   clearChoice();save();overlay='pause';
 }
-function mainMenu(){if(page==='battle')save();page='home';overlay='';state=battle=null;boardCache=null;clearChoice()}
+function mainMenu(){
+  const custom=state?.custom;
+  if(page==='battle')save();
+  page='home';overlay='';state=battle=null;boardCache=null;clearChoice();
+  if(custom)Workshop.returnTo();
+}
 function settingsButtons(y){
   [['music',tr('موسیقی','Music')],['fx',tr('صدا','Sound')]].forEach(([key,txt],i)=>{
     button('opt'+i,59+156*i,y,146,41,txt+'  '+(prefs[key]?tr('روشن','ON'):tr('خاموش','OFF')),()=>{prefs[key]=!prefs[key];write('options',prefs)},prefs[key]?'blue':'dark',15);
@@ -976,6 +990,7 @@ function modal(){
   if(overlay==='inbox')return Inbox.view();
   if(overlay==='gearDiff')return Inbox.gear();
   const mode=overlay||(page==='battle'&&state.phase);
+  if(page==='battle'&&state.custom&&!overlay&&(mode==='won'||mode==='lost'))return Workshop.result();
   if(page==='battle'&&state.trial&&!overlay){
     if(mode==='won'||mode==='lost')return Arena.finish();
     if(mode==='gift'&&state.trial.pool)return Arena.draft();
@@ -1004,7 +1019,7 @@ function modal(){
     const y=H/2-239;
     panel(34,y,352,478);
     label(tr('توقف نبرد','PAUSED'),210,y+42,27,gold);filigree(210,y+64,115);
-    label(name(battle.realm.name)+'   •   '+name(state.trial?Trials.modes[state.trial.id][0]:Chronicle.modes[state.difficulty]),210,y+82,16,aqua,310);
+    label(name(battle.realm.name)+'   •   '+(state.custom?tr('نقشه‌ساز','Map Forge'):name(state.trial?Trials.modes[state.trial.id][0]:Chronicle.modes[state.difficulty])),210,y+82,16,aqua,310);
     button('unpause',64,y+114,292,55,tr('ادامه','RESUME'),()=>overlay='','green',21);
     button('options',64,y+187,292,43,tr('تنظیمات','Settings'),()=>overlay='settings','purple');
     button('guide',59,y+249,146,42,tr('راهنما','Guide'),()=>guide('battle'),'dark',16);
@@ -1362,7 +1377,7 @@ async function boot(){
     splash.textContent=tr('برای تلاش دوباره لمس کن','Tap to retry');
     splash.addEventListener('pointerup',boot,{once:true});return;
   }
-  FrameArt.enter();render();splash.remove();
+  if(FrameArt.enter())render();splash.remove();
   window.DefendersMarket?.restore();
   requestAnimationFrame(frame);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{

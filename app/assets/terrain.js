@@ -260,7 +260,7 @@ function weather(zone){
 
 // Shading is world-space. Fast play advances the sky with the combat clock.
 function daylight(r){
-  if(state.trial?.night){
+  if(state.trial?.night||state.custom?.sky===2){
     rect(0,fieldTop,W,ground,0,'#0d0e4691');
     for(const t of state.towers)if(t)glow(X(t.x),Y(t.y),71,'#ffe8ac6e');
     return;
