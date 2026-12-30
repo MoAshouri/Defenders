@@ -292,7 +292,7 @@ function buildWheel(){
 }
 function lesson(){
   const s=state;
-  if(s.trial||s.practice||s.level!==0||prefs.trained||aim&&aim!==true||camera.z!==1)return;
+  if(s.net||s.trial||s.practice||s.level!==0||prefs.trained||aim&&aim!==true||camera.z!==1)return;
   if(s.phase==='fight'){
     if(s.wave<2||!s.monsters.length||s.spells[1]>0||s.learnedMeteor)return;
     const m=s.monsters.find(m=>Y(m.y)>fieldTop+24&&Y(m.y)<dock-24&&X(m.x)>20&&X(m.x)<400);
@@ -346,7 +346,7 @@ function evolution(){
     label(name(tip),242,py+59,14,white,254);
     coin(320,py+25,8);label(num(cost),350,py+25,15,affordable?gold:'#ff9481',40);
     hit('path'+i,35,py,350,90,()=>{
-      if(battle.evolve(slot,i)){Bastion.evolve(t);overlay='';save()}else noGold()
+      if(state.net?Local.act('evolve',slot,i):battle.evolve(slot,i)){Bastion.evolve(t);overlay='';save()}else noGold()
     });
   }
   button('cancel',65,y+412,290,45,tr('بازگشت','Back'),()=>overlay='','dark');

@@ -425,7 +425,138 @@ const Local=(()=>{
       rect(10,63,400,51,13,'#05172cf8',gold);t(message,210,89,15,white,375);
     }
   }
-  // Combat UI
-  return {entry,draw,back,on,tick,terrainKey,active:()=>room};
+  function act(...op){
+    const ok=room.command(op);
+    if(!ok)warn(tr('منابع، زمان انتظار یا مالکیت را بررسی کن','Check resources, cooldown or ownership'));
+    return ok;
+  }
+  const mine=()=>room.sync.game.player(room.me);
+  function rest(){
+    overlay='';clearChoice();room.hold(true);
+  }
+  function utility(){
+    const opp=room.sync.game.field(1-room.me).data;
+    button('intel',301,3,58,54,'',()=>{clearChoice();overlay='intel'},'dark');
+    heroArt(room.spec.heroes[1-room.me],330,28,44);
+    if(!room.connected||opp.hp<5)ellipse(352,10,5,5,'#ff7377');
+  }
+  function strip(){
+    const d=room.sync.game,p=room.me,q=1-p,other=d.field(q).data,y=fieldTop-52;
+    rect(0,y,W,51,0,'#0b1430');
+    const color=p?blue:red;
+    t(room.spec.names[q],64,y+14,14,color,112);
+    const tag=d.ready[q]?tr('آماده','Ready'):other.phase==='fight'?tr('در نبرد','Fighting'):other.phase==='won'?tr('پیروز','Won'):tr('در انتظار','Waiting');
+    t(tag,64,y+36,13,d.ready[q]?mint:white,112);
+    if(d.mode===0){
+      const a=d.player(q),both=state.hero.life>0&&state.ally.life>0&&state.hero.energy>=60&&state.ally.energy>=60;
+      t(name(Heroes.roster[a.id][0]),180,y+14,13,gold,107);
+      J.meter(132,y+30,97,Math.min(1,(a.energy||0)/100),color);
+      c('link',246,y+3,163,40,tr('پیوند  ','Link  ')+num(Math.floor(Math.min(60,a.energy,mine().energy)))+' / '+num(60),()=>act('link'),both?'plum':'ink',15);
+    }else{
+      heart(139,y+23,10);t(num(other.hp),166,y+24,16,white,37);
+      coin(196,y+23,9);t(num(other.gold),230,y+24,15,gold,48);
+      if(d.mode===1)c('support',266,y+3,143,40,tr('پشتیبانی','Support'),()=>overlay='intel','sea',15);
+      else{
+        const cd=Math.max(0,Math.ceil((d.cd[p]-d.t)/60));
+        c('reinforce',266,y+3,143,40,cd?num(cd)+tr(' ثانیه',' sec'):tr('اعزام دشمن','Send troops'),()=>overlay='intel','plum',15);
+      }
+    }
+  }
+  function waveButton(sy){
+    const on=room.sync.game.ready[room.me];
+    button('go',216,sy,195,54,on?tr('لغو آمادگی','Cancel ready'):tr('آمادهٔ موج ','Ready  ')+num(state.wave+1),()=>act('go'),on?'blue':'green',16);
+  }
+  function intel(){
+    const m=room.sync.game,p=room.me,q=1-p,b=m.field(q),s=b.data,y=H/2-249;
+    buttons.length=0;
+    rect(0,0,W,H,0,'#03081dce');
+    rect(17,y,386,498,21,grad(y,y+498,['#26365d','#121632']),q?red:blue);
+    t(name(Duo.modes[m.mode]),210,y+33,23,gold);
+    heroArt(m.player(q).id,69,y+105,78,10);
+    t(room.spec.names[q],244,y+80,19,white,236);
+    t(tr('موج ','Wave ')+num(s.wave)+'    ·    '+num(s.hp)+tr(' جان',' HP')+'    ·    '+num(s.gold)+tr(' سکه',' gold'),244,y+118,15,aqua,251);
+    t(tr('برج‌ها  ','Towers  ')+num(s.towers.filter(Boolean).length)+'    ·    '+tr('شکار  ','Kills  ')+num(s.kills)+'    ·    '+(room.rtt==null?'…':num(room.rtt)+' ms'),210,y+164,15,white,322);
+    if(m.mode===0){
+      t(tr('خزانه و جادوها مشترک‌اند','Gold and spells are shared'),210,y+232,19,mint);
+      t(tr('هر نفر فقط قهرمان خود را هدایت می‌کند','Each player commands their own hero'),210,y+278,15,aqua,336);
+      t(tr('وقتی هر دو قهرمان فعال‌اند و ۶۰ انرژی دارند','Deploy both heroes with 60 energy each'),210,y+328,15,white,335);
+      t(tr('از دکمهٔ پیوند برای حملهٔ مشترک استفاده کن','Then tap Link to combine their attacks'),210,y+361,15,gold,330);
+    }else if(m.mode===1){
+      t(tr('هزینه از خزانهٔ تو کم می‌شود','Costs come from your treasury'),210,y+222,15,aqua);
+      c('give',48,y+258,324,56,tr('انتقال ۵۰ سکه','Send 50 gold'),()=>{act('give');overlay=''},'sea',17);
+      c('repair',48,y+333,324,56,tr('ترمیم ۳ جان با ۹۰ سکه','Repair 3 life for 90 gold'),()=>{act('repair');overlay=''},'sun',17);
+    }else{
+      const left=Math.max(0,Math.ceil((m.cd[p]-m.t)/60)),live=state.phase==='fight'&&s.phase==='fight'&&s.sent<s.queue.length;
+      t(!live?tr('در زمان ورود موج حریف اعزام کن','Send while enemies are entering'):left?num(left)+tr(' ثانیه تا اعزام',' seconds to send'):tr('اعزام باقی‌مانده  ','Sends left  ')+num(3-m.used[p]),210,y+196,15,aqua,348);
+      Duo.raids.forEach(([type,n,cost],i)=>{
+        const v=y+222+i*65;
+        const ok=live&&!left&&m.used[p]<3&&state.gold>=cost;
+        rect(39,v,342,57,13,'#1e274c','#484f78');
+        sprite(Enemies[type].icon??type+6,73,v+28,51);
+        t(name(Enemies[type].name)+'  × '+num(n),173,v+28,15,white,138);
+        c('raid'+i,257,v+6,116,42,num(cost)+tr(' سکه',' gold'),()=>{
+          if(ok){act('raid',i);overlay=''}else warn(tr('شرایط اعزام فراهم نیست','Cannot send yet'));
+        },ok?'plum':'ink');
+      });
+    }
+    c('closeIntel',60,y+428,300,47,tr('بازگشت به نبرد','Return to battle'),()=>overlay='');
+  }
+  function result(){
+    const r=room.finished,y=H/2-261,me=room.me;
+    const won=r.out===(r.mode===2?me:0);
+    buttons.length=0;rect(0,0,W,H,0,'#020819df');
+    rect(22,y,376,522,24,grad(y,y+522,['#3c3865','#101a3a']),won?gold:blue,2);
+    J.icon(won?12:13,210,y+54,89);
+    t(outcome({...r,me}),210,y+121,25,won?gold:aqua);
+    t(name(r.map)+'   ·   '+num(r.seconds)+tr(' ثانیه',' sec'),210,y+158,16,white,338);
+    for(const [i,a] of r.teams.entries()){
+      const x=37+i*176,color=i?red:blue;
+      rect(x,y+186,170,132,16,'#101d3c',color+'a1');
+      heroArt(a.hero,x+39,y+226,62);
+      t(a.name,x+114,y+216,15,color,96);
+      t(num(a.hp)+tr(' جان',' life'),x+116,y+247,15,white,95);
+      t(tr('شکار ','Kills ')+num(a.kills)+'   ·   '+tr('موج ','Wave ')+num(a.wave),x+85,y+293,14,aqua,157);
+    }
+    let line=tr('رکورد محلی','Local result');
+    if(r.total===3){
+      const label=r.finished?(r.score[0]===r.score[1]?tr('سری مساوی','Series tied'):tr('برندهٔ سری ','Series winner ')+r.teams[+(r.score[1]>r.score[0])].name):tr('دور ','Round ')+num(r.round);
+      line=label+'    ·    '+num(r.score[0])+' – '+num(r.score[1]);
+    }
+    if(room.rematch[1-me]&&!room.rematch[me])line=tr('هم‌بازی خواهان ادامه است','Your friend wants another round');
+    t(line,210,y+348,17,gold,342);
+    c('rematch',45,y+379,330,53,room.rematch[me]?tr('در انتظار هم‌بازی','Waiting for partner'):r.finished?tr('بازی دوباره','Rematch'):tr('دور بعد','Next round'),()=>room.again(),'sea',18);
+    c('quitPair',45,y+450,330,47,tr('خروج از اتاق','Leave room'),reset);
+  }
+  function modal(){
+    if(ask){leaveDialog();return true}
+    if(!room.connected&&!room.finished){waiting();return true}
+    if(room.finished){result();return true}
+    if(room.blocked){
+      buttons.length=0;rect(0,0,W,H,0,'#040921dc');
+      const y=H/2-147;
+      rect(25,y,370,294,23,'#1c2848',gold);
+      const paused=room.paused[room.me];
+      t(paused?tr('توقف نبرد','Paused'):room.paused[1-room.me]?tr('هم‌بازی مکث کرده','Partner paused'):tr('همگام‌سازی','Synchronizing'),210,y+56,22,gold,327);
+      t(tr('زمان نبرد برای هر دو نفر متوقف می‌شود','Battle time stops for both players'),210,y+104,15,aqua,337);
+      if(paused)c('resumePair',53,y+145,314,49,tr('ادامهٔ نبرد','Resume'),()=>room.hold(false),'sea');
+      c('quitPair',53,y+216,314,48,tr('ترک اتاق','Leave room'),()=>ask=true);
+      return true;
+    }
+    if(overlay==='intel'){intel();return true}
+    if(state.phase==='won'){
+      buttons.length=0;rect(30,H/2-75,360,152,20,'#101d3deb',mint);
+      t(tr('دژ تو پابرجاست','Your keep stands'),210,H/2-26,21,mint);
+      t(tr('منتظر پایان نبرد دوم','Waiting for the other battle'),210,H/2+23,16,white);
+      hit('holdPair',361,3,58,54,rest);return true;
+    }
+    return false;
+  }
+  function toast(){
+    if(time<tipTime){
+      rect(12,fieldTop+4,396,44,13,'#091731ed',gold);t(tip,210,fieldTop+26,15,white,373);
+    }
+  }
+
+  return {mine,act,rest,strip,modal,waveButton,utility,toast,entry,draw,back,on,tick,terrainKey,active:()=>room};
 })();
 window.onNearby=Local.on;

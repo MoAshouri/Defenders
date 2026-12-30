@@ -95,7 +95,7 @@ function heroArt(i,x,y,size,lv=1,pose=null,override=null){
 }
 const heroLand=['jade','rose','lava','snow','night','lava','dune','coral','dune','jade','coral','rose','rose','lava','night','snow'];
 function commandButton(sy){
-  const h=state.hero,active=h.life>0;
+  const h=state.net?Local.mine():state.hero,active=h.life>0;
   tile(153,sy,46,48,!active&&h.cool>0?'dark':'green',10,aim==='hero');
   heroArt(h.id,176,sy+22,43,Heroes.rank(h.xp));
   if(!active&&h.cool>0){
@@ -111,7 +111,7 @@ function commandButton(sy){
     rect(211,y,55,49,12,'#051932eb',h.energy>=100?gold:col,1.6);
     star(239,y+14,11,h.energy>=100);label(num(Math.floor(h.energy))+tr('٪','%'),239,y+36,12,gold,41);
     hit('ultimate',210,sy,58,58,()=>{
-      if(battle.ultimate())save();
+      if(state.net?Local.act('ult'):battle.ultimate())save();
       else inform(ultimateName(h.id,h.echo)+'  '+num(Math.floor(h.energy))+tr('٪','%'));
     });
   }

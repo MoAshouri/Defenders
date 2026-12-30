@@ -24,7 +24,7 @@ function inspectGift(i){
 function acceptGift(){
   const selection=giftView;
   if(!selection||selection.owner!==state||state.phase!=='gift'||state.practice)return;
-  giftView=null;battle.choose(selection.i);resetRoute();Sound.play('build');save();
+  giftView=null;if(state.net)Local.act('gift',selection.i);else battle.choose(selection.i);resetRoute();Sound.play('build');save();
 }
 function boonArt(i,x,y){
   ctx.save();ctx.translate(x,y);

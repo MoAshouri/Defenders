@@ -423,7 +423,7 @@ function tacticsMenu(){
     hit('tool'+i,40,yy,340,77,()=>{
       if(used||s.gold<cost)return Sound.play('deny');
       clearChoice();overlay='';
-      if(i===2){if(Tactics.collapse(battle))save()}else aim=i?'snare':'spike';
+      if(i===2){if(state.net?Local.act('bridge'):Tactics.collapse(battle))save()}else aim=i?'snare':'spike';
     });
   });
   button('cancelTools',101,y+395,218,43,tr('بازگشت','Back'),()=>overlay='','dark',16);
