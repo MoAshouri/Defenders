@@ -48,6 +48,10 @@ const Trials=(()=>{
   }
   function apply(s,spec){
     const t=s.trial={...spec};
+    if(t.lead!=null){
+      s.gold+=t.partner!=null?230:260+100*t.quest;
+      s.hero.energy=35;
+    }
     if(t.season!=null){
       s.gold+=125;
       if(t.legendary)s.difficulty=2;
@@ -106,11 +110,15 @@ const Trials=(()=>{
     if(n===6)t.bounty=(t.bounty||0)+2;
     delete t.options;s.phase='prep';return true;
   }
+  const key=t=>t.partner==null?'s'+t.lead+'_'+t.quest:'d'+t.id;
   function record(p,s,outcome){
     const a=p.arena,t=s.trial;
     if(t.id===9)return false;
     if(t.id===7&&outcome==='won'&&t.day>(a.daily||0)){
       a.daily=t.day;t.bonus=true;p.profile.boxes++;
+    }
+    if(t.lead!=null){
+      const id=key(t);a.heroBest??={};a.heroBest[id]=Math.max(a.heroBest[id]||0,s.cleared);return true;
     }
     a.best[t.id]=Math.max(a.best[t.id],s.cleared);
     return true;
@@ -138,6 +146,6 @@ const Trials=(()=>{
     if(!t.pool.length){delete t.pool;s.phase='prep'}
     return true;
   }
-  return {draft,bombard,escort,modes,boons,init,plan,apply,queue,clear,take,record,shuffle};
+  return {key,draft,bombard,escort,modes,boons,init,plan,apply,queue,clear,take,record,shuffle};
 })();
 if(typeof module!=='undefined')module.exports=Trials;

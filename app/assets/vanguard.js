@@ -213,11 +213,88 @@ const Vanguard=(()=>{
     },allowed?'sea':'plum',17);
   }
   let sealAt=-100;
+  function launch(t){
+    if(away(t.lead)||t.partner!=null&&away(t.partner)){
+      inform(tr('قهرمان در مأموریت است','A hero is away'));return;
+    }
+    const s=prefs.arena.save,u=s?.trial;
+    if(u&&u.lead===t.lead&&u.partner===t.partner&&u.quest===t.quest&&u.id===t.id){
+      start(s.level,JSON.parse(JSON.stringify(s)));return;
+    }
+    Arena.tale(t);
+  }
+  function resume(t){
+    const u=prefs.arena.save?.trial;
+    return u&&u.lead===t.lead&&u.partner===t.partner&&u.quest===t.quest&&u.id===t.id;
+  }
+  function storyPage(){
+    const i=heroTab,a=rec(),t=Sagas.node(i,part),b=H-396,h=b-73;
+    const tale=Sagas.tales[i],done=part<a.chapter,eligible=part<=a.chapter,can=Sagas.allowed(i,part);
+    scene(65,h);portrait(103,65+h/2,Math.min(h-24,165));
+    text(name(tale[2]),296,65+h*.31,21,gold,190,900);
+    text(caption(i),296,65+h*.5,16,white,185);
+    text(tr('فصل‌های کامل ','Completed ')+num(a.chapter)+' / '+num(4),296,65+h*.7,14,aqua,174);
+    J.meter(224,65+h*.81,144,a.chapter/4,roster[i][1]);
+    for(let j=0;j<4;j++){
+      const x=15+99*(prefs.fa?3-j:j);
+      cta('chapter'+j,x,b,93,43,j===3?tr('پس‌گفتار','Epilogue'):tr('فصل ','Part ')+num(j+1),()=>part=j,part===j?'sun':a.chapter>j?'sea':'ink',14);
+    }
+    rect(15,b+57,390,233,18,grad(b+57,b+290,['#222748','#0e1531']),'#7874a780');
+    if(eligible)twoLines(name(tale[3+part]),210,b+96,358,16,white);
+    else text(tr('برای خواندن این بخش، فصل قبلی را تمام کن','Finish the previous chapter to read this scene'),210,b+96,16,white,352);
+    text(name(Realms[t.level].name)+'   ·   '+name(Trials.modes[t.id][0])+'   ·   '+num(t.waves)+tr(' موج',' waves'),210,b+153,15,gold,370);
+    twoLines(name(Trials.modes[t.id][1]),210,b+190,358,14,aqua);
+    rect(26,b+222,368,55,13,'#070e25aa','#74649a89');
+    if(part<3)decor(i,365,b+248,46);else icon(15,365,b+248,43);
+    const reward=[name(Heroes.relics[i])+tr('  ·  رتبهٔ اول','  ·  Rank I'),tr('ارتقای یادگار و فریاد نبرد','Heirloom II and battle cry'),tr('یادگار کامل و لباس حماسی','Heirloom III and Epic outfit'),tr('پایان ویژهٔ داستان','Alternate story ending')][part];
+    text((done?'✓  ':'')+reward,187,b+249,15,done?'#90ffcb':gold,298);
+    if(eligible&&!can){
+      const has=prefs.profile.dust>=Sagas.cost;
+      text(tr('موجودی  ','Balance  ')+num(prefs.profile.dust)+tr(' تکه',' shards'),210,H-87,14,gold);
+      cta('sagaPack',15,H-69,133,50,tr('بستهٔ کامل','Full pack'),()=>Emporium.showcase('hero_saga'),'plum',14);
+      cta('extra',156,H-69,249,50,tr('باز کردن با ','Unlock for ')+num(Sagas.cost)+tr(' تکه',' shards'),()=>{
+        if(has)confirm='extra';else inform(tr('برای تکهٔ بیشتر صندوق باز کن','Open chests to earn shards'));
+      },has?'sun':'ink');
+    }else{
+      text(can?(done?tr('جایزهٔ داستان فقط بار اول داده می‌شود','Story unlocks only once'):tr('برای دریافت جایزه در این نبرد پیروز شو','Win this mission to earn the reward')):tr('فصل قبلی قفل است یا کامل نشده','Previous chapter unfinished'),210,H-86,13,aqua,378);
+      cta('mission',15,H-69,390,50,!can?tr('قفل','Locked'):resume(t)?tr('ادامهٔ مأموریت','Resume mission'):done?tr('تکرار مأموریت','Replay mission'):tr('شروع مأموریت','Begin mission'),()=>{if(can)launch(t)},can?'sea':'ink',17);
+    }
+    if(confirm){
+      buttons.length=0;rect(0,0,W,H,0,'#040b20cc');
+      confirmBox(caption(i),tr('۲۴ تکه برای پس‌گفتار این قهرمان خرج شود؟','Spend 24 shards for this epilogue?'),()=>{
+        if(Sagas.unlock(i))Sound.play('build');confirm='';
+      },()=>confirm='');
+    }
+  }
+  function duoPage(){
+    const i=heroTab,gh=Math.min(193,138+(H-676)*.26),b=H-268-gh,h=b-75;
+    const t=Sagas.team(i,mate,mode),v=Heroes.affinity[i],u=Heroes.affinity[mate];
+    scene(65,h);
+    const z=Math.min(145,h-81),mid=65+(h-63)/2;
+    for(const [k,x] of [[i,114],[mate,306]]){
+      glow(x,mid,z*.61,roster[k][1]+'63');
+      heroArt(k,x,mid,z,Heroes.rank(prefs.xp[k]),{...poses(),flip:k===mate});
+      text(caption(k),x,65+h-53,15,white,153);
+    }
+    icon(10,210,mid,58);
+    text(name(Heroes.creeds[v])+'   +   '+name(Heroes.creeds[u])+(u===v?tr('   ·   آسیب بیشتر','   ·   Extra damage'):''),210,65+h-22,17,gold,365);
+    pages(b);grid(b+49,gh,true);
+    const y=H-211;
+    text(tr('همراه را انتخاب کن و هر دو را وارد میدان کن','Choose a partner and deploy both heroes'),210,y+9,15,white,380);
+    text(tr('پیوند به ۶۰ انرژی از هر نفر نیاز دارد','Link needs 60 energy from each hero'),210,y+35,14,aqua,366);
+    [0,4,1].forEach((id,k)=>cta('duel'+k,15+(prefs.fa?2-k:k)*132,y+58,126,45,name(Trials.modes[id][0]),()=>mode=k,k===mode?'plum':'ink',14));
+    text(name(Realms[t.level].name)+'   ·   '+num(t.waves)+tr(' موج   ·   برد برای جلوهٔ ویژه',' waves   ·   Win for ultimate effects'),210,H-86,13,gold,374);
+    cta('alliance',15,H-68,390,49,resume(t)?tr('ادامهٔ نبرد','Resume battle'):tr('شروع نبرد دونفره','Start duo challenge'),()=>launch(t),'sea',17);
+  }
+  function returnTo(t){
+    openHall();focus(t.lead,t.partner==null?'story':'duo');
+    if(t.partner!=null){mate=t.partner;sheet=mate>>3;mode=[0,4,1].indexOf(t.id)}
+  }
   function view(){
     J.base(name(titles[section]),back);
     if(section==='roster'){icon(15,329,32,30);text(num(prefs.legends.filter(a=>a.chapter>=3).length)+' / '+num(16),374,34,14,aqua,60)}
     else text(caption(heroTab),358,34,14,roster[heroTab][1],95);
-    ({roster:rosterPage,tree:treePage,weapon:weaponPage,style:stylePage})[section]();
+    ({roster:rosterPage,tree:treePage,weapon:weaponPage,style:stylePage,story:storyPage,duo:duoPage})[section]();
   }
-  return {back,focus,view,turn(){if(['roster','duo'].includes(section))sheet=1-sheet}};
+  return {back,focus,view,returnTo,turn(){if(['roster','duo'].includes(section))sheet=1-sheet}};
 })();

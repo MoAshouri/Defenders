@@ -6,7 +6,11 @@ const Arena=(()=>{
   function enter(id=pick){
     sandbox=null;pick=id;page='arena';overlay='';pending=null;cancelTouch();
   }
-  function back(){if(pending)pending=null;else if(sandbox)sandbox=null;else page='home'}
+  function back(){if(pending)cancelPending();else if(sandbox)sandbox=null;else page='home'}
+  function cancelPending(){
+    const t=pending;pending=null;
+    if(t?.lead!=null){page='home';Vanguard.returnTo(t)}
+  }
   function tale(node){
     enter(node.id);
     play({...spec(),...node});
@@ -57,7 +61,7 @@ const Arena=(()=>{
           a.save=null;pending=null;write('options',prefs);
         },()=>pending=null);return;
       }
-      confirmBox(tr('چالش تازه؟','New challenge?'),tr('فقط ذخیرهٔ چالش قبلی جایگزین می‌شود','Only the previous challenge will be replaced'),()=>begin(pending),()=>pending=null);
+      confirmBox(tr('چالش تازه؟','New challenge?'),tr('فقط ذخیرهٔ چالش قبلی جایگزین می‌شود','Only the previous challenge will be replaced'),()=>begin(pending),cancelPending);
     }
   }
   function practice(){
@@ -228,17 +232,28 @@ const Arena=(()=>{
     label((t.season!=null?name(Seasons.catalog[t.season][0])+'   •   '+num(t.part+1):name(title[0]))+(t.bonus?tr('   •   یک صندوق ویژه','   •   Bonus chest'):''),210,y+196,18,aqua);
     label(tr('موج کامل  ','Waves  ')+num(s.cleared)+'   •   '+tr('شکار  ','Kills  ')+num(s.kills),210,y+235,16);
     const remaining=won?'':reason(t,s);
-    if(remaining)twoLines(remaining,210,y+271,333,15,gold);
+    if(t.grant){
+      const msg=t.grant==='duo'?tr('جلوهٔ نهایی هر دو قهرمان فعال شد','Both ultimate seals unlocked'):[
+        name(Heroes.relics[t.lead]),tr('یادگار دوم و فریاد نبرد','Heirloom II and battle cry'),
+        tr('یادگار کامل و لباس حماسی','Heirloom III and Epic outfit'),tr('داستان این قهرمان کامل شد','Chronicle complete')][t.quest];
+      label(msg,210,y+271,17,gold,330);
+    }
+    else if(remaining)twoLines(remaining,210,y+271,333,15,gold);
     else if(s.cityLoot)City.amounts(s.cityLoot,210,y+275,307);
     button('tryAgain',48,y+307,324,48,tr('تکرار چالش','Play again'),retry,'green');
-    button('toArena',48,y+378,324,48,t.season!=null?tr('داستان فصل','Season story'):tr('بازگشت به چالش‌ها','Challenges'),()=>{
+    button('toArena',48,y+378,324,48,t.lead!=null?tr('تالار قهرمانان','Hero hall'):t.season!=null?tr('داستان فصل','Season story'):tr('بازگشت به چالش‌ها','Challenges'),()=>{
       mainMenu();
-      if(t.season!=null)Court.open('story',t.season);
+      if(t.lead!=null)Vanguard.returnTo(t);
+      else if(t.season!=null)Court.open('story',t.season);
       else enter(t.id);
     },'blue');
   }
   function retry(){
     pick=state.trial.id;
+    if(state.trial.lead!=null){
+      const {level,waves,lead,quest,partner}=state.trial;
+      begin({...spec(),level,waves,lead,quest,partner});return;
+    }
     if(state.trial.season!=null){
       const {season,part,legendary,level}=state.trial;
       begin({...spec(),season,part,legendary,level});return;

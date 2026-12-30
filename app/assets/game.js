@@ -356,7 +356,10 @@ function start(level,data=null,difficulty=prefs.difficulty,secret=false,trial=nu
       state.ally=ally.hero;state.ally.energy=state.hero.energy;
     }
   }
-  if(state.trial)state.trial.prior??=prefs.arena.best[state.trial.id]||0;
+  if(state.trial){
+    const t=state.trial;
+    t.prior??=t.lead!=null?prefs.arena.heroBest?.[Trials.key(t)]||0:prefs.arena.best[t.id]||0;
+  }
   adjustField();
   if(!state.trial&&!state.practice){
     battle.beforeWave=captureWave;prefs.discovered[level]=true;if(!state.secret)remember(level);
@@ -492,6 +495,7 @@ function eventFx(kind,x,y,a,b,c){
       if(state.practice){state.rehearsed=true;break}
       if(state.trial){
         if(Trials.record(prefs,state,kind))gainXP(kind);
+        if(kind==='won'&&state.trial.lead!=null)Sagas.finish(state);
         save();break;
       }
       payout=gainXP(kind);
