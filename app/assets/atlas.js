@@ -366,7 +366,7 @@ function insignia(x,y,i,scale=1){
 }
 
 function foeIcon(k,level=state?state.level:0){
-  if(k===5&&state?.trial&&level===state.level)return Bosses[battle.bossID(state.phase==='prep')].icon;
+  if(k===5&&(state?.custom||state?.trial)&&level===state.level)return Bosses[battle.bossID(state.phase==='prep')].icon;
   return k===5?bossOf(level).icon:Enemies[k].icon??k+6;
 }
 let introUntil=0;

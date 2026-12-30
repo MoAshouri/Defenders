@@ -1,4 +1,5 @@
 'use strict';
+const MapSpec=typeof module==='undefined'?MapKit:require('./mapkit.js');
 const Rules=typeof module==='undefined'?Trials:require('./modes.js');
 const Story=typeof module==='undefined'?Chronicle:require('./chronicle.js');
 const Tactics=typeof module==='undefined'?Fieldcraft:require('./tactics.js');
@@ -380,21 +381,30 @@ function wavePlan(level,w,scripted=true) {
 const fusionPairs=new Map();
 Fusions.forEach(([a,b],i)=>{fusionPairs.set(32*a+b,i);fusionPairs.set(32*b+a,i)});
 class Battle {
-  constructor(level,save=null,emit=()=>{}) {
+  constructor(level,save=null,emit=()=>{},design=null) {
     this.emit=emit;
     // Derived data stays outside the save. Weather is shared by all towers.
     this.statCache=[];this.targets=new Map();
-    const realm=Realms[level];
+    let realm=Realms[level];
+    const custom=save?.custom||design;
+    if(custom){
+      const error=MapSpec.validate(custom,makePath);if(error)throw Error(error[0]);
+      const m=MapSpec.read(custom);
+      level=MapSpec.levels[m.zone];
+      realm={...Realms[level],...MapSpec.describe(m),name:[m.title,m.title],roads:m.roads,road:m.roads[0],
+        pads:m.pads,gold:m.coins,waves:m.waves.length,castle:m.castle,props:m.props};
+    }
     this.data=save||{
       level,hp:20,gold:realm.gold,wave:0,cleared:0,kills:0,clock:0,
       towers:realm.pads.map(()=>null),monsters:[],bolts:[],serial:0,phase:'prep',
       queue:[],sent:0,delay:0,spells:[0,0],perks:[0,0,0],endless:false
     };
-    this.realm=realm; this.path=Paths[level];this.lanes=Lanes[level].slice();
+    this.realm=realm;this.lanes=custom?realm.roads.map(makePath):Lanes[level].slice();this.path=this.lanes[0];
     const s=this.data;
+    if(custom&&!save){s.custom=MapSpec.read(custom);s.hp=custom.life;s.hero={id:custom.hero,xp:900}}
     if(!s.castles)s.castles=realm.keeps.map(()=>s.hp);
     Heroes.init(s);s.difficulty??=0;s.secret??=false;s.rewardBonus??=0;
-    this.crossing=Crossings[level]??=Tactics.bridge(this.path,realm.pads);
+    this.crossing=custom?Tactics.bridge(this.path,realm.pads):(Crossings[level]??=Tactics.bridge(this.path,realm.pads));
     s.broken??=false;s.traps??=[];s.rewardWave??=s.cleared;
     if(s.broken)this.path=this.lanes[0]=this.crossing.bypass;
     for(const m of s.monsters){
@@ -404,6 +414,10 @@ class Battle {
   }
   laneFor(index){
     const s=this.data,n=this.lanes.length;
+    if(s.custom){
+      const row=s.custom.waves[Math.max(0,s.wave-(s.phase==='fight'?1:0))];
+      return row?.[2]?row[2]-1:index%n;
+    }
     const turn=(s.wave+s.level)%n;
     if(index<n)return (index+turn)%n;
     const size=1+(s.wave+s.level)%3;
@@ -425,7 +439,7 @@ class Battle {
     m.hp=0;this.emit('leak',m.x,m.y,loss);
 
   }
-  keepLimit(){return this.data.trial?.id===3?1:Story.keepLimit(this.data,this.realm.chapter)}
+  keepLimit(){return this.data.custom?.life??(this.data.trial?.id===3?1:Story.keepLimit(this.data,this.realm.chapter))}
   remaining(){const s=this.data;return s.monsters.length+s.queue.length-s.sent+(s.ambush?2:0)}
   stats(type,level=1,branch=0){
     const s=this.data,t=Towers[type],p=s.perks;
@@ -485,16 +499,23 @@ class Battle {
   }
   bossID(next=false){
     const s=this.data;
+    if(s.custom)return Math.max(0,s.custom.waves[Math.max(0,s.wave-(next?0:1))]?.[0]??0);
     return s.trial?.bosses?.[Math.max(0,s.wave-(next?0:1))]??this.realm.boss??this.realm.chapter;
   }
   forecast(w=this.data.wave+1){
     const s=this.data;
+    if(s.custom){
+      const row=s.custom.waves[w-1];if(!row)return [];
+      const units=row[3].flatMap(([type,n])=>Array(n).fill(type));
+      if(row[0]>=0)units.push(5);
+      return units;
+    }
     return Rules.queue(s,w,Story.waves(s,this.realm.chapter,wavePlan(s.level,w,!s.secret&&!s.trial)));
   }
   ambushAt(w,count){
     const s=this.data,secret=s.secret&&this.realm.chapter===3;
     const surprise=w>2&&w!==this.realm.waves&&(w+s.level)%4===0;
-    return !s.trial&&(secret||surprise)?Math.floor(count*.56):0;
+    return !s.custom&&!s.trial&&(secret||surprise)?Math.floor(count*.56):0;
   }
   launch(){
     const s=this.data;
@@ -516,8 +537,8 @@ class Battle {
   }
   spawn(type,lane=this.laneFor(Math.max(0,this.data.sent-1))){
     const s=this.data,e=Enemies[type];
-    const distances=Lanes[s.level][lane].length;
-    const tuning=s.level>=23?
+    const distances=(s.custom?this.lanes:Lanes[s.level])[lane].length;
+    const tuning=s.custom?1:s.level>=23?
       (1.35+.074*(this.realm.chapter-6)+.014*this.realm.order)*(.42+distances/5300)*(type===5?.69:1):
       s.level<3?1+s.level*.16:(.97+.026*(s.level-3))*(.44+distances/5300)*(type===5?.78:1);
     const scale=s.trial?.id===9?1:tuning*Story.health(s,this.realm.chapter,type===5)*(1+.106*(s.wave-1)+.015*(s.wave-1)**2)*1.16**Math.max(0,s.wave-this.realm.waves);
@@ -891,7 +912,7 @@ class Battle {
     if(s.sent<s.queue.length && (s.delay-=dt)<=0){
       const k=s.queue[s.sent++];
       this.spawn(k);
-      s.delay=(k===5?1.85:k===1?.57:k===4?1.18:.83)*Math.max(.61,1-s.wave*.019);
+      s.delay=s.custom?100/s.custom.waves[s.wave-1][1]:(k===5?1.85:k===1?.57:k===4?1.18:.83)*Math.max(.61,1-s.wave*.019);
     }
     const pace=Story.pace(s,this.realm.chapter)*(s.clock<s.winterUntil ? .75 : 1);
     for(const m of s.monsters){

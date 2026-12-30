@@ -36,7 +36,8 @@ function paintTerrain(level){
   if(frame){boardCache.frame=frame;ctx.drawImage(frame,0,fieldTop,W,ground)}
 }
 function terrain(level,mini=false){
-  const r=Realms[level];
+  const custom=!mini&&state?.custom;
+  const r=custom?battle.realm:Realms[level];
   if(mini&&smallMaps.has(level))return smallMaps.get(level);
   const redirected=!mini&&state?.level===level&&!!state.broken;
   if(!mini&&boardCache&&boardCache.id===level&&boardCache.redirected===redirected)return boardCache.img;
@@ -47,7 +48,7 @@ function terrain(level,mini=false){
   // Chapter-specific paintings already contain atmospheric details at the perimeter.
   let seed=341+level*413;
   const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
-  const roads=redirected?battle.lanes:Lanes[level],zone=r.chapter>=6?[7,2,6,4][r.chapter-6]:r.chapter||[1,6,7][level];
+  const roads=custom||redirected?battle.lanes:Lanes[level],zone=r.chapter>=6?[7,2,6,4][r.chapter-6]:r.chapter||[1,6,7][level];
   const colors=soil[zone];
   const [deep,leaf,light,bloom]=[
     [],['#304d0e','#649629','#bcdb49','#fff1ad'],['#7c3a19','#a75e21','#ffbd56','#ffe39c'],
@@ -155,7 +156,7 @@ function terrain(level,mini=false){
     for(const [x,y] of r.keeps){
       oval(x+22,y+29,117,43,'#210e263c');oval(x+5,y+34,99,31,'#180f26aa');
       for(const d of [-1,1])cluster(x+d*92,y+24,19);
-      landmark(r.chapter,1,x,y-46,218);
+      landmark(r.castle||r.chapter,1,x,y-46,218);
     }
   }
   function landmark(ch,row,x,y,w){
@@ -166,6 +167,7 @@ function terrain(level,mini=false){
     }
     g.drawImage(images.gates,256*(ch-1),256*row,256,256,x-w/2,y-w/2,w,w);g.restore();
   }
+  if(r.props)for(const [id,x,y,size] of r.props.slice().sort((a,b)=>a[2]-b[2]))MapPaint.prop(g,id,x,y,[67,93,126][size]);
   const shade=g.createRadialGradient(512,738,415,512,738,970);
   shade.addColorStop(0,'#1d103600');shade.addColorStop(.8,'#180a3222');shade.addColorStop(1,'#13062365');
   g.fillStyle=shade;g.fillRect(0,0,1024,1536);
@@ -295,8 +297,22 @@ function storm(){
       path([[x-36,y],[x,y-6]],'#ffdd94ac',1.25);
     }
   }
-  if(!climate.rain&&state.level!==2)return;
-  const lava=state.level===2;
+  const mode=state.custom?.sky;
+  if(mode===5||mode===7){
+    if(mode===7){
+      const halo=grad(fieldTop,fieldTop+ground*.65,['#006b8e66','#41edbe35','#ae6afa00']);
+      rect(0,fieldTop,W,ground,0,halo);
+    }
+    for(let i=0;i<21*detail();i++){
+      const x=(35+W+i*53+Math.sin(i+time)*21)%W;
+      const y=fieldTop+(i*101+time*(21+i%6*5))%ground;
+      if(mode===5)ellipse(x,y,1+i%3*.55,1+i%3*.55,'#fffefaac');
+      else spark(x,y,1.5+i%4,['#7dffe6','#91aeff','#ffb7ff'][i%3]);
+    }
+    return;
+  }
+  if(!climate.rain&&state.level!==2&&mode!==6)return;
+  const lava=state.level===2||mode===6;
   for(let i=0;i<26*detail();i++){
     const x=(W+i*147.32+time*(lava?11:53))%W;
     const y=fieldTop+(ground+(i*43.3+time*(lava?-41:344))%ground)%ground;
