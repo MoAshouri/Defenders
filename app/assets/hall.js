@@ -32,30 +32,56 @@ function gainXP(outcome){
 function openHall(){
   heroTab=prefs.active;returnPage=page;page='hall';overlay='';
 }
-function heroArt(i,x,y,size,lv=1,pose=null){
-  const cell=i+(lv>=20?8:0),r=cell>>2,c=cell%4;
-  const rows=[0,310,609,919,1254],cols=[[0,306,618,938,1254],[0,301,616,904,1254],[0,292,609,932,1254],[0,291,619,900,1254]][r];
-  const hue=Heroes.roster[i][1];
-  const costume=skinActive('aurora_heroes');
+const heroCuts={
+  heroes:[[0,310,609,919,1254],[[0,306,618,938,1254],[0,301,616,904,1254],[0,292,609,932,1254],[0,291,619,900,1254]]],
+  champions:[[0,311,623,940,1254],[[0,314,627,941,1254],[0,314,627,941,1254],[0,314,627,935,1254],[0,314,623,942,1254]]],
+  celestials:[[0,310,615,916,1254],[[0,309,617,937,1254],[0,316,620,912,1254],[0,299,617,926,1254],[0,307,613,920,1254]]],
+  crimson:[[0,312,611,921,1254],[[0,305,618,921,1254],[0,304,621,906,1254],[0,305,614,925,1254],[0,300,610,923,1254]]],
+  heirlooms:[[0,314,627,943,1254],[[0,314,627,943,1254],[0,311,625,943,1254],[0,313,627,943,1254],[0,326,627,941,1254]]],
+};
+function heroCrop(key,cell){
+  const [rows,cols]=heroCuts[key],r=cell>>2,c=cell%4,col=cols[r];
+  return [col[c],rows[r],col[c+1]-col[c],rows[r+1]-rows[r]];
+}
+function heroSkin(i){
+  const a=prefs.legends[i];
+  if(a.skin==='crimson'&&(a.chapter>=3||market.owned.includes('hero_epic')))return a.skin;
+  if(a.skin==='celestials'&&(Heroes.rank(prefs.xp[i])===60||market.owned.includes('hero_legendary')))return a.skin;
+  return '';
+}
+function heroArt(i,x,y,size,lv=1,pose=null,override=null){
+  const skin=override??(market.preview?'':heroSkin(i)),special=!!heroCuts[skin]&&!!images[skin];
+  const key=special?skin:i>=8?'champions':'heroes',hue=Heroes.roster[i][1];
+  const cell=special?i:i%8+(lv>=20?8:0),mid=({heroes:60,champions:140,crimson:160,celestials:180})[key]+cell;
+  const costume=!special&&!override&&skinActive('aurora_heroes');
   if(costume)glow(x,y,size*.6,'#8affee66');
-  if(lv>=10){
-    glow(x,y,size*.72,hue+'b5');
-    ellipse(x,y,size*.47,size*.46,'',lv===30?gold:hue,Math.max(1,size*.012));
+  if(lv>=10||special){
+    glow(x,y,size*.68,special?(skin==='crimson'?'#ff512395':'#ffd874af'):hue+'85');
+    if(!special)ellipse(x,y,size*.47,size*.46,'',lv>=30?gold:hue,Math.max(1,size*.012));
   }
-  let box=[cols[c]+1,rows[r]+1,cols[c+1]-cols[c]-2,rows[r+1]-rows[r]-2];
-  const img=costume?Wardrobe.material(images.heroes,box,cell,true):images.heroes;
+  const t=prefs.calm?0:time;
+  if(special&&size>=48&&detail()){
+    const sun=skin==='celestials',c=sun?'#ffed9e':'#ff9368';
+    for(let j=0;j<(size>100?10:5);j++){
+      const a=j*2.4+t*(sun?.78:-.56);
+      spark(x+Math.cos(a)*size*.49,y+Math.sin(a)*size*.46,size*(.022+.011*Math.sin(j+t*3)),c);
+    }
+  }
+  let box=heroCrop(key,cell);
+  const img=costume?Wardrobe.material(images[key],box,mid,true):images[key];
   if(costume)box=[0,0,img.width,img.height];
   const scale=size/Math.max(box[2],box[3]),w=box[2]*scale,h=box[3]*scale;
   const cy=y+(size-h)/2;
-  if(pose&&!prefs.calm)Motion.draw(60+cell,img,box,x,cy,w,h,pose.flip,pose);
+  if(pose&&!prefs.calm)Motion.draw(mid,img,box,x,cy,w,h,pose.flip,pose);
   else{
     ctx.save();ctx.translate(x,cy);if(pose?.flip)ctx.scale(-1,1);
     ctx.drawImage(img,...box,-w/2,-h/2,w,h);ctx.restore();
   }
   if(costume)spark(x+(pose?.flip?1:-1)*size*.26,y+size*.17,size*.047,'#a0ffed');
-  if(lv===30)insignia(x-size*.39,y+size*.33,2,size/96);
+  if(special&&size>=50)spark(x+(pose?.flip?-1:1)*size*.29,y-size*.24,size*(.039+.019*Math.cos(t*4)),white);
+  if(lv>=30)insignia(x-size*.39,y+size*.33,lv===60?3:2,size/96);
 }
-const heroLand=['jade','rose','lava','snow','night','lava','dune','coral'];
+const heroLand=['jade','rose','lava','snow','night','lava','dune','coral','dune','jade','coral','rose','rose','lava','night','snow'];
 function hall(){
   sceneBase(tr('تالار قهرمانان','HEROES'),()=>page=returnPage);
   const i=heroTab,[n,hue,r,delay,p,skills,ultimate]=Heroes.roster[i],xp=prefs.xp[i],lv=Heroes.rank(xp);

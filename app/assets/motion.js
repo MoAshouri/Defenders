@@ -124,15 +124,33 @@ const Motion=(()=>{
   add(127,'float',staff(79,52,72));
   add(128,'coil',tail(26,70),['jaw',71,39,[68,38,100,35,100,49,73,48]]);
   add(129,'heavy',hand(76,43),hand(33,59,-1));
+  // Sun spear, flask, cutlass, gauntlets, harp, cannon, lunar staff and fists.
+  function second(id,offset){
+    add(id,'cast',staff(77+offset,59,79),...feet(42,65,79,8));
+    add(id+1,'cast',hand(72,44,1,23),hand(32,50,-1,16),...feet(34,63,79,9));
+    add(id+2,'blade',staff(77,62,84),...feet(43,67,79,8));
+    add(id+3,'heavy',hand(72,50),hand(39,52,-1,33),...feet(38,65,79,10));
+    add(id+4,'cast',hand(72,45,1,32),tail(29,52));
+    add(id+5,'hammer',hand(66,56,1,25),...feet(37,68,81,9));
+    add(id+6,'cast',staff(72+offset,56,79),tail(31,62));
+    add(id+7,'dash',hand(67,51,1,21),hand(32,55,-1,17),...feet(35,69,79,8));
+  }
+  second(140,0);second(148,-2);second(168,1);second(188,0);
+  for(const start of [160,180]){
+    for(let i=0;i<8;i++){
+      const source=60+i;
+      add(start+i,types.get(source),...joints.get(source));
+    }
+  }
   function costume(id,x,y,w,h,flip,pose){
     const boss=id>=121,k=boss?id-121:(id-80)%20,cols=boss?3:5;
     return cellSprite(id,boss?images.tyrants:id<100?images.legions:images.swarm,
       k%cols,k/cols|0,boss?272:176,x,y,w,h,flip,pose);
   }
   function assemble(id,img,box,span){
-    const hero=id>=60&&id<76,parts=joints.get(id);
+    const hero=id>=140||id>=60&&id<76,parts=joints.get(id);
     const n=hero&&span*pixel>192?Math.min(352,Math.ceil(Math.max(...box.slice(2))/16)*16):hero||id>=121?192:128;
-    const key=id*512+n+(hero&&img!==images.heroes?100000:0);
+    const key=id*512+n+(hero&&img!==images.heroes&&img!==images.champions&&id<160?200000:0);
     if(cache.has(key))return cache.get(key);
     const c=document.createElement('canvas');c.width=n;c.height=(parts.length+1)*n;
     const g=c.getContext('2d');g.scale(n/100,n/100);
@@ -189,8 +207,8 @@ const Motion=(()=>{
     ctx.save();ctx.translate(x,y);ctx.scale((flip?-w:w)/100,h/100);
     ctx.translate(lean*strike-wind*2-hit*3,-bob-breath*.42+wind*1.6+fall*8);
     ctx.rotate(.018*swing*weight-.085*hit-.032*wind+.048*strike);
-    if(id>=60&&id<76){
-      const role=(id-60)%8;
+    if(id>=140||id>=60&&id<76){
+      const role=id>=160?(id-(id<180?160:180))%8:(id-60)%8;
       if(role===0)ctx.translate(-2.1*wind,0);
       if(role===1)ctx.translate(3*strike,1.5*strike);
       if(role===4)ctx.rotate(.065*strike);

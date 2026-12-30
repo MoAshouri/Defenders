@@ -1254,10 +1254,11 @@ function frame(now){
   if(pacing.paint()){render();idleStamp=now}
   requestAnimationFrame(frame);
 }
-// The menu needs four textures. Atlas and battle textures may arrive after
+// Base hero sheets are always resident. Atlas and battle textures may arrive after
 // first paint. Publish an image only when decoding has actually completed.
 const FrameArt=(()=>{
-  const menu=['cover','crest','heroes','relics'];
+  const menu=['cover','crest','heroes','champions','relics'];
+  for(const skin of ['crimson','celestials'])if(prefs.legends.some(a=>a.skin===skin))menu.push(skin);
   const avatar=Collection.active('avatar');
   if(avatar&&!avatar.pet)menu.push(avatar.level?'panorama':'bazaar');
   if(avatar?.pet||Collection.active('frame')?.level||Collection.active('signature'))menu.push('heraldry');
@@ -1277,9 +1278,9 @@ const FrameArt=(()=>{
   const requireAll=keys=>Promise.all([...new Set(keys)].map(get));
   function needed(){
     if(page==='battle')return [...combat,Realms[state.level].art,...(state.level<3?[['jade','night','caldera'][state.level]]:[])];
-    if(page==='hall')return [heroLand[heroTab]];
+    if(page==='hall')return [heroLand[heroTab],'heirlooms','crimson','celestials','treasures'];
     if(page==='kingdom')return ['gates','forts','jade','rose','night','sprites','garden','worldmap','courtyard','chamber','royals','civics','district'];
-    if(page==='shop')return [...units,'gates','royals','civics','district','treasures','bazaar','panorama','heraldry'];
+    if(page==='shop')return [...units,'heirlooms','crimson','celestials','gates','royals','civics','district','treasures','bazaar','panorama','heraldry'];
     if(page==='court')return [...units,'treasures','panorama','heraldry'];
     if(page==='guide'||page==='arena')return units;
     if(page!=='select')return [];
