@@ -43,6 +43,22 @@ function heroCrop(key,cell){
   const [rows,cols]=heroCuts[key],r=cell>>2,c=cell%4,col=cols[r];
   return [col[c],rows[r],col[c+1]-col[c],rows[r+1]-rows[r]];
 }
+const echoes=[['نیش جاودان','Evervenom'],['موج سکوت','Stillness'],['داغ ابدی','Brand of fire'],['مه سرما','Winter mist']];
+function ultimateName(i,echo=false){return name(echo?echoes[i%4]:Heroes.roster[i][6])}
+function astralSeal(i,x,y,r,progress){
+  const a=Heroes.affinity[i],c=Heroes.roster[i][1],t=prefs.calm?.32:progress;
+  ctx.save();ctx.translate(x,y);ctx.rotate(t*(a%2?1:-1)*1.8);
+  const n=5+i%4,R=r*(.7+.26*Math.sin(t*Math.PI));
+  glow(0,0,R,c+'54');
+  ellipse(0,0,R,R,'',c,1.8);ellipse(0,0,R*.89,R*.89,'',gold,1);
+  for(let j=0;j<n;j++){
+    ctx.rotate(TAU/n);
+    const k=R*(.54+.07*a);
+    path([[-R*.28,k],[0,R],[R*.28,k],[0,R*.33],[-R*.28,k]],c,1.6);
+    spark(0,R,R*.088,j%2?gold:white);
+  }
+  ctx.restore();
+}
 function heroSkin(i){
   const a=prefs.legends[i];
   if(a.skin==='crimson'&&(a.chapter>=3||market.owned.includes('hero_epic')))return a.skin;

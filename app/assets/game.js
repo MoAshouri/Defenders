@@ -469,8 +469,13 @@ function eventFx(kind,x,y,a,b,c){
       break;
     }
     case 'deploy':Sound.voice(a);effect('ring',x,y,.42,{r:Heroes.stats(state,state.ally?.id===a?state.ally:state.hero).range,color:Heroes.roster[a][1]});break;
-    case 'ultimate':inform(name(Heroes.roster[a][6]));shake=5;Sound.play('evolve');
+    case 'ultimate':{
+      const rec=prefs.legends[a],h=state.ally?.id===a?state.ally:state.hero;
+      inform(ultimateName(a,h.echo));shake=5;Sound.play('evolve');
+      if(rec.calls&&(rec.chapter>=2||market.owned.includes('hero_voices')))Sound.voice(16+a);
+      if(rec.seals&&(rec.duo||market.owned.includes('hero_fx')))effect('seal',x,y,1.08,{id:a});
       effect('ring',x,y,.67,{r:530,color:Heroes.roster[a][1]});break;
+    }
     case 'heroHit':effect('ray',x,y,.21,{tx:a,ty:b,id:c,color:Heroes.roster[c][1]});burst(a,b,Heroes.roster[c][1],4);break;
     case 'retreat':burst(x,y,Heroes.roster[a][1],15);break;
     case 'jam':effect('ring',x,y,.26,{r:90,color:'#fa6796'});break;
@@ -508,6 +513,7 @@ function drawEffects(under=false){
     const t=e.age/e.life,x=X(e.x),y=Y(e.y);
     ctx.save();ctx.globalAlpha=Math.min(fx.length>52&&e.type!=='float'?.62:1,(1-t)*2);
     if(e.type==='ray')Vfx.hero(e,t,x,y);
+    else if(e.type==='seal')astralSeal(e.id,x,y,76,t);
     else if(e.type==='strike')Vfx.strike(e,t,x,y);
     else if(e.type==='smoke'){
       const ox=x+e.dir*(14+t*8),oy=y-28-4*(e.level-1)-t*18;

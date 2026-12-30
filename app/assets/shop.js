@@ -1,18 +1,26 @@
 'use strict';
 const products=[
   ['founders_banner',['نشان بنیان‌گذار','Founders’ standard'],['پرچم طلایی و نشان ویژهٔ فرمانده','Golden banner and commander crest'],'#ffcd6c'],
-  ['aurora_heroes',['شفق قطبی','Aurora guard'],['ظاهر فیروزه‌ای برای هشت قهرمان','Turquoise regalia for all eight heroes'],'#71ffec'],
+  ['aurora_heroes',['شفق قطبی','Aurora guard'],['ظاهر فیروزه‌ای برای هر ۱۶ قهرمان','Turquoise regalia for all sixteen heroes'],'#71ffec'],
   ['ember_towers',['آتش سلطنتی','Royal embers'],['ظاهر مسی و نشان شعله برای برج‌ها','Copper plating and fire sigils for towers'],'#ff9d62'],
   ['royal_court',['دربار زرین','Royal court'],['قلعهٔ تاج‌دار، برجک‌ها و نشان دربار','Crowned citadel, turrets and royal crests'],'#ffdd88'],
   ['royal_bundle',['گنجینهٔ سلطنتی','Royal treasury'],['هر چهار پوستهٔ اصلی در یک بسته','All four original cosmetics in one set'],'#ffd678'],
   ['supporter_pack',['حامی قلمرو','Patron of the realm'],['قاب بال‌دار و تاج اختصاصی فرمانده','A winged frame and a royal crown for your profile'],'#ff93b8'],
   ['season_bundle',['سال افسانه‌ها','Year of legends'],['هر چهار مسیر ویژه و ۱۲ مأموریت افسانه‌ای','Four premium passes and 12 legendary chapters'],'#d1adff']
 ];
+// Stable IDs are appended to the existing catalogue so old favourites remain valid.
+const heroProducts=[
+  ['hero_epic',['گارد سرخ','Crimson guard'],['لباس حماسی هر ۱۶ قهرمان، آزاد از فصل سوم هر داستان هم هست','16 Epic looks. Also earned in each third chapter.'],'#ff9570'],
+  ['hero_legendary',['سپاه آسمان','Celestial guard'],['۱۶ لباس افسانه‌ای متحرک، قابل کسب در سطح ۶۰ هر قهرمان','16 animated Legendary looks. Also earned at hero level 60.'],'#ffe899'],
+  ['hero_voices',['فریاد نبرد','Battle cries'],['۱۶ فریاد انگلیسی قدرت نهایی، قابل کسب در فصل دوم هر داستان','16 English ultimate calls. Also earned in chapter two.'],'#a8efed'],
+  ['hero_fx',['مهر ستارگان','Astral seals'],['جلوهٔ نهایی ۱۶ قهرمان، با یک پیروزی دونفره برای هر عضو هم آزاد می‌شود','16 ultimate effects. A duo victory also unlocks both heroes’ effects.'],'#d5a4ff'],
+  ['hero_saga',['پس‌گفتارها','After the oath'],['فصل چهارم ۱۶ داستان پس از سه پیروزی، قابل تهیه با تکه هم هست','16 epilogues after chapter three. Also available for shards.'],'#ffdc72']
+];
 const bundles=()=>({royal_bundle:products.slice(0,4).map(p=>p[0]),season_bundle:Seasons.products});
 function canOrder(sku){
   const price=market.prices[sku];
   return !!window.DefendersMarket&&market.status==='ready'&&typeof price==='string'&&!!price.trim()&&
-    (products.some(p=>p[0]===sku)||Seasons.products.includes(sku))&&!market.owned.includes(sku)&&
+    ([...products,...heroProducts].some(p=>p[0]===sku)||Seasons.products.includes(sku))&&!market.owned.includes(sku)&&
     !bundles()[sku]?.some(k=>market.owned.includes(k));
 }
 const market={owned:[],prices:{},status:'direct',vendor:'',index:0,original:false,preview:'',pick:0,tier:0,actual:false};
@@ -25,7 +33,7 @@ function savings(id){
   return Number.isSafeInteger(sum)?Math.max(0,Math.floor((sum-units[id][1])*100/sum)):0;
 }
 window.marketUpdate=(vendor,status,owned,prices,amounts)=>{
-  const known=new Set([...products.map(row=>row[0]),...Seasons.products]);
+  const known=new Set([...[...products,...heroProducts].map(row=>row[0]),...Seasons.products]);
   market.vendor=vendor;
   market.status=['ready','loading','unavailable'].includes(status)?status:'unavailable';
   const sets=bundles();

@@ -31,6 +31,7 @@ const Collection=(()=>{
   const pets=[['برفی','Snowdrop'],['بازرگان کوچک','Little merchant'],['شیردال','Griffin'],['گربهٔ جادوگر','Spellcat']];
   pets.forEach((title,s)=>items.push({id:'pet_'+s,slot:'avatar',title,s,pet:true,cost:24+8*s,rank:3,
     color:Seasons.catalog[s][2],info:['چهرهٔ همراه برای نمایهٔ فرمانده','Companion portrait for your profile']}));
+  heroProducts.forEach(([id,title,info,color],i)=>items.push({id,title,info,color,rank:i===0?3:4,heroPack:true,paid:true}));
   const by=Object.fromEntries(items.map(k=>[k.id,k]));
   const landmark=(s,n,premium)=>items.find(x=>x.level===n&&x.s===s&&x.plus===premium);
   function owned(k){
@@ -206,7 +207,12 @@ const Emporium=(()=>{
     page='shop';item=prompt=null;returnPass=false;sheet=tab=0;demo=false;
     market.original=false;window.DefendersMarket?.restore();
   }
+  let launchHall=false;
+  function showcase(id){
+    inspect(C.by[id]);launchHall=true;market.pick=heroTab;
+  }
   function inspect(k,fromPass=false){
+    launchHall=false;
     page='shop';item=k;demo=false;prompt=null;returnPass=fromPass;
     const index=C.items.indexOf(k);
     Object.assign(market,{index,original:false,pick:index===1?prefs.active:0,tier:0,actual:false});
@@ -214,6 +220,7 @@ const Emporium=(()=>{
   function back(){
     if(prompt)prompt=null;
     else if(demo)demo=false;
+    else if(launchHall){launchHall=false;item=null;page='hall'}
     else if(returnPass){item=null;returnPass=false;Court.open('pass','shopDetail')}
     else if(item)item=null;
     else page='home';
@@ -226,7 +233,7 @@ const Emporium=(()=>{
     const a=C.items;
     if(tab===0)return [a[1],a[2],a[3],a[0],a[11],a[16]];
     if(tab===1)return a.filter(k=>k.cost||k.id==='star_set');
-    if(tab===2)return [a[4],a[5],a[6],...a.slice(7,11)];
+    if(tab===2)return [a[4],a[5],a[6],...a.slice(7,11),...a.filter(k=>k.heroPack)];
     if(tab===3)return a.filter(x=>prefs.starsList?.[x.id]);
     return a.filter(x=>!x.id.endsWith('_bundle')&&x.id!=='star_set'&&C.owned(x));
   }
@@ -269,6 +276,17 @@ const Emporium=(()=>{
   }
   function art(k,x,y,w,full=false){
     const i=C.items.indexOf(k);
+    if(k.heroPack){
+      const h=full?market.pick:[8,1,12,14,10][i-45];
+      if(k.id==='hero_saga')icon(15,x,y,w*.92);
+      else{
+        const skin=k.id==='hero_epic'?'crimson':k.id==='hero_legendary'?'celestials':'base';
+        if(k.id==='hero_fx')astralSeal(h,x,y,w*.61,J.clock()*.53%1);
+        heroArt(h,x,y,w*(k.id==='hero_fx'?.69:1),20,full?{phase:J.clock()*2,gait:0,t:J.clock()}:null,skin);
+        if(k.id==='hero_voices')icon(13,x-w*.3,y+w*.22,w*.48);
+      }
+      return;
+    }
     if(i<4){model(i,x,y,w,i===1?1:3,i===1?prefs.active:i===2?1:0);return}
     if(k.pass!=null){J.portrait(k.pass,x,y,w*.45);ellipse(x,y,w*.45,w*.45,'',k.color,2);icon(10,x+w*.32,y+w*.2,w*.48);return}
     if(k.slot==='avatar'){J.portrait(k.s,x,y,w*.46,k);ellipse(x,y,w*.46,w*.46,'',k.color,2);return}
@@ -364,7 +382,7 @@ const Emporium=(()=>{
     else text(tab===1?tr('با تکه‌های بازی خرید کن؛ بدون پرداخت پول','Spend earned shards. No real payment.'):tr('نسخهٔ مستقیم  ·  خرید با تکه‌های بازی فعال است','Direct edition  ·  Shard purchases are available'),210,H-31,14,'#bdc8e6');
   }
   function compare(k,y,h){
-    const m=market,i=m.index,count=[1,8,18,10][i],pick=m.pick%count;
+    const m=market,i=m.index,count=[1,16,18,10][i],pick=m.pick%count;
     const level=i===1?(m.tier%2?20:1):i===2?3-m.tier%3:1;
     const title=[null,Heroes.roster[pick]?.[0],Towers[pick]?.name,Kingdom.names[pick]][i];
     const cy=y+(h-86)/2,sz=m.actual?[90,55,[0,50,57,62][level],93][i]:Math.min(131,h-154);
@@ -457,6 +475,21 @@ const Emporium=(()=>{
       if(!ok)inform(tr('خرید انجام نشد؛ دوباره بررسی کن','Purchase failed. Check again.'));
     },'sun');
   }
+  function heroPack(k,y,h){
+    const i=market.pick;
+    rect(16,y,388,h,18,grad(y,y+h,['#211f46','#101429']),k.color+'80');
+    glow(210,y+h*.42,155,k.color+'43');
+    art(k,210,y+(h-88)/2,Math.min(218,h-118),true);
+    text(name(Heroes.roster[i][0])+'  ·  '+num(i+1)+' / '+num(16),210,y+h-78,17,k.color);
+    const cycle=d=>{market.pick=(i+d+16)%16};
+    cta('prevLook',28,y+h-59,59,44,'‹',()=>cycle(-1));
+    cta('nextLook',333,y+h-59,59,44,'›',()=>cycle(1));
+    const voice=k.id==='hero_voices';
+    cta('heroSample',98,y+h-59,224,44,voice?tr('پخش صدا','Play voice'):tr('تالار قهرمان','Visit hero'),()=>{
+      if(voice){if(prefs.fx)Sound.voice(i+16);else inform(tr('صدا خاموش است','Sound is off'));return}
+      launchHall=false;item=null;page='home';openHall();Vanguard.focus(i,k.id==='hero_saga'?'story':'style');
+    },'plum');
+  }
   function detailView(k){
     const c=k.color,got=C.owned(k),paid=canOrder(k.id),q=C.quote(k);
     const pass=k.pass!=null||k.id==='season_bundle',local=q.cost>0;
@@ -466,7 +499,7 @@ const Emporium=(()=>{
     love(k,382,94);
     text(name(k.title),205,96,22,c,294,900);
     text(name(k.info),210,132,15,white,365);
-    if(market.index<4)compare(k,171,H-360);else contents(k,171,H-360);
+    if(k.heroPack)heroPack(k,171,H-360);else if(market.index<4)compare(k,171,H-360);else contents(k,171,H-360);
     const status=got?tr('در کلکسیون تو','In your collection'):local?
       (q.total>q.cost?tr('۲۵٪ تخفیف  ·  صرفه‌جویی ','25% off  ·  Save ')+num(q.total-q.cost)+tr(' تکه',' shards'):tr('خرید با تکه‌های به‌دست‌آمده در بازی','Purchase with earned shards')):
       savings(k.id)?num(savings(k.id))+tr('٪ ارزان‌تر از خرید جداگانه','% less than buying separately'):
@@ -475,16 +508,19 @@ const Emporium=(()=>{
       tr('پرداخت پولی در دسترس نیست','Real-money purchases unavailable');
     text(status,210,H-166,14,got?'#90f4c9':aqua,388);
     const enough=prefs.profile.dust>=q.cost;
-    const toggle=got&&!pass;
+    const toggle=got&&!pass&&!k.heroPack;
     const action=toggle?(C.worn(k)?tr('بازگشت به ظاهر قبلی','Unequip'):tr('فعال کردن','Equip')):
       local?enough?tr('خرید با ','Buy with ')+num(q.cost)+tr(' تکه',' shards'):num(q.cost-prefs.profile.dust)+tr(' تکه کم داری',' shards short'):
       paid?tr('خرید   ','Buy   ')+market.prices[k.id]:
       pass||k.level?tr('مشاهدهٔ بتل‌پس','View battle pass'):
-      market.index<4?(market.original?tr('نمایش پوسته','Preview skin'):tr('مقایسه با ظاهر اصلی','Compare original')):tr('بازگشت به بازار','Return to market');
+      k.heroPack?tr('تالار قهرمان','Visit hero'):market.index<4?(market.original?tr('نمایش پوسته','Preview skin'):tr('مقایسه با ظاهر اصلی','Compare original')):tr('بازگشت به بازار','Return to market');
     cta('buy',19,H-139,382,52,action,()=>{
       if(toggle){if(C.equip(k))Sound.play('build')}
       else if(local){if(enough)prompt={cost:q.cost};else inform(tr('برای تکهٔ بیشتر بازی کن یا صندوق باز کن','Play or open a chest for more shards'))}
       else if(paid)prompt={price:market.prices[k.id]};
+      else if(k.heroPack){
+        launchHall=false;item=null;page='home';openHall();Vanguard.focus(market.pick,k.id==='hero_saga'?'story':'style');
+      }
       else if(returnPass)back();
       else if(pass||k.level)goPass(k.pass??k.s);
       else if(market.index<4)market.original=!market.original;
@@ -492,9 +528,10 @@ const Emporium=(()=>{
     },toggle?'sea':paid||local&&enough?'sun':'ink',18);
     if(window.DefendersMarket&&k.paid)cta('restore',19,H-71,182,44,tr('بازیابی خریدها','Restore'),restore,'ink',14);
     const x=window.DefendersMarket&&k.paid?211:19;
-    if(pass||k.level)cta('seePass',x,H-71,401-x,44,tr('بازار سلطنتی','Royal market'),open,'plum',16);
+    if(k.heroPack)cta('seePass',x,H-71,401-x,44,tr('بازگشت','Back'),back,'ink');
+    else if(pass||k.level)cta('seePass',x,H-71,401-x,44,tr('بازار سلطنتی','Royal market'),open,'plum',16);
     else cta('seePass',x,H-71,401-x,44,tr('بتل‌پس فصل','Battle pass'),()=>goPass(k.pass??k.s),'plum',16);
     if(prompt)confirmation(k);
   }
-  return {open,back,turn,inspect,art,view:()=>item?detailView(item):grid()};
+  return {open,back,turn,inspect,showcase,art,view:()=>item?detailView(item):grid()};
 })();
