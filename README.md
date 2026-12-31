@@ -5,7 +5,7 @@
   <img alt="Shattered Crown" src="docs/crown.jpg" width="182">
 </div>
 
-# Defenders 3.9.09 • Alliance
+# Defenders 4.0.09 • Kingdoms
 
 Android 8+ · فارسی / English · Offline solo and local two-player battles · 100 stages · 1,249 waves
 
@@ -95,9 +95,34 @@ Android 8+ · فارسی / English · Offline solo and local two-player battles 
 | 3.6.08 | Check every pair, all story battles, saved state and portrait controls |
 | 3.6.09 | Package the direct offline release |
 
+## Kingdoms • the missing crown
+
+Choose **Story** on the home screen to watch the prologue, ten chapters and epilogue in Persian or English. The twelve illustrations have 36 dialogue beats. Tap the art, swipe, pause or let it play. The gallery remembers completed chapters. Reduced motion starts playback paused. Tap the illustrated panel before a campaign battle to revisit its chapter. The last campaign result links to the ending. Two new orchestral pieces accompany the home screen and the story.
+
+Each of the 100 story battlefields has three enemy supply caches. Hit a cache once with Meteor or twice with nearby explosive impacts. Each destroyed cache grants 18, 22 or 26 gold according to difficulty. It also lowers the starting health of bosses that have yet to appear, by 1% to 6.5% per cache depending on the stage and difficulty. The decision to strike the supply line competes with using the same spell on enemies. Gold is paid once per cache per battle. Existing in-progress waves keep their old rules. These bonuses stay outside custom maps, local matches, trials and secret stages.
+
+In **Store**, tap the medal in the header. Beat every stage in a realm to earn a wearable seal and 10 shards. Earn two stars per stage on average for 16 more, then three stars everywhere for 24 more and a chest. Across ten realms these 30 free milestones award 500 shards and ten chests. Previous campaign victories count. The active seal can be removed or replaced.
+
+In a local battle, tap your side of the status strip to send one of six translated signals. Some signals let you mark a position. Both phones should run 4.0.09. Signals can be muted and do not change the match simulation. The transport in `app/assets/link.js` validates frames and separates room lifecycle from game commands. Its only provider connects to a local peer.
+
+Use the card button after a campaign victory, local result or saved match to preview a 1080 × 1350 JPEG in two styles. Check the map title before sharing. Player names are hidden by default. Android opens the system chooser when you ask to share. No room addresses, invitation codes or screenshots are included.
+
+| Version | Changes |
+| --- | --- |
+| 4.0.00 | New illustrated title, bilingual home controls and orchestral music |
+| 4.0.01 | Chapter previews, gallery and ending |
+| 4.0.02 | Supply caches, impact effects, gold and boss balance |
+| 4.0.03 | HUD and touch region caching, bounded image density, scene cleanup |
+| 4.0.04 | Realm seals, previous-star credit, completion simulations |
+| 4.0.05 | Room transport boundary, in-match signals and markers |
+| 4.0.06 | Shareable victory and local result cards |
+| 4.0.07 | Touch and offline Android checks |
+| 4.0.08 | Player, privacy and reviewer notes |
+| 4.0.09 | Direct Android release |
+
 ## Alliance • local matches
 
-Both phones need compatible Defenders 3.9 builds on one private IPv4 network. One player opens **Local play → Host a room**. The other chooses **Join a friend** and either scans the QR, picks the advertised room and enters its PIN, or enters the displayed IP, port and PIN. Use the IP of the shared interface if the host has several. Guest networks and hotspot client isolation can block peer traffic. No rented server, account, internet connection or purchase is needed.
+Both phones need compatible Defenders builds on one private IPv4 network. One player opens **Local play → Host a room**. The other chooses **Join a friend** and either scans the QR, picks the advertised room and enters its PIN, or enters the displayed IP, port and PIN. Use the IP of the shared interface if the host has several. Guest networks and hotspot client isolation can block peer traffic. No rented server, account, internet connection or purchase is needed.
 
 * **Shared keep** puts two independently controlled level-10 heroes on one battlefield. Both players can build or upgrade. The treasury and spells are shared. Only the builder can sell a tower. Activate Link when both heroes have 60 energy.
 * **Twin defence** runs a copy of the chosen single-keep battlefield on each front. Send 50 gold or pay 90 to repair up to three life on your teammate’s keep. Both must survive.
@@ -293,7 +318,7 @@ Keep full health at every keep for three stars or at least 60% for two. Sand Tom
 
 ## Android
 
-Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 3.9.09 has version code 909. Install over the signed 3.7.09 build to preserve progress. If Android reports a certificate conflict, keep your existing installation and check the certificate before proceeding. Store updates must use the same release certificate and a higher version code.
+Minimum SDK 26 (Android 8.0), target SDK 35. Use a current Android System WebView. The application ID is `com.moashouri.defenders`. Version 4.0.09 has version code 1009. Install over the signed 3.9.09 build to preserve progress. If Android reports a certificate conflict, keep your existing installation and check the certificate before proceeding. Store updates must use the same release certificate and a higher version code.
 
 SHA-256 of the public certificate
 
@@ -318,10 +343,12 @@ node tests/tactics.cjs
 node tests/chronicle.cjs
 node tests/frontiers.cjs
 node tests/sweep.cjs
+node tests/kingdoms.cjs
+node tests/clear.cjs  # release sweep using level 1, 15 and 40 heroes for the three difficulties
 bash tools/build.sh
 ```
 
-The result is `out/Defenders.apk`. The shell script calls aapt2, javac, D8, zipalign and apksigner. It creates a disposable key under the ignored out directory for local tests. To create an unsigned package, use `UNSIGNED_ONLY=1 bash tools/build.sh`. Pick the next version code with the VERSION_CODE environment variable. To sign locally with your own key, set DEFENDERS_KEYSTORE to an absolute keystore path and DEFENDERS_PASSWORD to its password in your environment before running the script. Use the same password for the key entry and keystore.
+The release sweep tries multiple legal tower and hero combinations for each stage. It uses fixed-step simulation, no paid items, no equipment and no town upgrades. The result of the build is `out/Defenders.apk`. The shell script calls aapt2, javac, D8, zipalign and apksigner. It creates a disposable key under the ignored out directory for local tests. To create an unsigned package, use `UNSIGNED_ONLY=1 bash tools/build.sh`. Pick the next version code with the VERSION_CODE environment variable. To sign locally with your own key, set DEFENDERS_KEYSTORE to an absolute keystore path and DEFENDERS_PASSWORD to its password in your environment before running the script. Use the same password for the key entry and keystore.
 
 After a build, serve the packaged assets with `python3 -m http.server 8080 --directory out/assets --bind 127.0.0.1`. For real-browser checks, install Chrome and run the following.
 
