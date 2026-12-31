@@ -1,5 +1,6 @@
 'use strict';
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d',{alpha:false});
+const canvas=document.getElementById('game');
+let ctx=canvas.getContext('2d',{alpha:false});
 const W=420,images={},buttons=[],fx=[],TAU=Math.PI*2;
 let H=900,fieldTop=63,ground=688,dock=751,pixel=1,time=0,last=0,acc=0,checkpoint=0;
 let page='home',overlay='',battle=null,state=null,slot=-1,card=-1,aim=false,speed=1;
@@ -67,7 +68,7 @@ const pacing={
       this.late=Math.max(0,this.late-2);
       this.recovery=ms<goal*1.16?this.recovery+ms:0;
     }
-    const step=this.late>=9&&this.pressure<2?1:this.pressure>0&&this.recovery>=4000?-1:0;
+    const step=this.late>=7&&this.pressure<2?1:this.pressure>0&&this.recovery>=4000?-1:0;
     if(!step)return;
     this.pressure+=step;this.late=this.recovery=0;resize();
   },
@@ -90,9 +91,9 @@ function resize(){
   // CSS pixel bounds and the hit map must belong to the same frame.
   cancelTouch();buttons.length=0;
   const w=Math.min(innerWidth,innerHeight/1.61),h=Math.min(innerHeight,w*2.4);
-  H=Math.round(W*h/w);pixel=Math.min([1,1.7,3][prefs.quality],(devicePixelRatio||1)*w/W);
+  H=Math.round(W*h/w);pixel=Math.min([1,1.6,2.35][prefs.quality],(devicePixelRatio||1)*w/W);
   pacing.dirty=true;
-  if(pacing.pressure&&pixel>1)pixel=Math.max(1,pixel*(pacing.pressure===1?.79:.6));
+  if(pacing.pressure&&pixel>1)pixel=Math.max(1,pixel*(pacing.pressure===1?.75:.52));
   canvas.width=Math.round(W*pixel);canvas.height=Math.round(H*pixel);
   canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(pixel,0,0,pixel,0,0);
   adjustField();pan(0,0);
@@ -797,7 +798,69 @@ function field(){
   ctx.restore();
 }
 
+// Cache the paint and exact hit rectangles together. No bitmap readback,
+// persistent GPU texture per bank, or extra simulation tick on invalidation.
+const InterfaceLayers=(()=>{
+  const entries=new Map();
+  function clear(){
+    entries.forEach(e=>{e.sheet.width=1;e.sheet.height=1});
+    entries.clear();
+  }
+  function paint(id,top,height,key,renderLayer){
+    const scale=Math.min(2,pixel),w=Math.ceil(W*scale),h=Math.ceil(height*scale);
+    let e=entries.get(id);
+    if(!e){
+      e={sheet:document.createElement('canvas')};entries.set(id,e);
+    }
+    if(e.key!==key||e.top!==top||e.scale!==scale||e.fa!==prefs.fa||e.state!==state||e.sheet.height!==h){
+      const normal=ctx,base=buttons.length;
+      try{
+        if(e.sheet.width!==w||e.sheet.height!==h){e.sheet.width=w;e.sheet.height=h}
+        ctx=e.sheet.getContext('2d');ctx.setTransform(w/W,0,0,h/height,0,-top*h/height);
+        ctx.clearRect(0,top,W,height);
+        renderLayer();
+        Object.assign(e,{key,top,scale,fa:prefs.fa,state,hits:buttons.slice(base)});
+      }finally{ctx=normal}
+    }else buttons.push(...e.hits);
+    ctx.drawImage(e.sheet,0,top,W,height);
+  }
+  return {paint,clear};
+})();
+function paintRack(){
+  const s=state,y=dock+36;
+    for(let i=0;i<6;i++){
+      const k=s.trial?.deck?.[i]??bank*6+i,type=Towers[k],x=1+i*60,can=s.gold>=type.cost;
+      const selected=card===k||slot>=0&&can;
+      rect(x,y+3,57,78,10,'#021124','#011124',2);
+      rect(x,y,57,78,10,grad(y,y+76,[type.color+'68','#142f52','#0b1c34']),selected?'#fff799':type.color+'a1',selected?2.8:1.55);
+      if(!can)ctx.globalAlpha=.55;
+      glow(x+28,y+25,26,type.color+'6c');
+      sprite(towerIcon(k),x+30.5,y+20,41,41);
+      Roles.mark(k,x+10,y+10);
+      label(name(type.name),x+28.5,y+46,12,white,51);
+      ctx.globalAlpha=1;
+      rect(x+3,y+55,51,20,9,'#041022e6');
+      coin(x+13,y+65,6);
+      label(num(type.cost),x+35,y+65,13,can?gold:'#ff9177',29);
+      hit('card'+k,x,y-1,58,79,()=>chooseCard(k));
+    }
+    if(s.trial?.deck){
+      rect(374,y,40,77,12,navy,gold);relicArt(2,394,y+28,37);
+      label(num(s.trial.deck.length),394,y+56,14,gold);
+    }else{
+    button('bank',361,y,58,73,'',flipBank,'blue');
+    const d=bank===Math.ceil(Towers.length/6)-1?-1:1;
+    path([[394-5*d,y+17],[394+4*d,y+26],[394-5*d,y+35]],white,3);
+    label(num(bank+1)+'/'+num(Math.ceil(Towers.length/6)),394,y+56,13,gold,35);
+    }
+}
 function hud(){
+  const s=state;
+  if(s.net)return paintStatus();
+  InterfaceLayers.paint('status',0,fieldTop,[fieldTop,s.castles,s.hp,s.realmBonus?.shield,s.endless,s.wave,
+    s.gold,s.phase,s.waveTotal,s.queue.length,battle.remaining(),s.trial?.waves,camera.z,speed,pressed].join('|'),paintStatus);
+}
+function paintStatus(){
   const s=state;
   ctx.fillStyle=grad(0,fieldTop,['#204675','#0b2341','#06172c']);ctx.fillRect(0,0,W,fieldTop);
   rect(0,fieldTop-3,W,3,0,grad(fieldTop-3,fieldTop,['#ffe78a','#835026']));
@@ -873,31 +936,9 @@ function deck(){
     button('sell',359,y,58,69,'',()=>overlay='sell','red');
     label(tr('فروش','Sell'),388,y+21,Type.card,white,50);label(num(Math.floor(t.paid*.75)),388,y+49,Type.body,gold,50);
   }else{
-    for(let i=0;i<6;i++){
-      const k=s.trial?.deck?.[i]??bank*6+i,type=Towers[k],x=1+i*60,can=s.gold>=type.cost;
-      const selected=card===k||slot>=0&&can;
-      rect(x,y+3,57,78,10,'#021124','#011124',2);
-      rect(x,y,57,78,10,grad(y,y+76,[type.color+'68','#142f52','#0b1c34']),selected?'#fff799':type.color+'a1',selected?2.8:1.55);
-      if(!can)ctx.globalAlpha=.55;
-      glow(x+28,y+25,26,type.color+'6c');
-      sprite(towerIcon(k),x+30.5,y+20,41,41);
-      Roles.mark(k,x+10,y+10);
-      label(name(type.name),x+28.5,y+46,12,white,51);
-      ctx.globalAlpha=1;
-      rect(x+3,y+55,51,20,9,'#041022e6');
-      coin(x+13,y+65,6);
-      label(num(type.cost),x+35,y+65,13,can?gold:'#ff9177',29);
-      hit('card'+k,x,y-1,58,79,()=>chooseCard(k));
-    }
-    if(s.trial?.deck){
-      rect(374,y,40,77,12,navy,gold);relicArt(2,394,y+28,37);
-      label(num(s.trial.deck.length),394,y+56,14,gold);
-    }else{
-    button('bank',361,y,58,73,'',flipBank,'blue');
-    const d=bank===Math.ceil(Towers.length/6)-1?-1:1;
-    path([[394-5*d,y+17],[394+4*d,y+26],[394-5*d,y+35]],white,3);
-    label(num(bank+1)+'/'+num(Math.ceil(Towers.length/6)),394,y+56,13,gold,35);
-    }
+    let available=0;
+    for(let j=0;j<6;j++)if(s.gold>=Towers[s.trial?.deck?.[j]??bank*6+j].cost)available|=1<<j;
+    InterfaceLayers.paint('rack',y-3,88,[available,card,slot,bank,s.trial?.deck,pressed==='bank'].join('|'),paintRack);
   }
   const sy=H-62;
   for(let k=0;k<2;k++){
@@ -1308,6 +1349,11 @@ function frame(now){
   update(dt);Sound.tick(page==='battle'&&!overlay&&state.phase==='fight');
   const active=pacing.dirty||drag||overlay||scene!==page||time-sceneTime<.36||Inbox.active()||time<until;
   // Never slow the simulation, gestures or combat. Only decorations on idle screens can wait.
+  // A stationary preparation screen has no simulation to advance.
+  // Keep combat, camera gestures, effects, guided actions and LAN responsive.
+  const preparing=page==='battle'&&!state.net&&state.phase==='prep'&&!fx.length&&
+    !active&&time>savingUntil&&time>returnUntil&&time>introUntil&&shake<.1;
+  if(preparing&&now-idleStamp<(prefs.calm?180:48)){requestAnimationFrame(frame);return}
   const idle=!active&&(page==='home'||page==='select'||page==='guide'||page==='shop');
   if(idle&&now-idleStamp<(prefs.calm||!detail()?240:61)){
     requestAnimationFrame(frame);return;
@@ -1373,7 +1419,15 @@ const FrameArt=(()=>{
           const k=lru.values().next().value;lru.delete(k);delete images[k];
         }
         if(page==='select'&&!overlay)requireAll(combat).catch(()=>{});
-        if(page!=='battle'&&page!=='guide')boardCache=null;
+        if(page!=='battle'&&page!=='guide'){
+          boardCache=null;
+          InterfaceLayers.clear();
+        }
+        if(page==='battle')smallMaps.clear();
+        if(page==='home'){
+          // The two widescreen story atlases alone decode to 12 MiB.
+          for(const k of ['legacy','legend','alliance','cartographer','courtyard','chamber'])delete images[k];
+        }
         if(!ready){last=0;cancelTouch()}
         pacing.dirty=true;
         painted='';stamp=id;ready=true;return true;
