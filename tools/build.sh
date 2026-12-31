@@ -50,7 +50,7 @@ fi
 cp art/crest.png out/res/drawable-nodpi/crest.png
 "$bt/aapt2" compile --dir out/res -o out/res.zip
 "$bt/aapt2" link --manifest out/AndroidManifest.xml -I "$android" -A out/assets \
-    --min-sdk-version 26 --target-sdk-version 35 --version-code "${VERSION_CODE:-909}" \
+    --min-sdk-version 26 --target-sdk-version 35 --version-code "${VERSION_CODE:-1009}" \
     -o out/package.apk out/res.zip
 zxing=out/zxing-core-3.5.3.jar
 if ! test -s "$zxing";then
