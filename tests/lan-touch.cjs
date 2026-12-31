@@ -77,6 +77,8 @@ module.exports=async function testPair(browser,url){
    await button(1,'readyUp');await tap(1,'chooseHero');await tap(1,'choose13');
    await wait(0,()=>Local.active().spec.heroes[1]===13);
    send(2,'join '+target);await until(()=>flags.includes('errorbusy'),'third player blocked');
+   await tap(0,'chooseMap');await tap(0,'list0');await tap(0,'right');await tap(0,'field1');
+   await wait(1,()=>Duo.board(Local.active().spec.key).realm.waves===8);
    await tap(0,'chooseMap');await tap(0,'list1');await tap(0,'stage0');
    await pages[0].evaluate(()=>{
       const m=MapKit.template(1,makePath);
@@ -137,6 +139,7 @@ module.exports=async function testPair(browser,url){
    await again(2);await tap(0,'go');await tap(1,'go');await button(0,'hero');await tap(0,'reinforce');await shot(0,'versus');await tap(0,'raid0');
    await wait(1,()=>state.queue.length===15);
    await finish();await tap(0,'quitPair');await button(0,'hostRoom');await tap(0,'history');await shot(0,'history');
+   await tap(0,'historyCard0');await button(0,'showNames');await tap(0,'back');await button(0,'historyCard0');
    for(const p of pages)assert(await p.evaluate(()=>JSON.parse(localStorage.getItem('defenders.lan.results')).length===3&&saved===null&&prefs.records.every(x=>!x)));
    assert.deepEqual(errors,[]);
    console.log('Two browser clients via JVM TCP: co-op, twin defence, PvP, history, pairing, wrong PIN, full room, map import, commander, towers, pause and reconnect passed');

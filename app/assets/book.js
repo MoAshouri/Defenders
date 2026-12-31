@@ -170,7 +170,7 @@ const RoyalBook=(()=>{
     still(reel,0,0,W,H,0,1,x);
     ctx.fillStyle='#040c20e8';ctx.fillRect(0,0,W,H);
     const first=(h-235)*.45;
-    // Wides establishing shot followed by close shots. No image deformation.
+    // Wide establishing shot followed by close shots. No image deformation.
     const extra=beat===0?Math.max(0,first):0;
     still(reel,0,y+extra,W,h-extra*2,0,z,x);
     effects(y+extra,h-extra*2,age);

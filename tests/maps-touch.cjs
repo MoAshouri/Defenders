@@ -38,6 +38,10 @@ module.exports=async function mapsTouch(tab,tap,wait){
     await tap('back');await tap('back');await check('shareMap');await tap('back');await tap('back');
   }
   await tab.setViewportSize({width:412,height:892});
+  await fresh();await tap('workshop');await tap('mapTab2');
+  for(let n=0;n<3&&!await tab.evaluate(()=>buttons.some(b=>b.id==='new8'));n++)await tap('next');
+  await check('new8');await shot('kingdoms');await tap('new8');await check('testMap');
+  assert(await tab.evaluate(()=>Workshop.map().zone===9&&Workshop.map().waves.length===7));
   await fresh();await tap('workshop');await tap('blank');await tap('testMap');
   assert.equal(await tab.evaluate(()=>page),'workshop');
   for(const p of [[145,150],[740,550],[220,1360]])await tab.touchscreen.tap(...await point(p));

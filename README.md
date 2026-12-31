@@ -128,7 +128,7 @@ Both phones need compatible Defenders builds on one private IPv4 network. One pl
 * **Twin defence** runs a copy of the chosen single-keep battlefield on each front. Send 50 gold or pay 90 to repair up to three life on your teammate’s keep. Both must survive.
 * **Versus** offers a single match or a series of up to three. Send wolves, armoured orcs or golems during an incoming wave, up to three times with six seconds between dispatches. A fallen keep loses. Remaining life and finish time break ties. Simultaneous equal outcomes are draws.
 
-The host chooses from campaign stages, six templates and playable personal or imported maps. Co-op uses single-keep maps. Versus accepts dual keeps too. Guests can save a copy of the chosen custom map. Both players ready up after configuration changes and before each wave. The host starts the match. Either player can pause. Local play has no campaign payouts, uses separate result history and keeps the last 32 outcomes on the device.
+The host chooses from campaign stages, nine templates and playable personal or imported maps. Co-op uses single-keep maps. Versus accepts dual keeps too. Guests can save a copy of the chosen custom map. Both players ready up after configuration changes and before each wave. The host starts the match. Either player can pause. Local play has no campaign payouts, uses separate result history and keeps the last 32 outcomes on the device.
 
 Keep both apps running. After a link interruption reconnect to the same network within 90 seconds. The host replays missing input frames from memory. Leaving a room, killing the app or changing the host IP ends the session. Local TCP is plaintext. Use a trusted network. Android NSD advertises only while hosting. The optional scanner uses ZXing Core 3.5.3 under the [Apache license](app/assets/ZXingLicense.txt). The build downloads a pinned JAR or uses the same pre-staged file under out.
 
@@ -147,7 +147,7 @@ Keep both apps running. After a link interruption reconnect to the same network 
 
 ## Map Forge
 
-Open **Map Forge** on the home screen. Start from a blank field or remix a template. Every editor tool, decoration, environment, commander, unit, export option and community map is available immediately. No account, campaign completion, store entitlement, shard or subscription is required. Earlier store products stay separate.
+Open **Map Forge** on the home screen. Start from a blank field or remix a template. The last three free templates are Cloud Stair, Bell of Fire and Mirror Gates. Their 6, 8 and 7 waves are independent of the 100-stage campaign. The first two support co-op. Mirror Gates has two keeps for solo or versus play. Every editor tool, decoration, environment, commander, unit, export option and community map is available immediately. No account, campaign completion, store entitlement, shard or subscription is required. Earlier store products stay separate.
 
 1. Tap open land to extend a route. The first point is the entry and the final point becomes the keep. Tap along a segment to insert a bend, drag handles to move them and use Erase to remove an item from the current layer. End lanes together to share a keep.
 2. Choose up to 24 tower sites or auto-place them. Add up to 64 scenery pieces. Use grid snapping, mirroring and 60 undo steps. Changes save locally. Editing an existing map clears that copy’s record and active run on first change, so duplicate it first to retain both versions.

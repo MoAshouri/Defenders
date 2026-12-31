@@ -89,7 +89,7 @@ const Workshop=(()=>{
   }
   function invite(kind){
     const m=map(),code=K.pack(m,makePath),native=window.MapFiles;
-    const caption='Defenders 3.7  •  '+m.title+(m.author?'  ·  '+m.author:'')+'\n'+tr('نقشه‌ساز ← کد نقشه  |  می‌تونی هر '+num(m.waves.length)+' موج رو دوام بیاری؟','Map Forge → Paste code  |  Can you survive '+m.waves.length+(m.waves.length===1?' wave?':' waves?'));
+    const caption='Defenders Kingdoms  •  '+m.title+(m.author?'  ·  '+m.author:'')+'\n'+tr('نقشه‌ساز ← کد نقشه  |  می‌تونی هر '+num(m.waves.length)+' موج رو دوام بیاری؟','Map Forge → Paste code  |  Can you survive '+m.waves.length+(m.waves.length===1?' wave?':' waves?'));
     if(native&&kind==='save')return native.save(code);
     if(native&&kind!=='copy')return native.share(code,caption,kind==='text');
     fields(tr('کد نقشه','Map code'),[['DF37',code,24576]],tr('کپی کد','Copy code'),()=>{

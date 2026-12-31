@@ -11,7 +11,18 @@ function boot(store={},fail=''){
 }
 const K=require('../app/assets/mapkit.js'),{makePath,Battle,Bosses,Enemies}=require('../app/assets/world.js');
 const climate=require('../app/assets/tactics.js');
-for(let i=0;i<6;i++){
+assert.equal(K.titles.length,9);
+for(let i=0;i<K.titles.length;i++){
+  const english=K.template(i,makePath,false);
+  assert.equal(english.title,K.titles[i][1]);
+  assert.equal(K.validate(english,makePath),null);
+  if(i>=6){
+    const b=new Battle(0,null,()=>{},english);
+    assert.equal(b.realm.keeps.length,i===8?2:1);
+    assert.equal(b.realm.waves,[6,8,7][i-6]);
+    english.roads[0][0][0]=42;
+    assert.notEqual(K.template(i,makePath).roads[0][0][0],42);
+  }
   const m=K.template(i,makePath);m.author='آرین 🗺';
   assert.equal(K.validate(m,makePath),null);
   const code=K.pack(m,makePath);
@@ -78,4 +89,4 @@ for(let k=0;k<81;k++){
   assert.equal(next('JSON.stringify(saved)'),r('JSON.stringify(saved)'));
   assert.equal(next('JSON.stringify(prefs.records)'),r('JSON.stringify(prefs.records)'));
 }
-console.log('Map Forge • validated six templates, messages, rejection cases, 80 troops, 15 bosses, reload, quota failure and campaign isolation');
+console.log('Map Forge • validated nine templates, messages, rejection cases, 80 troops, 15 bosses, reload, quota failure and campaign isolation');

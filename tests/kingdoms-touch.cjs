@@ -4,7 +4,16 @@ module.exports=async function kingdoms(browser,url){
   const p=await browser.newPage({viewport:{width:360,height:780},hasTouch:true,isMobile:true});
   const errors=[];
   p.on('pageerror',e=>errors.push(e));
-  const check=async id=>p.waitForFunction(id=>typeof buttons!=='undefined'&&buttons.some(b=>b.id===id),id);
+  // Poll from the test process. No evaluation of strings inside the app.
+  const wait=async(fn,arg)=>{
+    for(let i=0;i<160;i++){
+      if(errors.length)throw errors[0];
+      if(await p.evaluate(fn,arg))return;
+      await p.waitForTimeout(100);
+    }
+    throw Error('Timeout '+(arg||fn)+' '+await p.evaluate(()=>JSON.stringify([page,buttons.map(b=>b.id)])));
+  };
+  const check=async id=>wait(id=>typeof buttons!=='undefined'&&buttons.some(b=>b.id===id),id);
   const tap=async id=>{
     await check(id);
     const [x,y]=await p.evaluate(id=>{
@@ -23,18 +32,18 @@ module.exports=async function kingdoms(browser,url){
     await p.evaluate(()=>{prefs.calm=true});
     await tap('storyBook');await check('reel0');await shot('book');
     await tap('reel0');await tap('tapImage');await check('nextLine');
-    await p.waitForFunction(()=>Sound.current()==='ballad');
+    await wait(()=>Sound.current()==='ballad');
     await shot('scene');await tap('back');await tap('vol1');await tap('reel10');
     await tap('nextLine');await shot('void');await tap('skipReel');await tap('back');
     await tap('roster');await tap('viewStory');await tap('skipReel');await tap('march');await check('go');
-    await shot('caches');await tap('go');await p.waitForFunction(()=>state.monsters.length>0);
+    await shot('caches');await tap('go');await wait(()=>state.monsters.length>0);
     await tap('spell1');
     const [x,y]=await p.evaluate(()=>{
       const a=state.caches[0],b=canvas.getBoundingClientRect();
       return [b.left+X(a.x)*b.width/W,b.top+Y(a.y)*b.height/H];
     });
     await p.touchscreen.tap(x,y);
-    await p.waitForFunction(()=>state.caches[0].hp===0);
+    await wait(()=>state.caches[0].hp===0);
     await tap('pause');await tap('menu');await p.reload();await tap('resume');await check('pause');
     assert.equal(await p.evaluate(()=>state.caches[0].hp),0);
     await p.evaluate(()=>{
