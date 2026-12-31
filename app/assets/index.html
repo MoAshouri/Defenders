@@ -13,6 +13,9 @@ body{display:grid;place-items:center}
 canvas{display:block}
 #loading{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#07192f;color:#ffe2a2;font:bold 21px sans-serif;letter-spacing:3px}
 #loading::before{content:"";width:96px;height:96px;background:url('art/crest.png') center/cover;border-radius:22px;margin:0 auto 20px}
+#loading{background:radial-gradient(ellipse at 50% 42%,#193c63,#071732 55%,#030c21);color:#ffdd8e}
+#loading small{color:#f9f1ca;font-size:11px;text-align:center;margin-top:5px}
+#loading::before{box-shadow:0 0 26px #48bfff66,0 0 0 2px #ffdd85}
 i{height:4px;border-radius:4px;background:linear-gradient(90deg,#fc942a,#fff1a2);margin-top:16px;animation:wait 1s ease-in-out infinite alternate}
 @keyframes wait{from{transform:scaleX(.12)}to{transform:scaleX(1)}}
 #mapform{position:fixed;inset:0;background:#040b1edb;display:flex;justify-content:center;align-items:center;overflow:auto;color:#fff7e0;font:700 17px Royal,sans-serif}
@@ -27,7 +30,7 @@ i{height:4px;border-radius:4px;background:linear-gradient(90deg,#fc942a,#fff1a2)
 </head>
 <body>
 <canvas id="game" aria-label="Defenders"></canvas>
-<div id="loading">DEFENDERS<i></i></div>
+<div id="loading">DEFENDERS<small>K I N G D O M S</small><i></i></div>
 <script src="heroes.js"></script>
 <script src="tactics.js"></script>
 <script src="regions.js"></script>

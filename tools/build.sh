@@ -31,6 +31,7 @@ rm -rf out/{assets,classes,dex,res,package.apk,res.zip,aligned.apk}
 mkdir -p out/{assets,classes,dex,res/drawable-nodpi}
 cp -r app/assets/. out/assets/
 cp -r art out/assets/
+rm -f out/assets/art/cover.png # retained in source for historic store screenshots
 cp app/AndroidManifest.xml out/AndroidManifest.xml
 case "${MARKET:-direct}" in
   direct) ;;

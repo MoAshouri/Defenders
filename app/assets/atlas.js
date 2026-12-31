@@ -56,85 +56,114 @@ function readyBadge(x,y,n){
   label(n>99?num(99)+'+':num(n),x,y,13,white,21);
 }
 function coverLayout(height){
-  // The sword and face occupy 46–59% of the source. Crop the sky between
-  // the wordmark and castle instead of shrinking the hero or clipping the eyes.
-  const base=height-178,h=W*images.cover.height/images.cover.width;
-  const lift=Math.max(0,h*.60-(base-142));
-  return {base,h,lift};
+  const base=height-178+(height<747?24:0);
+  return {base,h:Math.min(661,Math.max(544,(base-186)/.61)),lift:0};
+}
+// The title stays anchored throughout the arrival. A player can tap immediately.
+function skyGate(h){
+  const dt=prefs.calm?3:Math.max(0,time-sceneTime);
+  const f=detail()?Math.pow(1-Math.min(dt/1.9,1),3):0;
+  const img=images.cover,w=Math.max(W,h*2/3)*(1+.09*f);
+  ctx.fillStyle='#071528';ctx.fillRect(0,0,W,H);
+  ctx.drawImage(img,(W-w)/2,-h*.038*f,w,h*(1+.09*f));
+  const theme=Collection.active('theme');
+  if(theme)Jewel.fest(theme,0,0,W,h*.66,true);
+  if(detail()&&!prefs.calm){
+    const a=time*.67;
+    glow(87,h*.44,77+8*Math.cos(a*2),'#ffe08044');
+    glow(212,h*.208,96,'#ffc34914');
+    for(let i=0;i<4;i++){
+      const w=Math.max(0,Math.sin(a*3.7+i*4.2))**7;
+      if(w>.01)spark([213,90,331,242][i],h*[.043,.166,.221,.36][i],10*w,'#fffad1');
+    }
+    if(dt<2.1){
+      const t=(dt-.35)/1.6;
+      if(t>=0&&t<=1){
+        const x=t*520-40;
+        ctx.save();ctx.globalCompositeOperation='screen';
+        glow(x,h*.145,91,'#fdd47092');spark(x,h*.125,13,'#fffad2');ctx.restore();
+      }
+    }
+    // Flock lifting from the waterfall.
+    for(let j=0;j<5;j++){
+      const u=(time*.026+j*.034)%1,x=410*u,y=h*(.412-.05*u)+Math.sin(j*7.5+time*.54)*6;
+      const wing=Math.sin(time*4+j)*2.7;
+      path([[x-4,y+wing],[x,y+1],[x+4,y+wing*.8]],'#30366399',1.2);
+    }
+  }
+}
+function plaque(id,x,y,w,caption,action,accent='#83caf5',base='#153858',icon){
+  const h=45,down=pressed===id;
+  ctx.save();if(down)ctx.translate(0,2);
+  rect(x,y+3,w,h,13,'#04081b');
+  rect(x,y,w,h,13,grad(y,y+h,[base,base,'#081b35']),down?'#ffecac':accent,1.35);
+  rect(x+3,y+3,w-6,h-6,10,'',grad(y,y+h,['#fdf3d459','#fffeec08','#ffe5b238']),1);
+  if(icon)icon(x+22,y+22);
+  label(caption,x+w/2+(icon?15:0),y+23,16,white,w-(icon?43:12));
+  ctx.restore();hit(id,x,y,w,h+2,action);
 }
 function home(){
-  const img=images.cover,{h,base,lift}=coverLayout(H);
-  ctx.fillStyle='#051529';ctx.fillRect(0,0,W,H);
-  // Join three contiguous source bands. Both boundaries share integer pixels
-  // so the sky remains continuous on the shortest screens.
-  const logo=Math.round(h*.263),castle=Math.round(h*.46),dy=Math.round(lift*.32);
-  const band=(a,b,c,d)=>ctx.drawImage(img,0,img.height*a/h,img.width,img.height*(b-a)/h,0,c,W,d-c);
-  if(lift>0){
-    band(0,logo,0,logo-dy);
-    band(logo,castle,logo-dy,castle-Math.ceil(lift));
-    band(castle,h,castle-Math.ceil(lift),h-Math.ceil(lift));
-  }else ctx.drawImage(img,0,0,W,h);
-  if(!prefs.calm){
-    const v=time*1.6;
-    spark(210,(logo-dy)*.31,5+Math.sin(v)*3,'#fffcc6');
-    glow(175+Math.sin(v*.43)*75,(logo-dy)*.62,44,'#ffdb6c63');
-    glow(155,h*.50-lift,21+5*Math.sin(v),'#ffe69588');
-    for(let i=0;i<4;i++)glow(32+i*115+Math.sin(time*.29+i)*16,h*.35-lift*.48,48,'#c5f2ff33');
+  const {h,base:y}=coverLayout(H);
+  skyGate(h);
+  const a=y-188;
+  ctx.fillStyle=grad(a-56,a+105,['#05102800','#07152b99','#061326']);ctx.fillRect(0,a-56,W,H);
+  ambient(false,24);
+  for(const [x,id,fn] of [[33,'heroes',openHall],[387,'options',()=>overlay='settings']]){
+    ellipse(x,33,23,23,'#0b1a38dd',pressed===id?white:'#f5ce85',1.7);
+    hit(id,x-25,7,50,52,fn);
   }
-  ctx.fillStyle=grad(Math.min(h*.68,base-90),base+28,['#0d214300','#0a1c3770','#06152e']);
-  ctx.fillRect(0,Math.min(h*.68,base-90),W,H);
-  const theme=Collection.active('theme');
-  if(theme)Jewel.fest(theme,0,0,W,base-130,true);
-  ambient(false,38);
-  const y=base;
-  const tag=y-35;
-  Local.entry(y-188);Workshop.entry(y-188);City.entry(y-133);Court.entry(y-133);
-  button('arena',7,y-133,86,46,tr('چالش‌ها','Trials'),()=>Arena.enter(),'dark',15);
-  if(prefs.arena.save)readyBadge(82,y-130,1);
-  // Anchor the dock, so a held pointer never loses its target during idle motion.
-  rect(13,y-71,394,151,24,grad(y-71,y+80,['#071730cf','#0b1c34ac','#040f27db']),'#efc47766',1.3);
-  filigree(210,y-71,102);
-  button('roster',23,tag-23,116,40,tr('مسیر پیشنهادی','Next stage'),suggestRoute,'blue',14);
-  button('treasury',149,tag-23,116,40,tr('خزانه','Treasury'),openVault,'dark',16);
-  button('shop',275,tag-23,120,40,tr('فروشگاه','Store'),()=>Emporium.open(),'purple',16);
-  readyBadge(255,tag-21,prefs.profile.boxes);
-  button('heroes',12,11,45,43,'',openHall,'dark');
-  heroShield(34,32,41);
-  if(skinActive('founders_banner'))standard(82,37,47);
-  button('options',364,11,45,43,'',()=>overlay='settings','dark');
+  heroShield(33,33,40);
+  if(skinActive('founders_banner'))standard(78,33,43);
   for(let i=0;i<3;i++){
-    const hy=24+i*8;path([[375,hy],[398,hy]],aqua,1.8);ellipse(380+i%2*12,hy,3,3,white);
+    const b=25+i*8;path([[376,b],[398,b]],white,1.8);ellipse(382+i%2*9,b,2.7,2.7,gold,navy,1);
   }
-  const active=saved?'resume':'select';
-  const play=saved?tr('ادامه‌ی نبرد','CONTINUE'):tr('شروع ماجراجویی','PLAY CAMPAIGN');
+  // Three lanes never move relative to one another, even with a suspended save.
+  rect(5,a+52,410,112,18,grad(a+52,a+164,['#071529e8','#122b47','#061427']),'#c8a16195',1);
+  Local.entry(a);Workshop.entry(a);
+  plaque('storyBook',157,a,106,tr('روایت','Story'),()=>RoyalBook.open(),'#ffda94','#543251',(x,y)=>{
+    for(const d of [-1,1])path([[x,y-7],[x+6*d,y-10],[x+12*d,y-10],[x+12*d,y+7],[x+6*d,y+7],[x,y+10]],d===1?'#f6bc57':'#fff0b4');
+    path([[x,y-6],[x,y+9]],'#714125',1.4);
+  });
+  City.entry(a+58);Court.entry(a+58);
+  plaque('arena',11,a+58,82,tr('چالش‌ها','Trials'),()=>Arena.enter(),'#78cbe7');
+  if(prefs.arena.save)readyBadge(82,a+58,1);
+  const tag=y-75;
+  plaque('roster',11,tag,130,tr('قدم بعدی','Next stage'),suggestRoute,'#9cebe2','#10535a',(x,b)=>star(x,b,11,true));
+  plaque('treasury',145,tag,128,tr('خزانه','Treasury'),openVault,'#ffd68d','#4d3546',(x,b)=>relicArt(6,x,b,31));
+  plaque('shop',277,tag,132,tr('فروشگاه','Store'),()=>Emporium.open(),'#e3b4ff','#52377d',(x,b)=>relicArt(8,x,b,29));
+  readyBadge(262,tag+1,prefs.profile.boxes);
+  const active=saved?'resume':'select',play=saved?tr('ادامهٔ نبرد','Continue'):tr('شروع ماجراجویی','Play campaign');
+  glow(210,y+26,162,'#feb12e35');
+  filigree(210,y-16,137);
   ctx.save();ctx.translate(0,pressed===active?3:0);
-  glow(210,y+26,162,'#feb12e47');
-  tile(64,y,292,64,'orange',19,pressed===active);
-  rect(69,y+5,282,53,15,'','#fff8ac80',1.3);
-  profileBadge(76,y+29,37);
-  label(play,218,y+31,23,'#fffce5',190);
-  path([[320,y+22],[330,y+31],[320,y+40]],'#fffae1',4);
-  if(!prefs.calm&&prefs.quality){
-    const t=time%5;
-    if(t<1.15){
-      const x=65+300*t;
-      ctx.save();rounded(69,y+5,282,53,15);ctx.clip();
-      path([[x,y],[x+22,y],[x-11,y+64],[x-33,y+64]],'#fff9cd26');ctx.restore();
+  rect(47,y,329,66,27,'#784017','#110f22',5);
+  rect(48,y-3,327,65,26,grad(y,y+62,['#fff5a0','#fabe39','#eb7e08']),'#fffbc2',2.5);
+  rect(53,y+2,317,55,22,'','#a35916',1.4);
+  profileBadge(74,y+29,36);
+  label(play,224,y+28,23,'#532009',202,'center',false,900);
+  for(let i=0;i<2;i++)path([[334+7*i,y+20],[341+7*i,y+28],[334+7*i,y+36]],'#853407',2.7);
+  if(!prefs.calm&&detail()){
+    const t=time%6;
+    if(t<1){
+      const x=80+330*t;
+      ctx.save();rounded(53,y+2,317,55,22);ctx.clip();
+      path([[x,y],[x+29,y],[x-12,y+60],[x-41,y+60]],'#fff9cd56');ctx.restore();
     }
-    spark(291,y+4,6+Math.sin(time*3)*3,'#fffbd2');
+    spark(308,y,6+Math.sin(time*3)*3,'#fffed8');
   }
   ctx.restore();
-  hit(active,35,y-4,328,73,saved?resumeGame:select);
-  const yy=y+89;
-  button('sound',21,yy,52,48,'',mute,'dark');speaker(47,yy+24);
-  button('guide',83,yy,saved?102:169,48,tr('راهنما','Guide'),()=>guide('home'),'blue',16);
-  if(saved)button('select',194,yy,128,48,tr('مرحله‌ها','Campaign'),select,'green',16);
+  hit(active,34,y-6,347,74,saved?resumeGame:select);
+  const yy=y+(H<747?77:86);
+  plaque('sound',14,yy,48,'',mute);speaker(38,yy+22);
+  plaque('guide',70,yy,95,tr('راهنما','Guide'),()=>guide('home'));
+  if(saved)plaque('select',173,yy,161,tr('مرحله‌ها','Campaign'),select,'#a7f5bc','#135244');
   else{
-    rect(263,yy,61,48,13,'#0b2445','#426991',1.5);star(278,yy+24,10);label(num(completed()),302,yy+24,16,gold,28);
+    star(200,yy+22,12);
+    label(num(completed())+' / '+num(Realms.length*3),268,yy+22,17,gold,110);
   }
-  button('language',334,yy,64,48,tr('EN','فا'),switchLang,'dark',17);
-  label(saved?name(Realms[saved.level].name)+'   •   '+tr('موج ','Wave ')+num(saved.wave||1)+'   ♥ '+(saved.castles||[saved.hp]).map(num).join('  ·  '):
-    num(Chapters.length)+tr(' سرزمین   |   ',' REALMS   •   ')+num(Realms.length)+tr(' میدان نبرد',' BATTLEFIELDS'),210,H-19,13,'#c7dded',342,'center',false);
+  plaque('language',342,yy,64,tr('EN','فا'),switchLang);
+  if(H>=747)label(saved?name(Realms[saved.level].name)+'   •   '+tr('موج ','Wave ')+num(saved.wave||1)+'   ♥ '+(saved.castles||[saved.hp]).map(num).join('  ·  '):
+    num(Chapters.length)+tr(' سرزمین   •   ',' REALMS   •   ')+num(Realms.length)+tr(' میدان نبرد',' BATTLEFIELDS'),210,H-21,13,'#c7dded',342,'center',false);
 }
 function recommendedStage(){
   const a=prefs.ratings[prefs.difficulty],next=Realms.findIndex((_,i)=>!a[i]);

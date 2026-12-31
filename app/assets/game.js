@@ -1381,7 +1381,7 @@ function loadImage(k){
   return new Promise((resolve,reject)=>{
     const img=new Image();
     img.onload=()=>resolve(img);img.onerror=()=>reject(Error(k));
-    img.src='art/'+k+(['cover','crest','map','snow','lava','sprites'].includes(k)?'.png':'.webp');
+    img.src=k==='cover'?'art/throne.webp':'art/'+k+(['crest','map','snow','lava','sprites'].includes(k)?'.png':'.webp');
   });
 }
 resize();

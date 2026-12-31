@@ -101,7 +101,7 @@ const Sound=(()=>{
         master=ctx.createGain();master.gain.value=0;master.connect(output);
         music=ctx.createGain();music.gain.value=0;music.connect(output);
         options();
-        if(prefs.music)cue('score');
+        if(prefs.music)cue('anthem');
         noise=ctx.createBuffer(1,ctx.sampleRate*.5,ctx.sampleRate);
         const p=noise.getChannelData(0);for(let i=0;i<p.length;i++)p[i]=Math.random()*2-1;
       }
@@ -207,7 +207,8 @@ const Sound=(()=>{
     options();
     const inBattle=page==='battle'&&state;
     const boss=inBattle&&state.monsters.some(m=>m.type===5&&m.hp>0);
-    const key=boss?'siege':inBattle?themes[battle.realm.chapter]:'score';
+    const key=page==='book'?'ballad':boss?'siege':inBattle?themes[battle.realm.chapter]:
+      ['home','local','workshop','shop','hall','vault','court','guide'].includes(page)?'anthem':'score';
     if(prefs.music&&requested!==key&&ctx.currentTime>=retryAt)cue(key);
     if(track&&prefs.music&&track.key===key)cadence(track,ctx.currentTime);
     const ducked=ctx.currentTime<duckUntil;

@@ -36,7 +36,7 @@ const Court=(()=>{
     else open();
   }
   function entry(y){
-    button('commander',329,y,84,46,tr('فرمانده','Profile'),()=>open(),'dark',15);
+    plaque('commander',327,y,82,tr('فرمانده','Profile'),()=>open());
     readyBadge(402,y+2,C.level(prefs)-realm().pay);
   }
   function main(){

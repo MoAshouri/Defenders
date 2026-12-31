@@ -63,7 +63,7 @@ const City=(()=>{
   function entry(y){
     const k=city();
 
-    button('kingdom',101,y,218,46,'',()=>{open(-1);page='kingdom'},'blue');
+    plaque('kingdom',99,y,222,'',()=>{open(-1);page='kingdom'},'#efd697','#185792');
     label(tr('قلمرو من','MY KINGDOM'),221,y+23,18,white,128);
     ellipse(124,y+22,26,26,grad(y-5,y+47,['#285995','#081b3b']),gold,2);
     path([[106,y+12],[116,y+19],[124,y+7],[132,y+19],[142,y+12],[137,y+31],[111,y+31]],grad(y+7,y+31,['#fff3ad','#ffb018','#c5711d']));
