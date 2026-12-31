@@ -90,7 +90,14 @@ module.exports=async function testPair(browser,url){
       await tap(1,'readyUp');await wait(0,()=>Local.active().ready[1]);await tap(0,'readyUp');await tap(0,'startPair');
       await button(0,'go');await button(1,'go');
    };
-   await begin();await deploy(0,0,0);await deploy(1,1,1);
+   await begin();
+   await tap(1,'signals');await tap(1,'call0');await button(1,'markPoint');
+   await pages[1].touchscreen.tap(144,222);
+   await until(()=>packetLog.includes('signal'),'map ping');
+   await shot(0,'ping');
+   await tap(0,'signals');await shot(0,'messages');await tap(0,'call4');
+   await until(()=>packetLog.filter(k=>k==='signal').length===2,'reply');
+   await deploy(0,0,0);await deploy(1,1,1);
    await wait(0,()=>state.towers[1]?.owner===1);
    await tap(0,'go');await tap(1,'go');await button(1,'hero');await tap(1,'hero');
    await pages[1].touchscreen.tap(144,205);await wait(0,()=>state.ally.life>0);

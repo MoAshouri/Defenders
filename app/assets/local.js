@@ -3,7 +3,7 @@
 const Local=(()=>{
   const K=MapKit,B=MapBook,J=Jewel,{text:t,cta:c}=J;
   const blue='#87deff',red='#ffac93',mint='#8cfbd1';
-  let view='home',room=null,rooms=[],address=[],which=0,pin='',port=0,qr='',query='',pageNo=0,tab=0;
+  let link=null,view='home',room=null,rooms=[],address=[],which=0,pin='',port=0,qr='',query='',pageNo=0,tab=0;
   let message='',until=0,ask=false,history=[],gamer='',last=0,tip='',tipTime=0;
   let presets=[],savedMaps=[],seenKey=null,scene=null,loadError=false;
   const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('defenders.lan.'+k))??d}catch(_){return d}};
@@ -33,7 +33,8 @@ const Local=(()=>{
   function reset(){
     workshopClose();
 
-    window.Nearby?.leave();room=null;pin='';qr='';address=[];rooms=[];which=0;seenKey=null;
+    if(link)link.close();else NearbyProvider.leave();
+    link=null;beacon=null;room=null;pin='';qr='';address=[];rooms=[];which=0;seenKey=null;
     overlay='';giftView=null;state=battle=null;boardCache=null;fx.length=0;clearChoice();
     page='local';go('home');
   }
@@ -54,16 +55,18 @@ const Local=(()=>{
   function makeRoom(me){
     const h=get('hero',prefs.active);
     room=new Party(me,gamer,Duo.int(h,0,15)?h:0,
-      a=>{if(room?.online)window.Nearby?.send(JSON.stringify(a))},notice,eventFx);
+      a=>link.send(a),notice,eventFx);
+    link=new RoomLink(NearbyProvider,room);
+    quiet=get('quiet',false)===true;
     if(!me)room.spec.key=K.pack(presets[0],makePath);
     last=time;
   }
   function host(){
-    if(!window.Nearby)return fail('listen');
-    makeRoom(0);go('connecting');window.Nearby.host();
+    if(!NearbyProvider.available())return fail('listen');
+    makeRoom(0);go('connecting');NearbyProvider.host();
   }
   function browse(){
-    rooms=[];loadError=false;go('search');window.Nearby?.discover();
+    rooms=[];loadError=false;go('search');NearbyProvider.discover();
   }
   function digits(s){return s.trim().replace(/[۰-۹٠-٩]/g,d=>d.charCodeAt(0)%16).replace(/[٫،]/g,'.')}
   function validIP(ip){
@@ -74,8 +77,8 @@ const Local=(()=>{
   function join(ip,p,k){
     if(!validIP(ip)||!Duo.int(+p,1024,65535)||!/^\d{6}$/.test(k))
       return tr('آدرس، درگاه و رمز شش‌رقمی را بررسی کن','Check IP, port and six-digit PIN');
-    if(!window.Nearby)return tr('نسخهٔ اندروید لازم است','Use the Android app');
-    query=ip+':'+p;makeRoom(1);go('connecting');window.Nearby.join(ip,+p,k);
+    if(!NearbyProvider.available())return tr('نسخهٔ اندروید لازم است','Use the Android app');
+    query=ip+':'+p;makeRoom(1);go('connecting');NearbyProvider.join(ip,+p,k);
   }
   function manual(at=''){
     const [ip='',p='']=at.split(':');
@@ -83,7 +86,7 @@ const Local=(()=>{
     document.querySelectorAll('#mapform input').forEach((el,i)=>{el.dir='ltr';el.inputMode=i?'numeric':'decimal';if(i===2&&at)el.focus()});
   }
   function showCode(){
-    qr=window.Nearby.qr('DF39/'+address[which]+'/'+port+'/'+pin);
+    qr=NearbyProvider.qr('DF39/'+address[which]+'/'+port+'/'+pin);
   }
   function on(key,value){
     try{
@@ -108,16 +111,24 @@ const Local=(()=>{
           if(!address.length)return fail('wifi');
           showCode();go('invite');break;
         }
-        case 'up':room.up();last=time;break;
-        case 'left':if(!room.finished)fail('bye');else room.down();break;
-        case 'down':room.down();last=time;break;
-        case 'data':if(value.length<=32768)room.receive(JSON.parse(value));break;
+        case 'up':link.event(key);last=time;break;
+        case 'left':if(!room.finished)fail('bye');else link.event(key);break;
+        case 'down':link.event(key);last=time;break;
+        case 'data':link.event(key,value);break;
       }
       pacing.dirty=true;
     }catch(_){fail('sync')}
   }
   function notice(kind,p,op){
+    if(kind==='signal'){
+      if(quiet&&p!==room.me)return;
+      const [id,x,y]=op;
+      if(id<2)beacon={id,x,y,side:p,end:time+3.5};
+      warn((p===room.me?tr('تو','You'):room.spec.names[p])+'  ·  '+name(sayings[id]));
+      if(p!==room.me)Sound.play('tap');return;
+    }
     if(kind==='lobby'){
+      beacon=null;
       workshopClose();overlay='';state=battle=null;boardCache=null;fx.length=0;clearChoice();
       page='local';go('lobby');return;
     }
@@ -236,7 +247,7 @@ const Local=(()=>{
     J.base(tr('پیوستن به دوست','Join a friend'),back);
     const h=Math.min(144,H*.18);banner(64,h);
     const y=h+78;
-    c('scan',12,y,194,48,tr('اسکن QR','Scan QR'),()=>window.Nearby?.scan(prefs.fa),'sea');
+    c('scan',12,y,194,48,tr('اسکن QR','Scan QR'),()=>NearbyProvider.scan(prefs.fa),'sea');
     c('manual',214,y,194,48,tr('ورود دستی','Enter IP'),()=>manual(),'plum');
     t(tr('اتاق‌های نزدیک','Nearby rooms'),212,y+95,19,gold);
     c('refresh',16,y+72,95,42,tr('تازه‌سازی','Refresh'),browse,'ink',14);
@@ -441,11 +452,63 @@ const Local=(()=>{
     heroArt(room.spec.heroes[1-room.me],330,28,44);
     if(!room.connected||opp.hp<5)ellipse(352,10,5,5,'#ff7377');
   }
+  // Signals are a transient visual layer, never inputs to the deterministic match.
+  const sayings=[
+    ['اینجا را پوشش بده','Cover this spot'],['اینجا را می‌گیرم','I have this spot'],
+    ['طلا نگه دار','Save your gold'],['طلسم بزن','Cast a spell'],
+    ['عالی بود!','Well played!'],['ممنون!','Thank you!']
+  ];
+  let beacon=null,placing=0,quiet=false;
+  function signals(){
+    const v=H/2-200,y=v+90;
+    rect(0,0,W,H,0,'#030822be');
+    rect(18,v,384,400,23,grad(v,v+400,['#303563','#101a39']),'#ddbb76',1.8);
+    t(tr('پیام سریع','Quick signals'),210,v+32,21,gold);
+    t(tr('هنگام ارسال پیام نبرد ادامه دارد','The battle keeps running'),210,v+65,15,aqua,347);
+    for(let i=0;i<6;i++){
+      const x=33+182*(prefs.fa?1-i%2:i%2);
+      c('call'+i,x,y+Math.floor(i/2)*61,172,49,name(sayings[i]),()=>{
+        if(i<2){placing=i;overlay='targetCall'}
+        else sendCall(i);
+      },i<2?'sea':i<=3?'plum':'ink',15);
+    }
+    c('muteCall',35,v+282,350,43,quiet?tr('نمایش پیام‌ها','Show incoming signals'):tr('بی‌صدا کردن پیام‌ها','Mute incoming signals'),()=>{
+      quiet=!quiet;beacon=null;tipTime=0;saveLocal('quiet',quiet);
+    },'ink',15);
+    c('backCall',35,v+337,350,45,tr('بازگشت به نبرد','Back to battle'),()=>overlay='','sun',16);
+  }
+  function sendCall(id,x=0,y=0){
+    overlay='';
+    if(!room.signal(id,x,y))warn(tr('کمی صبر کن و دوباره بفرست','Wait a moment before signalling again'));
+  }
+  function target(x,y){
+    if(!room||overlay!=='targetCall'||room.blocked||room.finished)return;
+    const [u,v]=unproject(x,y);
+    const a=Math.round(worldX(u)),b=Math.round(worldY(v));
+    if(a<0||b<0||a>1024||b>1536)return warn(tr('داخل نقشه را لمس کن','Tap inside the field'));
+    sendCall(placing,a,b);
+  }
+  function marker(){
+    if(!beacon||time>beacon.end||!state?.net)return;
+    const {x,y,side,id}=beacon,ink=side?red:blue;
+    const r=prefs.calm?19:16+(Math.sin(time*6)+1)*4;
+    ctx.save();ctx.translate(X(x),Y(y));
+    ellipse(0,0,r,r,'#020c204d',white,3.5);ellipse(0,0,r,r,'',ink,2.3);
+    for(let i=0;i<4;i++){path([[0,-r-6],[0,-r+4]],ink,3);ctx.rotate(Math.PI/2)}
+    if(id===0)label('!',0,0,24,white,21);
+    else path([[-8,0],[-2,6],[9,-7]],white,3);
+    ctx.restore();
+  }
   function strip(){
     const d=room.sync.game,p=room.me,q=1-p,other=d.field(q).data,y=fieldTop-52;
     rect(0,y,W,51,0,'#0b1430');
     const color=p?blue:red;
-    t(room.spec.names[q],64,y+14,14,color,112);
+    if(room.signals){
+      rect(6,y+3,113,44,11,'#1b3657','#65cfde99');
+      for(let a=0;a<3;a++)ellipse(19+a*6,y+15,1.8,1.8,mint);
+      hit('signals',5,y+2,116,47,()=>{clearChoice();overlay='calls'});
+    }
+    t(room.spec.names[q],room.signals?77:64,y+15,14,color,room.signals?78:112);
     const tag=d.ready[q]?tr('آماده','Ready'):other.phase==='fight'?tr('در نبرد','Fighting'):other.phase==='won'?tr('پیروز','Won'):tr('در انتظار','Waiting');
     t(tag,64,y+36,13,d.ready[q]?mint:white,112);
     if(d.mode===0){
@@ -543,6 +606,12 @@ const Local=(()=>{
       c('quitPair',53,y+216,314,48,tr('ترک اتاق','Leave room'),()=>ask=true);
       return true;
     }
+    if(overlay==='calls'){buttons.length=0;signals();return true}
+    if(overlay==='targetCall'){
+      buttons.length=0;hit('markPoint',0,fieldTop,W,ground,()=>{});
+      rect(1,dock+3,418,29,2,'#06162a');t(tr('جای نشان را روی نقشه لمس کن','Tap a spot on the map'),210,dock+17,15,gold,380);
+      c('cancelPoint',16,dock+41,388,57,tr('لغو نشانه‌گذاری','Cancel signal'),()=>overlay='','ink');return true;
+    }
     if(overlay==='intel'){intel();return true}
     if(state.phase==='won'){
       buttons.length=0;rect(30,H/2-75,360,152,20,'#101d3deb',mint);
@@ -558,6 +627,6 @@ const Local=(()=>{
     }
   }
 
-  return {mine,act,rest,strip,modal,waveButton,utility,toast,entry,draw,back,on,tick,terrainKey,active:()=>room};
+  return {marker,target,mine,act,rest,strip,modal,waveButton,utility,toast,entry,draw,back,on,tick,terrainKey,active:()=>room};
 })();
 window.onNearby=Local.on;

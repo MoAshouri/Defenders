@@ -10,7 +10,8 @@ class Party {
   }
   offer(){this.send(['room',this.spec,this.ready])}
   up(){
-    this.online=true;this.connected=false;this.loaded=false;
+    this.online=true;this.connected=false;this.loaded=false;this.signals=false;
+    this.send(['caps',1]);
     if(this.me)this.send(['hello',this.name,this.hero,this.sync?.seq||0,this.sync?this.spec.rev:0]);
   }
   down(){this.connected=this.online=this.loaded=false;this.paused=[false,false];this.rtt=null;this.ready=[false,false]}
@@ -42,7 +43,7 @@ class Party {
   }
   init(){
     this.sync=new Duo.Sync(new Duo.Match(this.spec,this.me,this.fx));
-    this.loaded=false;this.paused=[false,false];this.rematch=[false,false];
+    this.lastSignal=this.lastHeard=-Infinity;this.loaded=false;this.paused=[false,false];this.rematch=[false,false];
     this.finished=null;this.clock=0;this.interval=0;this.notice('begin');
   }
   hold(v){
@@ -64,6 +65,14 @@ class Party {
     this.spec.score=r.finished?[0,0]:r.score;
     this.spec.round=r.finished?1:r.round+1;
     this.sync=null;this.finished=null;this.notice('lobby');this.revise();
+  }
+  signal(id,x=0,y=0){
+    const now=performance.now();
+    if(!this.signals||!this.sync||this.finished||this.blocked||now-this.lastSignal<1400||
+        !Duo.int(id,0,5)||!Duo.int(x,0,1024)||!Duo.int(y,0,1536))return false;
+    this.lastSignal=now;
+    this.send(['signal',this.spec.rev,id,x,y]);
+    this.notice('signal',this.me,[id,x,y]);return true;
   }
   command(action){
     if(!this.sync||this.finished||this.blocked)return false;
@@ -97,6 +106,7 @@ class Party {
   receive(a){
     if(!this.online||!Array.isArray(a)||a.length>6)return;
     const [k,x,y,n,v]=a,s=this.sync;
+    if(k==='caps'&&x===1){this.signals=true;return}
     if(k==='ping'&&Number.isSafeInteger(x)){this.send(['pong',x]);return}
     if(k==='pong'&&this.sent===x){this.rtt=Math.max(0,Date.now()-x);return}
     if(k==='bye'){this.notice('bye');return}
@@ -140,6 +150,13 @@ class Party {
       this.send(['loaded',x]);return;
     }
     if(!this.connected)return;
+    if(k==='signal'){
+      const now=performance.now();
+      if(this.signals&&!this.finished&&now-this.lastHeard>=900&&Duo.int(y,0,5)&&Duo.int(n,0,1024)&&Duo.int(v,0,1536)){
+        this.lastHeard=now;this.notice('signal',1-this.me,[y,n,v]);
+      }
+      return;
+    }
     if(k==='pause'&&typeof y==='boolean'){this.paused[1-this.me]=y;return}
     if(!this.me){
       if(k==='loaded'){this.loaded=true;return}

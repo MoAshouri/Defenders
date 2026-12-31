@@ -74,7 +74,7 @@ const pacing={
   },
   paint(){
     // Modal backgrounds do not advance. Keep input hit regions while idle.
-    const still=page==='book'&&!RoyalBook.playing()?'book':page==='court'&&!Court.animated()||page==='arena'?page:page==='kingdom'&&City.idle()?'kingdom':overlay&&overlay!=='brief'?overlay:
+    const still=page==='book'&&!RoyalBook.playing()?'book':page==='court'&&!Court.animated()||page==='arena'?page:page==='kingdom'&&City.idle()?'kingdom':overlay&&!state?.net&&overlay!=='brief'?overlay:
       page==='battle'&&time>=defeatUntil&&(state.phase==='lost'||state.phase==='gift')?state.phase:'';
     const changed=this.dirty||!still||this.still!==still||scene!==page||time-sceneTime<.28;
     this.rewardFrame=this.flying;this.flying=Inbox.active();
@@ -783,6 +783,7 @@ function field(){
     ctx.fillRect(0,fieldTop,W,ground);ctx.globalAlpha=1;
   }
   fieldVitals();keepMeters();
+  if(s.net)Local.marker();
   for(const m of s.monsters)if(m.type===5&&m.hp>0)threat(m);
   if(aim){
     ctx.fillStyle=(aim==='hero'||aim==='ally')?'#004f3542':'#4c1b0f42';ctx.fillRect(0,fieldTop,W,ground);
@@ -1186,6 +1187,7 @@ canvas.addEventListener('pointerup',e=>{
     moveChapter(chapter+(d.x0>x?1:-1));return;
   }
   if(d.button){
+    if(d.button==='markPoint'&&b?.id==='markPoint')return Local.target(x,y);
     if(d.button==='reveal'){victoryAt=time-2;return}
     if(d.moved&&d.button.startsWith('card')&&interactive()&&y<dock&&y>fieldTop){
       const i=closest(...unproject(x,y));if(i>=0&&!state.towers[i])tryBuild(i,+d.button.slice(4));else{clearChoice();inform(tr('یک جای خالی برای برج انتخاب کن','Pick an empty tower site'))}

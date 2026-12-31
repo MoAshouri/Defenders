@@ -81,3 +81,30 @@ for(let i=1;i<=2;i++){
 }
 assert.equal(host.spec.round,1);assert.deepEqual(host.spec.score,[0,0]);assert.deepEqual(journals[0],journals[1]);
 console.log('LAN rules: 100 campaign stages, custom co-op, twin defence, versus, gift, raids, history, best of three, replay and acknowledgement checks passed');
+{
+ const RoomLink=require('../app/assets/link.js'),receipts=[[],[]],mail=[],links=[];
+ const pair=[0,1].map(me=>{
+   const q=new Party(me,'P'+me,me,v=>links[me].send(v),(k,p,e)=>{if(k==='signal')receipts[me].push([p,e])},()=>{});
+   links.push(new RoomLink({send:raw=>mail.push([1-me,raw]),leave(){}},q));
+   return q;
+ });
+ function deliver(){
+   for(let guard=0;mail.length;guard++){
+     assert(guard<100);
+     const [who,value]=mail.shift();
+     links[who].event('data',value);
+   }
+ }
+ for(const link of links)link.event('up');deliver();
+ pair[0].mark();pair[1].mark();deliver();pair[0].launch();deliver();
+ const before=pair[0].sync.game.stamp();
+ assert(!pair[0].signal(0,1030,4));assert(!pair[0].signal(6));
+ assert(pair[0].signal(0,100,500));assert(!pair[0].signal(1));deliver();
+ assert.deepEqual(receipts[0],receipts[1]);
+ assert(pair[1].signal(4));deliver();assert.deepEqual(receipts[0],receipts[1]);
+ assert.equal(receipts[0].length,2);assert.equal(before,pair[0].sync.game.stamp());
+ assert.throws(()=>links[0].event('data','{}'));assert.throws(()=>links[1].send(['hi','ت'.repeat(17000)]));
+ links[0].close();links[0].close();assert(!links[0].send(['ignored']));links[0].event('data','{}');
+ assert(!mail.length);
+}
+console.log('Session transport round trip, quick signals, cooldown, bounds, closed generation and simulation isolation passed');
