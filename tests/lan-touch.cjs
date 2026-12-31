@@ -130,6 +130,8 @@ module.exports=async function testPair(browser,url){
      await begin();
    }
    await finish();await shot(0,'result');
+   await tap(0,'postcard');await button(0,'showNames');await shot(0,'postcard');
+   await tap(0,'showNames');await tap(0,'back');
    await again(1);await tap(1,'support');await tap(1,'give');await wait(0,()=>state.gold===930);
    await tap(0,'go');await tap(1,'go');await button(0,'hero');await finish();
    await again(2);await tap(0,'go');await tap(1,'go');await button(0,'hero');await tap(0,'reinforce');await shot(0,'versus');await tap(0,'raid0');

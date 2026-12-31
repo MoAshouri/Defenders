@@ -324,6 +324,9 @@ function storyPanel(ending){
       label(tr('سطح قهرمان ','Hero Lv ')+num(a.from)+(a.to>a.from?tr(' به ',' to ')+num(a.to):''),115,y+382,14,a.to>a.from?gold:white,145);
       if(a.goods)City.amounts(a.goods,286,y+382,164);
     }
+    if(age>=1.06){
+      plaque('postcard',116,top+16,188,tr('کارت پیروزی','Victory card'),()=>Postcard.open(),gold,'#4f3e68');
+    }
     if(!secret&&(!next||Realms[i+1].chapter!==c)){
       const finish=next?()=>start(i+1,null,d):select;
       button('advance',45,y+404,330,52,next?tr('روایت فصل بعد','Next chapter'):tr('هزار چراغ • پایان داستان','Epilogue · A thousand lights'),

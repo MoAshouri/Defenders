@@ -74,7 +74,7 @@ const pacing={
   },
   paint(){
     // Modal backgrounds do not advance. Keep input hit regions while idle.
-    const still=page==='book'&&!RoyalBook.playing()?'book':page==='court'&&!Court.animated()||page==='arena'?page:page==='kingdom'&&City.idle()?'kingdom':overlay&&!state?.net&&overlay!=='brief'?overlay:
+    const still=Postcard.ready()?'postcard':page==='book'&&!RoyalBook.playing()?'book':page==='court'&&!Court.animated()||page==='arena'?page:page==='kingdom'&&City.idle()?'kingdom':overlay&&!state?.net&&overlay!=='brief'?overlay:
       page==='battle'&&time>=defeatUntil&&(state.phase==='lost'||state.phase==='gift')?state.phase:'';
     const changed=this.dirty||!still||this.still!==still||scene!==page||time-sceneTime<.28;
     this.rewardFrame=this.flying;this.flying=Inbox.active();
@@ -1200,6 +1200,7 @@ canvas.addEventListener('pointerup',e=>{
 });
 window.goBack=()=>{
   cancelTouch();
+  if(Postcard.ready()){Postcard.close();return true}
   if(state?.net){Local.back();return true}
   if(page==='battle'&&time<returnUntil){returnUntil=0;pause()}
   else if(page==='battle'&&time<introUntil)introUntil=0;
@@ -1282,6 +1283,7 @@ function update(dt){
 }
 function render(){
   buttons.length=0;
+  if(Postcard.ready())return Postcard.draw();
   if(page==='home')home();
   else if(page==='book')RoyalBook.draw();
   else if(page==='local')Local.draw();

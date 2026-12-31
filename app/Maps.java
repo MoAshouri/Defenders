@@ -20,7 +20,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import org.json.JSONObject;
 
-// Only random, read-only map files ever leave the app through this provider.
+// Only random, read-only map and postcard files ever leave the app through this provider.
 // The games database, WebView data and signing material are never addressable.
 public final class Maps extends ContentProvider {
     private static final String AUTH="com.moashouri.defenders.maps";
@@ -30,7 +30,7 @@ public final class Maps extends ContentProvider {
     private File resolve(Uri uri)throws FileNotFoundException{
         String key=uri.getLastPathSegment();
         if(!AUTH.equals(uri.getAuthority())||uri.getPathSegments().size()!=1||key==null||
-           !key.matches("[0-9a-f]{32}[.]dfmap"))throw new FileNotFoundException();
+           !key.matches("[0-9a-f]{32}[.](dfmap|jpg)"))throw new FileNotFoundException();
         File file=new File(new File(getContext().getCacheDir(),"maps"),key);
         if(!file.isFile())throw new FileNotFoundException();
         return file;
@@ -39,7 +39,7 @@ public final class Maps extends ContentProvider {
         if(!"r".equals(mode))throw new FileNotFoundException();
         return ParcelFileDescriptor.open(resolve(uri),ParcelFileDescriptor.MODE_READ_ONLY);
     }
-    @Override public String getType(Uri u){return MIME;}
+    @Override public String getType(Uri u){return u.getPath()!=null&&u.getPath().endsWith(".jpg")?"image/jpeg":MIME;}
     @Override public Cursor query(Uri uri,String[] projection,String sel,String[] args,String sort){
         String[] cols=projection==null?new String[]{OpenableColumns.DISPLAY_NAME,OpenableColumns.SIZE}:projection;
         MatrixCursor c=new MatrixCursor(cols,1);
@@ -47,7 +47,7 @@ public final class Maps extends ContentProvider {
             File f=resolve(uri);
             Object[] row=new Object[cols.length];
             for(int i=0;i<cols.length;i++){
-                if(OpenableColumns.DISPLAY_NAME.equals(cols[i]))row[i]="Defenders-"+f.getName().substring(0,8)+".dfmap";
+                if(OpenableColumns.DISPLAY_NAME.equals(cols[i]))row[i]="Defenders-"+f.getName().substring(0,8)+f.getName().substring(32);
                 if(OpenableColumns.SIZE.equals(cols[i]))row[i]=f.length();
             }
             c.addRow(row);
@@ -117,6 +117,37 @@ public final class Maps extends ContentProvider {
                     i.setClipData(ClipData.newRawUri("Defenders",uri));
                     ui(()->launch(i,0));
                 }catch(Exception e){send("error","");}
+            }));
+        }
+        private void cardError(){
+            ui(()->web.evaluateJavascript("window.cardUnavailable&&window.cardUnavailable()",null));
+        }
+        @JavascriptInterface public void postcard(String data){
+            if(data==null||data.length()>2200000||data.length()<100){cardError();return;}
+            ui(()->io.execute(()->{
+                try{
+                    byte[] bytes=android.util.Base64.decode(data,android.util.Base64.NO_WRAP);
+                    android.graphics.BitmapFactory.Options opt=new android.graphics.BitmapFactory.Options();
+                    opt.inJustDecodeBounds=true;
+                    android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length,opt);
+                    if(!"image/jpeg".equals(opt.outMimeType)||opt.outWidth!=1080||opt.outHeight!=1350)
+                        throw new IOException();
+                    File dir=new File(owner.getCacheDir(),"maps");
+                    if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException();
+                    File[] old=dir.listFiles();
+                    if(old!=null)for(File f:old)if(f.getName().endsWith(".jpg")&&
+                            f.lastModified()<System.currentTimeMillis()-86400000L)f.delete();
+                    String id=UUID.randomUUID().toString().replace("-","")+".jpg";
+                    try(FileOutputStream out=new FileOutputStream(new File(dir,id))){out.write(bytes);}
+                    Uri uri=Uri.parse("content://"+AUTH+"/"+id);
+                    Intent intent=new Intent(Intent.ACTION_SEND).setType("image/jpeg")
+                        .putExtra(Intent.EXTRA_STREAM,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    intent.setClipData(ClipData.newRawUri("Defenders",uri));
+                    ui(()->{
+                        try{owner.startActivity(Intent.createChooser(intent,null));}
+                        catch(RuntimeException e){cardError();}
+                    });
+                }catch(Exception e){cardError();}
             }));
         }
         @JavascriptInterface public void save(String code){

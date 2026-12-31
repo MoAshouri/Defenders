@@ -31,6 +31,7 @@ const Local=(()=>{
     presets=K.titles.map((_,i)=>K.template(i,makePath,prefs.fa));
   }
   function reset(){
+    if(Postcard.ready())Postcard.close();
     workshopClose();
 
     if(link)link.close();else NearbyProvider.leave();
@@ -398,9 +399,11 @@ const Local=(()=>{
       heroArt(r.teams[r.me].hero,56,y+h*.45,68,10);
       t(outcome(r)+'  ·  '+name(Duo.modes[r.mode]),247,y+h*.2,17,gold,294);
       t(r.teams[1-r.me].name+'   ·   '+name(r.map),247,y+h*.45,15,white,283);
+      hit('historyCard'+i,13,y,394,h-9,()=>Postcard.open(r,outcome(r)));
       const d=new Date(r.date);
       t(num([d.getFullYear(),d.getMonth()+1,d.getDate()].join('-'))+'   ·   '+tr('موج ','Wave ')+num(r.teams[r.me].wave)+'   ·   '+num(r.seconds)+tr(' ثانیه',' s'),247,y+h*.72,14,aqua,282);
     });
+    t(tr('نتیجه را لمس کن تا کارت بسازی','Tap a result to make a card'),210,H-69,13,aqua,334);
     pager(Math.ceil(history.length/5));
   }
   function leaveDialog(){
@@ -589,7 +592,10 @@ const Local=(()=>{
     if(room.rematch[1-me]&&!room.rematch[me])line=tr('هم‌بازی خواهان ادامه است','Your friend wants another round');
     t(line,210,y+348,17,gold,342);
     c('rematch',45,y+379,330,53,!room.online?tr('هم‌بازی از اتاق خارج شد','Partner disconnected'):room.rematch[me]?tr('در انتظار هم‌بازی','Waiting for partner'):r.finished?tr('بازی دوباره','Rematch'):tr('دور بعد','Next round'),()=>room.again(),'sea',18);
-    c('quitPair',45,y+450,330,47,tr('خروج از اتاق','Leave room'),reset);
+    c('quitPair',45,y+450,153,47,tr('خروج از اتاق','Leave room'),reset);
+    c('postcard',207,y+450,168,47,tr('کارت نبرد','Battle card'),()=>{
+      const match={...r,me};Postcard.open(match,outcome(match));
+    },'plum');
   }
   function modal(){
     if(ask){leaveDialog();return true}
