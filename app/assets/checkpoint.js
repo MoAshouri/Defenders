@@ -9,6 +9,9 @@ const Checkpoint=(()=>{
  function validBattle(s,trial=false){
    if(!object(s)||s.practice||!!s.trial!==trial||!Number.isInteger(s.level)||!Realms[s.level])return false;
    const r=Realms[s.level];
+   if(s.caches!==undefined&&(!Array.isArray(s.caches)||s.caches.length!==3||s.trial||s.net||s.custom||s.secret||
+      !s.caches.every(a=>a&&Number.isInteger(a.hp)&&a.hp>=0&&a.hp<=2&&Number.isFinite(a.x+a.y)&&
+        a.x>=0&&a.x<=1024&&a.y>=0&&a.y<=1536&&[0,1,2].includes(a.kind))))return false;
    return ['fight','prep','gift'].includes(s.phase)&&['wave','gold','hp','clock','cleared','sent','kills'].every(k=>Number.isFinite(s[k]))&&
      Array.isArray(s.towers)&&s.towers.length===r.pads.length&&s.towers.every(t=>t===null||object(t)&&Towers[t.type]&&[1,2,3].includes(t.level))&&
      Array.isArray(s.monsters)&&s.monsters.every(m=>object(m)&&Enemies[m.type]&&r.roads[m.lane??0]&&Number.isFinite(m.dist))&&

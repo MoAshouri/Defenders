@@ -1,6 +1,7 @@
 'use strict';
 const MapSpec=typeof module==='undefined'?MapKit:require('./mapkit.js');
 const Rules=typeof module==='undefined'?Trials:require('./modes.js');
+const Reserves=typeof module==='undefined'?Outposts:require('./outposts.js');
 const Story=typeof module==='undefined'?Chronicle:require('./chronicle.js');
 const Tactics=typeof module==='undefined'?Fieldcraft:require('./tactics.js');
 const Heroes=typeof module==='undefined'?Champions:require('./heroes.js');
@@ -542,7 +543,7 @@ class Battle {
       (1.35+.074*(this.realm.chapter-6)+.014*this.realm.order)*(.42+distances/5300)*(type===5?.69:1):
       s.level<3?1+s.level*.16:(.97+.026*(s.level-3))*(.44+distances/5300)*(type===5?.78:1);
     const scale=s.trial?.id===9?1:tuning*Story.health(s,this.realm.chapter,type===5)*(1+.106*(s.wave-1)+.015*(s.wave-1)**2)*1.16**Math.max(0,s.wave-this.realm.waves);
-    const hp=Math.round((type===5?Bosses[this.bossID()].hp:e.hp)*scale);
+    const hp=Math.round((type===5?Bosses[this.bossID()].hp*Reserves.armor(s):e.hp)*scale);
     const m={lane,id:++s.serial,type,max:hp,hp,dist:0,dir:1,slow:0,chill:0,frozen:0,burn:0,fire:0,heal:2.2,hit:0,rage:false};
     this.lanes[lane].place(0,m);s.monsters.push(m);
     if(e.trait==='guard')m.guard=2.4;
@@ -589,6 +590,7 @@ class Battle {
     }else if(i===1&&Number.isFinite(x+y)){
       s.spells[1]=18-rank-(s.realmBonus?.tech?.[6]?2:0);
       for(const m of s.monsters)if(gap({x,y},m)<224**2)this.damage(m,(145+30*s.wave+m.max*(m.type===5?.08:.19))*(1+.05*rank)*(s.realmBonus?.tech?.[7]?1.1:1),-1);
+      Reserves.damage(this,x,y,224,2);
       this.emit('meteor',x,y);
     }else return false;
     return true;
@@ -774,6 +776,7 @@ class Battle {
     this.timing?.end(b,s.clock,area||!!target);
     if(area){
       const radius=k===16?(br===1?174:116):b.radius||((k===1?113:k===2?135:68)+9*b.level)*(br===3?1.51:1);
+      if(s.caches&&(k===1||k===10||k===16))Reserves.damage(this,b.tx,b.ty,Math.max(133,radius),1);
       this.emit('impact',b.tx,b.ty,k,radius);
       for(const m of s.monsters)if(gap(m,{x:b.tx,y:b.ty})<radius*radius){
         this.strike(m,b.power,k,br);

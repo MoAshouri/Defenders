@@ -22,6 +22,7 @@ node tests/phase.cjs
 node tests/interface.cjs
 node tests/maps.cjs
 node tests/duo.cjs
+node tests/kingdoms.cjs
 node tests/vanguard.cjs
 node tests/saga-balance.cjs
 node tests/projection.cjs

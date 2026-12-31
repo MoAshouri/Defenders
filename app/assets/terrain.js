@@ -460,3 +460,60 @@ function localLight(r){
 }
 
 // Painted beneath the roads once per stage. Silhouettes stay clear of the units.
+
+// Supply depots live between the road and build plots. Only the small
+// simulation state persists, so a restored battlefield shows its exact scars.
+function supplyDepots(){
+  if(!state.caches||!images.district)return;
+  const tint=Chapters[battle.realm.chapter][3],moving=detail()&&!prefs.calm;
+  for(const {x:px,y:py,hp,kind} of state.caches){
+    const x=X(px),y=Y(py),w=lengthOnField(98);
+    ctx.save();ctx.translate(x,y);ctx.scale(w/37,w/37);
+    ellipse(0,10,18,7,'#22152770');
+    if(!hp){
+      ellipse(0,5,18,10,'#25172787');
+      MapPaint.prop(ctx,7,0,0,34);
+      if(moving)for(let j=0;j<3;j++)ellipse(j*8-9,8+Math.sin(j*5)*3,1.7,1,'#ff9f35');
+    }else{
+      const lit=aim===true;
+      if(lit||moving)glow(0,-5,lit?32:21,lit?'#ffee658c':tint+'63');
+      MapPaint.prop(ctx,hp===1?6:8,0,0,36);
+      if(hp===1){
+        path([[-8,-4],[-1,-2],[-4,3],[5,9]],'#34161c',2.2);
+        if(moving)for(let n=0;n<3;n++){
+          const q=((time*.87+n/3)%1);
+          ctx.globalAlpha=.5*(1-q);
+          ellipse(7+q*5,-8-q*17,2+q*4,3+q*4,'#180c22');
+        }
+        ctx.globalAlpha=1;
+      }
+      if(lit){
+        ellipse(0,0,24,24,'#ffcd391a','#ffe377',1.7);
+        for(let n=0;n<4;n++){path([[0,-25],[0,-17]],white,1.7);ctx.rotate(Math.PI/2)}
+      }
+      const u=moving?Math.sin(time*2.8+kind)*1.8:0;
+      coin(0,-16+u,5.6);
+    }
+    ctx.restore();
+  }
+}
+function shatterCache(e,t,x,y){
+  const a=lengthOnField(1);
+  ctx.save();ctx.translate(x,y);ctx.scale(a,a);
+  if(t<.28)glow(0,-22,115*t/.28,'#ffbf5681');
+  const n=detail()===2?15:7;
+  for(let i=0;i<n;i++){
+    const d=Math.sin(73*i+e.seed*13),horizontal=d*(53+i*6),rise=50+36*(i%3);
+    const u=t*horizontal,v=21-4*rise*t*(1-t);
+    ellipse(u,21,6,3,'#1e112944');
+    ctx.save();ctx.translate(u,v);
+    if(i%3===0)coin(0,0,9);
+    else{
+      ctx.rotate(d+t*(i%2?8:-10));
+      path([[-3,-13],[4,-7],[5,11],[-7,9]],i%2?'#99603f':'#62302a');
+      path([[-3,-13],[4,-7],[-2,1]],'#f8ce88');
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}

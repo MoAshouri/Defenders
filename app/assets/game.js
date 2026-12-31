@@ -367,6 +367,7 @@ function start(level,data=null,difficulty=prefs.difficulty,secret=false,trial=nu
   }
   adjustField();
   if(!state.net&&!state.custom&&!state.trial&&!state.practice){
+    if(!data)Outposts.arm(battle);
     battle.beforeWave=captureWave;prefs.discovered[level]=true;if(!state.secret)remember(level);
   }
   page='battle';overlay='';speed=1;fx.length=0;shake=flash=frost=0;toast='';clearChoice();
@@ -457,6 +458,11 @@ function eventFx(kind,x,y,a,b,c){
       effect('ring',x,y,.55,{r:135,color:aqua});
       effect('float',x,y-118,.9,{text:tr('سپر ','Guard ')+num(a),color:aqua});break;
     case 'leak':flash=.38;shake=5;effect('float',x,y-80,.86,{text:'−'+num(a),color:'#ff7777'});break;
+    case 'crack':burst(x,y,'#f6d08f',6,130);break;
+    case 'wreck':
+      if(!prefs.calm)effect('rubble',x,y,.82,{seed:b});
+      effect('float',x,y-55,1.2,{amount:a,text:(prefs.fa?'':'+')+num(a),color:gold,coin:true});
+      Sound.play('collapse',0,(x-512)/1024);break;
     case 'meteor':shake=7;burst(x,y,'#ff9c2a',24,330);effect('ring',x,y,.51,{r:224,color:'#ff7628'});
       if(!prefs.calm)effect('comet',x,y,.29);
       else effect('strike',x,y,.13,{id:4,color:'#ffc079',spin:0});
@@ -528,7 +534,8 @@ function drawEffects(under=false){
     if(under!==(e.type==='ring'||e.type==='scorch'||e.type==='dust'||e.type==='smoke'||e.type==='fragments'))continue;
     const t=e.age/e.life,x=X(e.x),y=Y(e.y);
     ctx.save();ctx.globalAlpha=Math.min(fx.length>52&&e.type!=='float'?.62:1,(1-t)*2);
-    if(e.type==='ray')Vfx.hero(e,t,x,y);
+    if(e.type==='rubble')shatterCache(e,t,x,y);
+    else if(e.type==='ray')Vfx.hero(e,t,x,y);
     else if(e.type==='seal')astralSeal(e.id,x,y,76,t);
     else if(e.type==='strike')Vfx.strike(e,t,x,y);
     else if(e.type==='smoke'){
@@ -736,7 +743,7 @@ function field(){
   ctx.translate(210+camera.x,mid+camera.y);ctx.scale(camera.z,camera.z);ctx.translate(-210,-mid);
   if(!prefs.calm&&shake>.1)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   paintTerrain(s.level);
-  daylight(r);localLight(r);defenses();siege();roadSigns();fallFlames();
+  daylight(r);localLight(r);supplyDepots();defenses();siege();roadSigns();fallFlames();
   if(s.practice&&s.phase==='prep'&&s.suggestPad>=0&&slot<0){
     const [x,y]=r.pads[s.suggestPad];
     ellipse(X(x),Y(y),24,24,'#65eefe24',aqua,2.8);
@@ -946,6 +953,7 @@ function hint(){
   else if(aim==='ally')message=tr('محل استقرار همراه را لمس کن','Tap the field to direct your ally');
   else if(aim==='hero')message=tr('محل استقرار یا حرکت قهرمان را لمس کن','Tap the field to deploy or move your hero');
   else if(aim==='spike'||aim==='snare')message=tr('برای تله جاده را لمس کن','Tap a road to place a trap');
+  else if(aim&&state.caches?.some(v=>v.hp))message=tr('شهاب روی انبار • طلا بگیر و باس را ضعیف کن','Meteor on a cache · Gain gold and weaken the boss');
   else if(aim)message=tr('برای شهاب، روی دشمن‌ها بزن','Tap the enemy pack to strike');
   else if(toast&&time<until)message=toast;
   else if(slot>=0&&state.towers[slot]){
@@ -961,6 +969,11 @@ function hint(){
     message=tr('چهرهٔ قهرمان و بعد کنار جاده را لمس کن','Tap your hero, then a spot beside the road');
   else if(state.level===0&&state.wave===2&&state.phase==='prep')
     message=tr('روی پیچ‌ها برج یخ بگذار تا دشمن‌ها کند شوند','Slow enemies with a Frost tower on a bend');
+  if(!message&&state.phase==='prep'&&state.caches&&state.wave>0){
+    const broken=state.caches.filter(c=>!c.hp).length;
+    message=tr('انبارهای تخریب‌شده ','Caches broken ')+num(broken)+' / '+num(3)+'   ·   '+
+      (broken?tr('کاهش جان باس ','Boss health reduced ')+num(Math.round(100*(1-Outposts.armor(state))))+'%':tr('با شهاب هدف بگیر','Aim your meteor'));
+  }
   const sky=Tactics.sky(state,battle.realm.chapter);
   if(!message)message=sky.sand?tr('طوفان شن   •   ۱۰٪ کاهش برد','Sandstorm   •   −10% range'):sky.rain?tr('باران   •   ۳۲٪ افزایش قدرت رعد','Rain   •   Storm +32%'):name(state.secret?Chronicle.zones[battle.realm.chapter][0]:battle.realm.name);
   rect(0,dock+3,W,28,0,'#06162a');
@@ -1328,7 +1341,7 @@ const FrameArt=(()=>{
     if(page==='book')return ['legend','legacy'];
     if(page==='local')return ['alliance','garden','district','civics','treasures','gates','arches',Local.terrainKey()].filter(Boolean);
     if(page==='workshop')return [...combat,'garden','district','civics','treasures','cartographer',...(Workshop.zone()?[MapKit.terrainKeys[Workshop.zone()]]:[])];
-    if(page==='battle')return [...combat,Realms[state.level].art,...(state.custom?['garden','district','civics']:[]),...(state.trial?.lead!=null?['heirlooms','crimson']:[]),...(state.level<3?[['jade','night','caldera'][state.level]]:[])];
+    if(page==='battle')return [...combat,...(state.caches?['district']:[]),Realms[state.level].art,...(state.custom?['garden','district','civics']:[]),...(state.trial?.lead!=null?['heirlooms','crimson']:[]),...(state.level<3?[['jade','night','caldera'][state.level]]:[])];
     if(page==='hall')return [heroLand[heroTab],'heirlooms','crimson','celestials','treasures'];
     if(page==='kingdom')return ['gates','forts','jade','rose','night','sprites','garden','worldmap','courtyard','chamber','royals','civics','district'];
     if(page==='shop')return [...units,'heirlooms','crimson','celestials','gates','royals','civics','district','treasures','bazaar','panorama','heraldry'];
@@ -1343,7 +1356,7 @@ const FrameArt=(()=>{
   function screen(){
     if(page==='local')return 'local'+Local.terrainKey();
     if(page==='workshop')return 'workshop'+Workshop.zone();
-    if(page==='battle')return 'battle'+state.level+!!state.custom;
+    if(page==='battle')return 'battle'+state.level+!!state.custom+!!state.caches;
     if(page==='hall')return 'hall'+heroTab;
     if(page==='select')return 'select'+chapter+chart.list+overlay+chart.stage;
     return page;
