@@ -138,3 +138,19 @@ console.log('Two store mocks, partial bundles, currency checks, 400 unique pass 
   assert(boot(mirror)('Collection.owned(Collection.by.spring_face)&&prefs.profile.dust===0'));
 }
 console.log('Shard checkout, remaining-set price, persistence, replay, quota rollback and mirror recovery passed');
+{
+  const db={},r=boot(db);
+  assert(r('!Honours.claim()&&!Honours.equip(0)'));
+  assert(r('prefs.stars.fill(1);Honours.pending().due===10&&Honours.claim()&&!Honours.claim()'));
+  assert(r('prefs.profile.dust===116&&Honours.equip(0)&&prefs.honours.emblem===0'));
+  const next=boot(db);
+  assert(next('!Honours.claim()&&prefs.honours.emblem===0'));
+  assert(next('prefs.stars.fill(3);Honours.pending().due===20&&Honours.pending().boxes===10'));
+  assert(next('Honours.claim()&&!Honours.claim()&&prefs.profile.dust===516&&prefs.profile.boxes===11'));
+  assert(boot(db)('!Honours.claim()&&Honours.equip(0)&&prefs.honours.emblem===null'));
+  const damaged=boot({},'snapshot');
+  assert(damaged('prefs.stars.fill(3);!Honours.claim()&&prefs.profile.dust===16&&prefs.profile.boxes===1&&!Honours.equip(9)'));
+  const partial=boot({},'snapshot.bak');
+  assert(partial('prefs.stars.fill(3);Honours.claim()&&prefs.profile.dust===516&&!Honours.claim()'));
+}
+console.log('30 milestones, legacy stars, replay protection, seal ownership and storage failure passed');

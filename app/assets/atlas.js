@@ -28,6 +28,7 @@ function profileBadge(x,y,size){
   const rim=Collection.active('frame'),badge=Collection.active('signature');
   if(rim)Jewel.frame(rim,x,y,size);
   if(badge)Jewel.seal(badge,x,y,size);
+  Honours.pin(x,y,size);
   if(rim)return;
   if(c.frame){
     const color=Command.frames[c.frame];
@@ -132,6 +133,7 @@ function home(){
   plaque('treasury',145,tag,128,tr('خزانه','Treasury'),openVault,'#ffd68d','#4d3546',(x,b)=>relicArt(6,x,b,31));
   plaque('shop',277,tag,132,tr('فروشگاه','Store'),()=>Emporium.open(),'#e3b4ff','#52377d',(x,b)=>relicArt(8,x,b,29));
   readyBadge(262,tag+1,prefs.profile.boxes);
+  readyBadge(398,tag+1,Honours.pending().due);
   const active=saved?'resume':'select',play=saved?tr('ادامهٔ نبرد','Continue'):tr('شروع ماجراجویی','Play campaign');
   glow(210,y+26,162,'#feb12e35');
   filigree(210,y-16,137);

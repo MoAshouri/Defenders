@@ -202,9 +202,10 @@ const Jewel=(()=>{
 const Emporium=(()=>{
   const C=Collection,J=Jewel,{text,icon,cta}=J;
   const tabs=[['ویترین','Featured'],['تکه‌ها','Shards'],['بسته‌ها','Packs'],['پسندها','Wishlist'],['کلکسیون','Closet']];
-  let tab=0,sheet=0,item=null,prompt=null,demo=false,fired=-2,returnPass=false;
+  let tab=0,sheet=0,item=null,prompt=null,demo=false,fired=-2,returnPass=false,honours=false;
+  function rewards(){Honours.open();honours=true}
   function open(){
-    page='shop';item=prompt=null;returnPass=false;sheet=tab=0;demo=false;
+    page='shop';honours=false;item=prompt=null;returnPass=false;sheet=tab=0;demo=false;
     market.original=false;window.DefendersMarket?.restore();
   }
   let launchHall=false;
@@ -212,13 +213,14 @@ const Emporium=(()=>{
     inspect(C.by[id]);launchHall=true;market.pick=heroTab;
   }
   function inspect(k,fromPass=false){
-    launchHall=false;
+    launchHall=false;honours=false;
     page='shop';item=k;demo=false;prompt=null;returnPass=fromPass;
     const index=C.items.indexOf(k);
     Object.assign(market,{index,original:false,pick:index===1?prefs.active:0,tier:0,actual:false});
   }
   function back(){
-    if(prompt)prompt=null;
+    if(honours)honours=false;
+    else if(prompt)prompt=null;
     else if(demo)demo=false;
     else if(launchHall){launchHall=false;item=null;page='hall'}
     else if(returnPass){item=null;returnPass=false;Court.open('pass','shopDetail')}
@@ -238,6 +240,7 @@ const Emporium=(()=>{
     return a.filter(x=>!x.id.endsWith('_bundle')&&x.id!=='star_set'&&C.owned(x));
   }
   function turn(d){
+    if(honours)return Honours.turn();
     if(item)return;
     const total=Math.max(1,Math.ceil(list().length/6));
     if(total>1)sheet=(sheet+d+total)%total;
@@ -347,6 +350,8 @@ const Emporium=(()=>{
   }
   function grid(){
     J.base(tr('بازار سلطنتی','Royal market'),back);wallet();
+    rect(65,12,48,42,13,'#443461','#ffd882');
+    icon(8,89,32,37);hit('honours',65,10,48,46,rewards);readyBadge(108,14,Honours.pending().due);
     const s=prefs.command.active,arr=list(),pages=Math.max(1,Math.ceil(arr.length/6));
     sheet=Math.min(sheet,pages-1);
     const bh=Math.min(119,92+(H-676)*.13),y=66+bh+9;
@@ -383,7 +388,7 @@ const Emporium=(()=>{
       for(const d of [-1,1])button('turn'+d,d<0?13:354,H-54,53,39,d<0?'‹':'›',()=>turn(d),'dark');
       text(tab===1?(sheet?tr('همراهان','Companions'):tr('ظاهرها','Cosmetics'))+'   ·   '+num(sheet+1)+' / '+num(pages):num(sheet+1)+' / '+num(pages),210,H-32,16,gold,249);
     }else if(window.DefendersMarket)cta('restore',18,H-54,384,41,market.status==='loading'?tr('اتصال…','Connecting…'):tr('بازیابی خریدها','Restore purchases'),restore);
-    else text(tab===1?tr('با تکه‌های بازی خرید کن؛ بدون پرداخت پول','Spend earned shards. No real payment.'):tr('نسخهٔ مستقیم  ·  خرید با تکه‌های بازی فعال است','Direct edition  ·  Shard purchases are available'),210,H-31,14,'#bdc8e6');
+    else cta('rewards',14,H-54,392,40,tr('نشان‌ها و پاداش‌های رایگان قلمرو','Free campaign rewards and seals'),rewards,'plum',15);
   }
   function compare(k,y,h){
     const m=market,i=m.index,count=[1,16,18,10][i],pick=m.pick%count;
@@ -522,7 +527,7 @@ const Emporium=(()=>{
       k.heroPack?tr('تالار قهرمان','Visit hero'):market.index<4?(market.original?tr('نمایش پوسته','Preview skin'):tr('مقایسه با ظاهر اصلی','Compare original')):tr('بازگشت به بازار','Return to market');
     cta('buy',19,H-139,382,52,action,()=>{
       if(toggle){if(C.equip(k))Sound.play('build')}
-      else if(local){if(enough)prompt={cost:q.cost};else inform(tr('برای تکهٔ بیشتر بازی کن یا صندوق باز کن','Play or open a chest for more shards'))}
+      else if(local){if(enough)prompt={cost:q.cost};else rewards()}
       else if(paid)prompt={price:market.prices[k.id]};
       else if(k.heroPack){
         launchHall=false;item=null;page='home';openHall();Vanguard.focus(market.pick,k.id==='hero_saga'?'story':'style');
@@ -539,5 +544,5 @@ const Emporium=(()=>{
     else cta('seePass',x,H-71,401-x,44,tr('بتل‌پس فصل','Battle pass'),()=>goPass(k.pass??k.s),'plum',16);
     if(prompt)confirmation(k);
   }
-  return {open,back,turn,inspect,showcase,art,view:()=>item?detailView(item):grid()};
+  return {open,back,turn,inspect,showcase,art,view:()=>honours?Honours.draw(back):item?detailView(item):grid()};
 })();
