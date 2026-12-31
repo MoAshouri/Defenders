@@ -73,7 +73,7 @@ const pacing={
   },
   paint(){
     // Modal backgrounds do not advance. Keep input hit regions while idle.
-    const still=page==='court'&&!Court.animated()||page==='arena'?page:page==='kingdom'&&City.idle()?'kingdom':overlay&&overlay!=='brief'?overlay:
+    const still=page==='book'&&!RoyalBook.playing()?'book':page==='court'&&!Court.animated()||page==='arena'?page:page==='kingdom'&&City.idle()?'kingdom':overlay&&overlay!=='brief'?overlay:
       page==='battle'&&time>=defeatUntil&&(state.phase==='lost'||state.phase==='gift')?state.phase:'';
     const changed=this.dirty||!still||this.still!==still||scene!==page||time-sceneTime<.28;
     this.rewardFrame=this.flying;this.flying=Inbox.active();
@@ -1125,6 +1125,7 @@ canvas.addEventListener('pointerup',e=>{
   if(page==='court'&&!overlay&&Math.abs(d.x0-x)>74&&Math.abs(d.y0-y)<58){
     Court.swipe((d.x0>x?1:-1)*(prefs.fa?-1:1));return;
   }
+  if(page==='book'&&Math.abs(d.x0-x)>74&&Math.abs(d.y0-y)<58){RoyalBook.swipe((d.x0>x?1:-1)*(prefs.fa?-1:1));return}
   if(page==='hall'&&Math.abs(d.x0-x)>74&&Math.abs(d.y0-y)<58){Vanguard.turn();return}
   if(page==='shop'&&Math.abs(d.x0-x)>74&&Math.abs(d.y0-y)<58){Emporium.turn(d.x0>x?1:-1);return}
   if(page==='select'&&chart.list&&!overlay&&Math.abs(d.x0-x)>74&&Math.abs(d.y0-y)<58){
@@ -1150,6 +1151,7 @@ window.goBack=()=>{
   else if(overlay==='benefits')overlay='brief';
   else if(overlay==='restart')overlay='pause';
   else if(overlay)overlay='';
+  else if(page==='book')RoyalBook.back();
   else if(page==='local')Local.back();
   else if(page==='workshop')Workshop.back();
   else if(page==='court')Court.back();
@@ -1206,6 +1208,7 @@ function update(dt){
       pacing.dirty=true;
     }
   }
+  if(page==='book')RoyalBook.tick(dt);
   if(page==='local'||state?.net)Local.tick(dt);
   if(page==='kingdom')City.tick(dt);
   if(page==='battle'&&state.trial?.id===9)state.gold=9999;
@@ -1224,6 +1227,7 @@ function update(dt){
 function render(){
   buttons.length=0;
   if(page==='home')home();
+  else if(page==='book')RoyalBook.draw();
   else if(page==='local')Local.draw();
   else if(page==='workshop')Workshop.draw();
   else if(page==='select')stageSelect();
@@ -1321,6 +1325,7 @@ const FrameArt=(()=>{
   };
   const requireAll=keys=>Promise.all([...new Set(keys)].map(get));
   function needed(){
+    if(page==='book')return ['legend','legacy'];
     if(page==='local')return ['alliance','garden','district','civics','treasures','gates','arches',Local.terrainKey()].filter(Boolean);
     if(page==='workshop')return [...combat,'garden','district','civics','treasures','cartographer',...(Workshop.zone()?[MapKit.terrainKeys[Workshop.zone()]]:[])];
     if(page==='battle')return [...combat,Realms[state.level].art,...(state.custom?['garden','district','civics']:[]),...(state.trial?.lead!=null?['heirlooms','crimson']:[]),...(state.level<3?[['jade','night','caldera'][state.level]]:[])];
@@ -1332,7 +1337,7 @@ const FrameArt=(()=>{
     if(page!=='select')return [];
     const keys=['worldmap','voyage','summit'];
     if(chart.list&&chapter<6)keys.push('banner','gates',...chapterIndex(chapter).map(i=>Realms[i].art));
-    if(overlay==='brief'||overlay==='new')keys.push(...combat,Realms[chart.stage].art);
+    if(overlay==='brief'||overlay==='new')keys.push(...combat,Realms[chart.stage].art,RoyalBook.art(Realms[chart.stage].chapter+1));
     return keys;
   }
   function screen(){

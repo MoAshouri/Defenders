@@ -324,12 +324,17 @@ function storyPanel(ending){
       label(tr('سطح قهرمان ','Hero Lv ')+num(a.from)+(a.to>a.from?tr(' به ',' to ')+num(a.to):''),115,y+382,14,a.to>a.from?gold:white,145);
       if(a.goods)City.amounts(a.goods,286,y+382,164);
     }
-    if(next)button('advance',45,y+404,330,52,tr('مرحلهٔ بعد','Next battlefield'),()=>start(i+1,null,d),'green',20);
+    if(!secret&&(!next||Realms[i+1].chapter!==c)){
+      const finish=next?()=>start(i+1,null,d):select;
+      button('advance',45,y+404,330,52,next?tr('روایت فصل بعد','Next chapter'):tr('هزار چراغ • پایان داستان','Epilogue · A thousand lights'),
+        ()=>RoyalBook.open(c+2,finish),'green',19);
+    }else if(next)button('advance',45,y+404,330,52,tr('مرحلهٔ بعد','Next battlefield'),()=>start(i+1,null,d),'green',20);
     else button('stages',45,y+404,330,52,tr('انتخاب مرحله','Campaign'),select,'green',19);
     button('next',45,y+469,175,45,tr('ادامهٔ بی‌پایان','Endless mode'),()=>{state.endless=true;state.phase='prep';save()},'blue',16);
     button('home',230,y+469,145,45,tr('منوی اصلی','Main menu'),mainMenu,'dark',16);
     return;
   }
+  if(!secret)RoyalBook.preview(c+1,35,top,350,193,()=>RoyalBook.open(c===0&&i===0?0:c+1,()=>{},c+1));
   label(secret?tr('قانون این چالش','Challenge rule'):name(bossOf(i).name),210,y+315,17,secret?'#e6afff':gold,343);
   label(name(secret?Chronicle.zones[c][1]:Chronicle.text[c][0]),210,y+346,16,white,344);
   if(locked){
